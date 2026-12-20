@@ -268,7 +268,7 @@ export default function MembershipSection({
     <section
       id="membership"
       aria-label="Porunai Sports & Recreation Club Memberships"
-      className="relative w-full bg-[#122B21] text-[#F4F6F5] py-20 sm:py-28 border-t border-[#F5C724]/15 overflow-hidden"
+      className="relative w-full bg-[#122B21] text-[#F4F6F5] py-20 sm:py-28 overflow-hidden"
     >
       {/* Optional Admin-Uploaded Background Image */}
       {data?.backgroundImageUrl && (

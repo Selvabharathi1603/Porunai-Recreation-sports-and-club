@@ -163,7 +163,7 @@ export default function ReelsGridSection({
   return (
     <section
       id="reels"
-      className="relative py-20 sm:py-28 bg-gradient-to-b from-[#122B21] via-[#0b1b14] to-[#122B21] overflow-x-clip border-t border-[#F5C724]/15"
+      className="relative py-20 sm:py-28 bg-[#122B21] overflow-x-clip"
     >
       <div>
         <div className="mx-auto max-w-7xl w-full px-4 sm:px-8 space-y-12">

@@ -225,7 +225,7 @@ export default function ServicesSection({
       ref={sectionRef}
       id="services"
       aria-label="Porunai Club Services"
-      className="relative w-full bg-[#122B21] text-[#F4F6F5] py-20 sm:py-28 px-4 sm:px-8 border-t border-[#F5C724]/15 overflow-x-clip"
+      className="relative w-full bg-[#122B21] text-[#F4F6F5] py-20 sm:py-28 px-4 sm:px-8 overflow-x-clip"
     >
       <div className="mx-auto max-w-7xl space-y-12 sm:space-y-16">
         <div>

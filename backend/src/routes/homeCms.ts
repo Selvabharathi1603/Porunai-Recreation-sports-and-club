@@ -102,6 +102,17 @@ homeCmsRouter.get("/testimonials", async (_req, res) => {
       params
     );
 
+    const preferredOrder = ["Turf", "Pool", "Co-Working", "Banquet", "Cafe"];
+    const tagSet = new Set<string>();
+    for (const rev of reviews) {
+      const tag = String(rev.amenity_tag || "").trim();
+      if (tag) tagSet.add(tag);
+    }
+    const orderedTags = [
+      ...preferredOrder.filter((t) => tagSet.has(t)),
+      ...Array.from(tagSet).filter((t) => !preferredOrder.includes(t)),
+    ];
+
     res.setHeader("Cache-Control", "no-store, max-age=0");
     res.json({
       mode,
@@ -109,6 +120,7 @@ homeCmsRouter.get("/testimonials", async (_req, res) => {
       googleReviewCount: Number(settings.gbp_cached_total_reviews ?? 0),
       writeReviewUrl: settings.gbp_place_review_url || "https://g.page/r/",
       lastSyncedAt: settings.gbp_last_synced_at || null,
+      amenityTags: orderedTags,
       reviews,
     });
   } catch (err) {

@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { query } from "../db";
 
-const SCHEMA_SEED_VERSION = "v2026_12_20_banquet50";
+const SCHEMA_SEED_VERSION = "v2026_12_20_footer_mascot_testimonials";
 let inFlightInit: Promise<void> | null = null;
 let verifiedInMemory = false;
 
@@ -423,22 +423,13 @@ export async function initDatabase(options?: { force?: boolean }) {
     hero: {
       videoUrl: "/uploads/porunai-hersection-video-d785bfdc.mp4",
       posterUrl: "/uploads/turf-new-e6631c80.png",
-      goatImageUrl: "/images/goat.png",
       headlineLine1: "நம்ம நெல்லை, நம்ம கெத்து —",
       headlineLine2: "Next-Gen Sports &",
       headlineLine3: "Lifestyle Arena",
-      orbitDurationSec: 18,
       bookNowLabel: "Book Now",
       bookNowHref: "#services",
       aboutLabel: "About Us",
       aboutHref: "/about",
-      cards: [
-        { id: "hc-1", title: "FIFA Eco Turf", imageUrl: "/uploads/turf-new-e6631c80.png", href: "/turf#book-slots" },
-        { id: "hc-2", title: "Saltwater Pool", imageUrl: "/uploads/swim-new-7a069d31.png", href: "/pool#pool-booking" },
-        { id: "hc-3", title: "Tech Co-Work", imageUrl: "/uploads/co-work-new-050ae561.png", href: "/cowork#booking-panel" },
-        { id: "hc-4", title: "Grand Banquet", imageUrl: "/uploads/banquet-new-147565eb.png", href: "/banquet#booking-panel" },
-        { id: "hc-5", title: "Club Cafe", imageUrl: "/uploads/cafe--new-0673d017.png", href: "/cafe#booking-panel" },
-      ],
     },
     services: {
       heading: "Curated Spaces, Crafted For You",
@@ -739,6 +730,8 @@ export async function initDatabase(options?: { force?: boolean }) {
       ctaHref: "/turf#book-slots",
       inputPlaceholder: "WhatsApp number or email",
       noSpamCaption: "Instant match alerts & club updates. Zero spam, ever.",
+      mascotUrl: "/images/footer-mascot.png",
+      mascotVisible: true,
       columns: [
         {
           title: "Arenas",
@@ -850,6 +843,14 @@ export async function initDatabase(options?: { force?: boolean }) {
         cleaned.privacyDesc = (globalCmsDefaults.founder_section as Record<string, unknown>).privacyDesc;
       }
     }
+    if (row.section_key === "footer") {
+      if (cleaned.mascotUrl === undefined || cleaned.mascotUrl === "") {
+        cleaned.mascotUrl = "/images/footer-mascot.png";
+      }
+      if (cleaned.mascotVisible === undefined) {
+        cleaned.mascotVisible = true;
+      }
+    }
     await query(
       `UPDATE cms_sections SET content_json = $1::jsonb, updated_at = NOW()
        WHERE page_key = 'global' AND section_key = $2`,
@@ -905,7 +906,7 @@ export async function initDatabase(options?: { force?: boolean }) {
         rating: 5,
         tag: "Banquet",
         quote:
-          "Hosted our engagement reception for 220 guests. The lighting, acoustics, and hospitality team made the entire evening seamless.",
+          "Hosted our intimate engagement celebration for 50 guests. The lighting, acoustics, and hospitality team made the entire evening seamless.",
         featured: false,
         order: 4,
       },
@@ -930,6 +931,13 @@ export async function initDatabase(options?: { force?: boolean }) {
         [r.source, r.extId, r.name, r.subtitle, r.rating, r.tag, r.quote, r.featured, r.order]
       );
     }
+  } else {
+    // Keep seeded Banquet testimonial aligned with the 50-guest multi-purpose hall
+    await query(
+      `UPDATE testimonials
+       SET quote = 'Hosted our intimate engagement celebration for 50 guests. The lighting, acoustics, and hospitality team made the entire evening seamless.'
+       WHERE author_name = 'Divya Bharathi' AND amenity_tag = 'Banquet' AND quote LIKE '%220 guests%'`
+    );
   }
 
   // Idempotent Coworking (/coworking) service resources, pricing & PostgreSQL CMS
@@ -1561,6 +1569,14 @@ export async function initDatabase(options?: { force?: boolean }) {
     `DELETE FROM cms_sections
      WHERE page_key IN ('banquet', 'banquet_draft')
        AND section_key IN ('venue_layout', 'occasions', 'packages', 'gallery', 'enquiry', 'section_order')`
+  );
+
+  // Strip deprecated circular-orbit cards & center goat keys from existing global.hero row
+  await query(
+    `UPDATE cms_sections
+     SET content_json = content_json - 'cards' - 'goatImageUrl' - 'orbitDurationSec',
+         updated_at = NOW()
+     WHERE page_key = 'global' AND section_key = 'hero'`
   );
 
   // Record fast-path seed marker so serverless cold starts skip redundant DDL/seeds

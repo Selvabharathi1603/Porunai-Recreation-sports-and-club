@@ -8,16 +8,16 @@ export interface HeroCardItem {
 export interface HeroCmsData {
   videoUrl: string;
   posterUrl: string;
-  goatImageUrl: string;
+  goatImageUrl?: string;
   headlineLine1: string;
   headlineLine2: string;
   headlineLine3: string;
-  orbitDurationSec: number;
+  orbitDurationSec?: number;
   bookNowLabel: string;
   bookNowHref: string;
   aboutLabel: string;
   aboutHref: string;
-  cards: HeroCardItem[];
+  cards?: HeroCardItem[];
 }
 
 export interface ServiceCardFeature {
@@ -150,6 +150,8 @@ export interface FooterCmsData {
   ctaHref: string;
   inputPlaceholder: string;
   noSpamCaption: string;
+  mascotUrl?: string;
+  mascotVisible?: boolean;
   columns: FooterColumn[];
   socialLinks: FooterSocialLink[];
 }

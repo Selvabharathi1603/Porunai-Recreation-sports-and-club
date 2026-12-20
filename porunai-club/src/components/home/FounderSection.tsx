@@ -24,7 +24,7 @@ export default function FounderSection({
     return (
       <section
         id="founder"
-        className="py-20 sm:py-28 bg-[#060d0a] border-t border-white/10 px-4 sm:px-8"
+        className="py-20 sm:py-28 bg-[#122B21] px-4 sm:px-8"
       >
         <div className="mx-auto max-w-6xl h-[460px] rounded-2xl border border-[#F5C724]/25 bg-[#0b1b14]/50 animate-pulse" />
       </section>
@@ -41,22 +41,22 @@ export default function FounderSection({
   return (
     <section
       id="founder"
-      className="relative overflow-hidden bg-[#060d0a] text-[#F4F6F5] py-20 sm:py-28 px-4 sm:px-8 border-t border-[#F5C724]/15"
+      className="relative overflow-hidden bg-[#122B21] text-[#F7F4EB] py-20 sm:py-28 px-4 sm:px-8"
     >
-      {/* Subtle Golden-Amber Atmospheric Smoke Mist */}
+      {/* Golden-Amber Atmospheric Mist Glow over Porunai Logo Forest Green */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_52%_55%_at_50%_58%,rgba(245,199,36,0.18),rgba(18,43,33,0.28)_50%,transparent_76%)]"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_52%_55%_at_50%_58%,rgba(245,199,36,0.22),rgba(11,27,20,0.45)_50%,transparent_76%)]"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute bottom-0 inset-x-0 h-44 bg-gradient-to-t from-[#060d0a] via-[#060d0a]/75 to-transparent"
+        className="pointer-events-none absolute bottom-0 inset-x-0 h-44 bg-gradient-to-t from-[#122B21] via-[#122B21]/75 to-transparent"
       />
 
       <div className="relative mx-auto max-w-6xl space-y-10">
         <div className="relative">
           {/* Metallic Gold Rectangular Hairline Frame */}
-          <div className="relative border border-[#F5C724]/45 bg-[#081116]/35 px-6 sm:px-12 py-12 sm:py-16 min-h-[420px] sm:min-h-[490px] grid grid-cols-1 lg:grid-cols-12 items-center gap-8">
+          <div className="relative border border-[#F5C724]/45 bg-[#0B1B14]/45 px-6 sm:px-12 py-12 sm:py-16 min-h-[420px] sm:min-h-[490px] grid grid-cols-1 lg:grid-cols-12 items-center gap-8">
             {/* Left inside frame: Founder Name & Role */}
             <motion.div
               initial={{ opacity: 0, x: -24 }}
@@ -88,14 +88,14 @@ export default function FounderSection({
                     alt={founderName}
                     className="h-full w-full object-cover object-top"
                   />
-                  {/* Mist Fade at Portrait Base */}
+                  {/* Mist Fade at Portrait Base into #122B21 Logo Green */}
                   <div
                     aria-hidden="true"
-                    className="absolute inset-0 bg-gradient-to-t from-[#060d0a] via-transparent to-transparent"
+                    className="absolute inset-0 bg-gradient-to-t from-[#122B21] via-transparent to-transparent"
                   />
                 </div>
               ) : (
-                <div className="w-64 sm:w-72 aspect-[3/4] rounded-2xl border border-[#F5C724]/35 bg-gradient-to-b from-[#122B21]/70 to-[#060d0a] flex flex-col items-center justify-center p-6 text-center gap-2">
+                <div className="w-64 sm:w-72 aspect-[3/4] rounded-2xl border border-[#F5C724]/35 bg-gradient-to-b from-[#17362A] to-[#0B1B14] flex flex-col items-center justify-center p-6 text-center gap-2">
                   <span className="font-editorial text-5xl font-bold text-[#F5C724]">
                     {getInitials(founderName)}
                   </span>
@@ -128,7 +128,7 @@ export default function FounderSection({
 
           {/* Bottom Center Overlapping Display Wordmark */}
           <div className="-mt-7 sm:-mt-9 relative z-30 text-center">
-            <span className="inline-block bg-[#060d0a]/95 px-6 py-1 font-editorial text-2xl sm:text-4xl font-semibold tracking-[0.28em] uppercase text-[#F5C724]">
+            <span className="inline-block bg-[#122B21] px-6 py-1 font-editorial text-2xl sm:text-4xl font-semibold tracking-[0.28em] uppercase text-[#F5C724]">
               {displayTitle}
             </span>
           </div>
@@ -138,7 +138,7 @@ export default function FounderSection({
         <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
           <Link
             href={data.aboutCtaHref || "/about"}
-            className="inline-flex items-center gap-2 rounded-full bg-[#F5C724] hover:bg-[#ffd644] px-7 py-3 text-xs font-bold text-[#081116] shadow-lg transition"
+            className="inline-flex items-center gap-2 rounded-full bg-[#F5C724] hover:bg-[#ffd644] px-7 py-3 text-xs font-bold text-[#122B21] shadow-lg transition"
           >
             <span>{data.aboutCtaLabel || "About Us"}</span>
             <ArrowRight className="h-4 w-4" />

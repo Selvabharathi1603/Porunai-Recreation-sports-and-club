@@ -223,8 +223,8 @@ export default function HomePageSettingsPanel() {
     showToast(msg, "error");
   };
 
-  const loadAll = useCallback(async () => {
-    setLoading(true);
+  const loadAll = useCallback(async (showSpinner = false) => {
+    if (showSpinner) setLoading(true);
     setErrorMsg(null);
     try {
       const [cmsRes, tRes, subRes] = await Promise.all([
@@ -273,7 +273,10 @@ export default function HomePageSettingsPanel() {
   }, []);
 
   useEffect(() => {
-    void loadAll();
+    const id = window.setTimeout(() => {
+      void loadAll(false);
+    }, 0);
+    return () => window.clearTimeout(id);
   }, [loadAll]);
 
   const saveCmsSection = async (sectionKey: string, payload: unknown, label: string) => {
@@ -468,12 +471,12 @@ export default function HomePageSettingsPanel() {
         <>
           {/* STEP 1: HERO SETTINGS */}
           {step === "hero" && hero && (
-            <div className="rounded-3xl border border-white/15 bg-[#081116]/85 p-6 space-y-5">
+            <div className="rounded-3xl border border-white/15 bg-[#0b1b14]/85 p-6 space-y-5">
               <h3 className="text-sm font-bold text-[#F5C724]">
-                Step 1 — Hero Video, Center Goat &amp; Rotating Cards
+                Step 1 — Centered Hero Headline &amp; Background Video
               </h3>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <MediaUploadField
                   label="Hero Background Video"
                   accept="video/*"
@@ -488,13 +491,6 @@ export default function HomePageSettingsPanel() {
                   onUploaded={(url) => setHero({ ...hero, posterUrl: url })}
                   onError={setErrorMsg}
                 />
-                <MediaUploadField
-                  label="Center Goat Emblem"
-                  accept="image/*"
-                  value={hero.goatImageUrl}
-                  onUploaded={(url) => setHero({ ...hero, goatImageUrl: url })}
-                  onError={setErrorMsg}
-                />
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
@@ -503,7 +499,7 @@ export default function HomePageSettingsPanel() {
                   <input
                     value={hero.headlineLine1 || ""}
                     onChange={(e) => setHero({ ...hero, headlineLine1: e.target.value })}
-                    className="w-full rounded-xl border border-white/15 bg-[#0f1e26] px-3 py-2 text-white"
+                    className="w-full rounded-xl border border-white/15 bg-[#122B21] px-3 py-2 text-white"
                   />
                 </label>
                 <label className="space-y-1">
@@ -511,7 +507,7 @@ export default function HomePageSettingsPanel() {
                   <input
                     value={hero.headlineLine2 || ""}
                     onChange={(e) => setHero({ ...hero, headlineLine2: e.target.value })}
-                    className="w-full rounded-xl border border-white/15 bg-[#0f1e26] px-3 py-2 text-[#F5C724]"
+                    className="w-full rounded-xl border border-white/15 bg-[#122B21] px-3 py-2 text-[#F5C724]"
                   />
                 </label>
                 <label className="space-y-1">
@@ -519,20 +515,7 @@ export default function HomePageSettingsPanel() {
                   <input
                     value={hero.headlineLine3 || ""}
                     onChange={(e) => setHero({ ...hero, headlineLine3: e.target.value })}
-                    className="w-full rounded-xl border border-white/15 bg-[#0f1e26] px-3 py-2 text-white"
-                  />
-                </label>
-                <label className="space-y-1">
-                  <span className="text-[#B5C7BF]">Circular Orbit Speed (seconds)</span>
-                  <input
-                    type="number"
-                    min={6}
-                    max={60}
-                    value={hero.orbitDurationSec ?? 18}
-                    onChange={(e) =>
-                      setHero({ ...hero, orbitDurationSec: Number(e.target.value) || 18 })
-                    }
-                    className="w-full rounded-xl border border-white/15 bg-[#0f1e26] px-3 py-2 text-white"
+                    className="w-full rounded-xl border border-white/15 bg-[#122B21] px-3 py-2 text-white"
                   />
                 </label>
                 <label className="space-y-1">
@@ -540,7 +523,7 @@ export default function HomePageSettingsPanel() {
                   <input
                     value={hero.bookNowLabel}
                     onChange={(e) => setHero({ ...hero, bookNowLabel: e.target.value })}
-                    className="w-full rounded-xl border border-white/15 bg-[#0f1e26] px-3 py-2 text-white"
+                    className="w-full rounded-xl border border-white/15 bg-[#122B21] px-3 py-2 text-white"
                   />
                 </label>
                 <label className="space-y-1">
@@ -548,7 +531,7 @@ export default function HomePageSettingsPanel() {
                   <input
                     value={hero.bookNowHref}
                     onChange={(e) => setHero({ ...hero, bookNowHref: e.target.value })}
-                    className="w-full rounded-xl border border-white/15 bg-[#0f1e26] px-3 py-2 text-[#B5C7BF]"
+                    className="w-full rounded-xl border border-white/15 bg-[#122B21] px-3 py-2 text-[#B5C7BF]"
                   />
                 </label>
                 <label className="space-y-1">
@@ -556,7 +539,7 @@ export default function HomePageSettingsPanel() {
                   <input
                     value={hero.aboutLabel}
                     onChange={(e) => setHero({ ...hero, aboutLabel: e.target.value })}
-                    className="w-full rounded-xl border border-white/15 bg-[#0f1e26] px-3 py-2 text-white"
+                    className="w-full rounded-xl border border-white/15 bg-[#122B21] px-3 py-2 text-white"
                   />
                 </label>
                 <label className="space-y-1">
@@ -564,92 +547,9 @@ export default function HomePageSettingsPanel() {
                   <input
                     value={hero.aboutHref}
                     onChange={(e) => setHero({ ...hero, aboutHref: e.target.value })}
-                    className="w-full rounded-xl border border-white/15 bg-[#0f1e26] px-3 py-2 text-[#B5C7BF]"
+                    className="w-full rounded-xl border border-white/15 bg-[#122B21] px-3 py-2 text-[#B5C7BF]"
                   />
                 </label>
-              </div>
-
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <div className="text-xs font-bold text-white">
-                    Circular Orbiting Service Cards (5 Services)
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setHero({
-                        ...hero,
-                        cards: [
-                          ...(hero.cards || []),
-                          {
-                            id: `hc-${Date.now()}`,
-                            title: "New Service",
-                            imageUrl: "/images/TURF.jpg",
-                            href: "/turf",
-                          },
-                        ],
-                      })
-                    }
-                    className="inline-flex items-center gap-1 rounded-full border border-[#F5C724]/40 px-3 py-1 text-[11px] font-bold text-[#F5C724] cursor-pointer"
-                  >
-                    <Plus className="h-3 w-3" /> Add Card
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  {(hero.cards || []).map((card, idx) => (
-                    <div
-                      key={card.id}
-                      className="rounded-2xl border border-white/10 bg-[#0f1e26] p-3 space-y-2.5 text-xs"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <input
-                          value={card.title}
-                          onChange={(e) => {
-                            const next = [...hero.cards];
-                            next[idx] = { ...card, title: e.target.value };
-                            setHero({ ...hero, cards: next });
-                          }}
-                          placeholder="Service Card Title"
-                          className="w-full rounded-lg bg-[#081116] px-2.5 py-1.5 font-bold text-[#F5C724]"
-                        />
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setHero({
-                              ...hero,
-                              cards: hero.cards.filter((_, i) => i !== idx),
-                            })
-                          }
-                          className="rounded-lg border border-rose-400/30 p-1.5 text-rose-300 cursor-pointer"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                      <input
-                        value={card.href}
-                        onChange={(e) => {
-                          const next = [...hero.cards];
-                          next[idx] = { ...card, href: e.target.value };
-                          setHero({ ...hero, cards: next });
-                        }}
-                        placeholder="Target URL (e.g. /turf#book-slots)"
-                        className="w-full rounded-lg bg-[#081116] px-2.5 py-1.5 text-[#B5C7BF]"
-                      />
-                      <MediaUploadField
-                        label="Card Image"
-                        accept="image/*"
-                        value={card.imageUrl}
-                        onUploaded={(url) => {
-                          const next = [...hero.cards];
-                          next[idx] = { ...card, imageUrl: url };
-                          setHero({ ...hero, cards: next });
-                        }}
-                        onError={setErrorMsg}
-                      />
-                    </div>
-                  ))}
-                </div>
               </div>
 
               <button
@@ -1548,6 +1448,71 @@ export default function HomePageSettingsPanel() {
                       className="w-full rounded-xl border border-white/15 bg-[#0f1e26] px-3 py-2 text-white"
                     />
                   </label>
+                </div>
+
+                {/* Footer Mail Box Mascot (DB + Super Admin controlled) */}
+                <div className="rounded-2xl border border-[#F5C724]/25 bg-[#0f1e26]/70 p-4 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <div className="text-xs font-bold text-[#F5C724]">
+                        Footer Mail Box Center Mascot
+                      </div>
+                      <div className="text-[11px] text-[#B5C7BF]">
+                        Displayed in the center space of the bottom Warm Ivory subscribe card.
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <label className="inline-flex items-center gap-2 text-xs text-white cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={footer.mascotVisible !== false}
+                          onChange={(e) =>
+                            setFooter({ ...footer, mascotVisible: e.target.checked })
+                          }
+                          className="accent-[#F5C724]"
+                        />
+                        <span>Show Mascot</span>
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setFooter({
+                            ...footer,
+                            mascotUrl: "/images/footer-mascot.png",
+                            mascotVisible: true,
+                          })
+                        }
+                        className="rounded-full border border-white/20 px-3 py-1 text-[11px] font-semibold text-[#F7F4EB] hover:border-[#F5C724] cursor-pointer"
+                      >
+                        Reset Default Mascot
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+                    <div className="md:col-span-8">
+                      <MediaUploadField
+                        label="Mascot Image (PNG / WebP)"
+                        accept="image/*"
+                        value={footer.mascotUrl || "/images/footer-mascot.png"}
+                        onUploaded={(url) => setFooter({ ...footer, mascotUrl: url })}
+                        onError={reportError}
+                      />
+                    </div>
+                    <div className="md:col-span-4 flex items-center justify-center rounded-2xl bg-[#F7F4EB] p-3 h-28">
+                      {footer.mascotUrl ? (
+                        <img
+                          src={footer.mascotUrl}
+                          alt="Footer mascot preview"
+                          className="h-24 w-auto object-contain"
+                        />
+                      ) : (
+                        <span className="text-[11px] font-semibold text-[#122B21]/60">
+                          No mascot selected
+                        </span>
+                      )}
+                    </div>
+                  </div>
                 </div>
 
                 <button

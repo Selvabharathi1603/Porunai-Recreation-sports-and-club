@@ -31,8 +31,7 @@ app.use(
         configuredOrigins.includes("*") ||
         configuredOrigins.includes(origin) ||
         origin === "http://localhost:3000" ||
-        origin === "http://127.0.0.1:3000" ||
-        /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(origin)
+        origin === "http://127.0.0.1:3000"
       ) {
         return callback(null, true);
       }
@@ -610,7 +609,13 @@ app.post("/api/pool/ledger", async (req, res) => {
   }
 });
 
-if (!process.env.VERCEL) {
+const entryPath = process.argv[1] ? path.resolve(process.argv[1]).toLowerCase() : "";
+const isMainEntry =
+  entryPath.endsWith(`${path.sep}index.ts`) ||
+  entryPath.endsWith(`${path.sep}index.js`) ||
+  (typeof require !== "undefined" && require.main === module);
+
+if (isMainEntry) {
   app.listen(port, () => {
     console.log(`Porunai backend running on http://localhost:${port} (${envFile})`);
   });
