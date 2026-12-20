@@ -696,12 +696,13 @@ banquetCmsRouter.post("/admin/banquet/resources", async (req: Request, res: Resp
   }
 });
 
+import { BANQUET_MEDIA_DIR } from "../config/paths";
 import { listUploadedMedia } from "../services/storage";
 
 // Admin: Media Library for Banquet
 banquetCmsRouter.get("/admin/banquet/media", async (_req: Request, res: Response) => {
   try {
-    const baseDir = path.resolve(process.cwd(), "../porunai-club/public/banquet");
+    const baseDir = BANQUET_MEDIA_DIR;
     const uploadedItems = await listUploadedMedia();
     const items: Array<{ name: string; url: string; type: string; source: string }> = uploadedItems.map(
       (item) => ({

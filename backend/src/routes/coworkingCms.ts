@@ -405,6 +405,7 @@ coworkingCmsRouter.put("/admin/coworking/resources/:id", async (req: Request, re
   }
 });
 
+import { COWORKING_MEDIA_DIR, COWORKING_SPECS_DIR } from "../config/paths";
 import {
   deleteUploadedMedia,
   isDeletableUploadUrl,
@@ -414,8 +415,8 @@ import {
 // Admin: Media Library (list & reference-safe delete)
 coworkingCmsRouter.get("/admin/coworking/media", async (_req: Request, res: Response) => {
   try {
-    const coworkingDir = path.resolve(process.cwd(), "../porunai-club/public/coworking");
-    const specsDir = path.resolve(process.cwd(), "../porunai-club/public/coworking/specs");
+    const coworkingDir = COWORKING_MEDIA_DIR;
+    const specsDir = COWORKING_SPECS_DIR;
 
     const listDir = (dir: string, prefix: string) => {
       if (!fs.existsSync(dir)) return [];

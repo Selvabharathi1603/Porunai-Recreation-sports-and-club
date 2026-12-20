@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
+import { UPLOADS_DIR } from "../config/paths";
 
 const MEDIA_EXT_REGEX = /\.(png|jpe?g|webp|avif|svg|mp4|webm)$/i;
 const VIDEO_EXT_REGEX = /\.(mp4|webm)$/i;
@@ -43,7 +44,7 @@ function getPublicBaseUrl(): string {
 }
 
 function getLocalUploadsDir(): string {
-  return path.resolve(process.cwd(), "../porunai-club/public/uploads");
+  return UPLOADS_DIR;
 }
 
 function supabaseHeaders(serviceKey: string, extra?: Record<string, string>): Record<string, string> {

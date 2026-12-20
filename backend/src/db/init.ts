@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { query } from "../db";
+import { query } from "./index";
 
 const SCHEMA_SEED_VERSION = "v2026_12_20_footer_mascot_testimonials";
 let inFlightInit: Promise<void> | null = null;
