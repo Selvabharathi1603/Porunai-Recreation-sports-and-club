@@ -256,11 +256,8 @@ export default function CoworkingCmsStudio() {
       ["hero", "Hero"],
       ["find_your_space", "Find Your Space"],
       ["workspace_specs", "Workspace Specs"],
-      ["gallery", "About & Gallery"],
       ["memberships", "Membership Plans"],
       ["booking_section", "Booking Section"],
-      ["testimonials_section", "Testimonials"],
-      ["final_cta", "Final CTA"],
       ["section_order", "Visibility & Order"],
     ],
     []

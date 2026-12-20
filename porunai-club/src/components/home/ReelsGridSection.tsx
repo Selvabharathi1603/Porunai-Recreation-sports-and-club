@@ -107,7 +107,7 @@ export default function ReelsGridSection({
       );
     }
 
-    if (igEmbed && (isCenter || !reel.posterUrl)) {
+    if (igEmbed) {
       return (
         <div className="relative h-full w-full overflow-hidden bg-[#0b1b14]">
           <iframe
@@ -127,32 +127,11 @@ export default function ReelsGridSection({
         <video
           key={cleanUrl}
           src={cleanUrl}
-          poster={reel.posterUrl || undefined}
           autoPlay
           muted
           loop
           playsInline
           className="h-full w-full object-cover"
-        />
-      );
-    }
-
-    if (reel.posterUrl) {
-      return (
-        <img
-          src={reel.posterUrl}
-          alt={reel.title}
-          className="h-full w-full object-cover"
-        />
-      );
-    }
-
-    if (ytId) {
-      return (
-        <img
-          src={`https://img.youtube.com/vi/${ytId}/hqdefault.jpg`}
-          alt={reel.title}
-          className="h-full w-full object-cover scale-[1.35]"
         />
       );
     }
@@ -165,7 +144,7 @@ export default function ReelsGridSection({
           src={thumbSrc}
           muted
           playsInline
-          preload="auto"
+          preload="metadata"
           className="h-full w-full object-cover opacity-95"
         />
       );

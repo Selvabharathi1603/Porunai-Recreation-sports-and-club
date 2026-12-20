@@ -43,7 +43,7 @@ export default function AboutPage() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-        <div id="safety" className="rounded-3xl border border-[#F5C724]/25 bg-[#081116]/90 p-6 space-y-2.5">
+        <div id="safety" className="rounded-3xl border border-[#F5C724]/25 bg-[#122B21]/90 p-6 space-y-2.5">
           <ShieldCheck className="h-5 w-5 text-[#F5C724]" />
           <h2 className="text-base font-bold text-white">
             {founder?.safetyTitle || "Club Etiquette & Safety"}
@@ -54,7 +54,7 @@ export default function AboutPage() {
           </p>
         </div>
 
-        <div id="refunds" className="rounded-3xl border border-[#F5C724]/25 bg-[#081116]/90 p-6 space-y-2.5">
+        <div id="refunds" className="rounded-3xl border border-[#F5C724]/25 bg-[#122B21]/90 p-6 space-y-2.5">
           <h2 className="text-base font-bold text-white">
             {founder?.refundTitle || "Cancellation & Refund"}
           </h2>
@@ -64,7 +64,7 @@ export default function AboutPage() {
           </p>
         </div>
 
-        <div id="privacy" className="rounded-3xl border border-[#F5C724]/25 bg-[#081116]/90 p-6 space-y-2.5">
+        <div id="privacy" className="rounded-3xl border border-[#F5C724]/25 bg-[#122B21]/90 p-6 space-y-2.5">
           <h2 className="text-base font-bold text-white">
             {founder?.privacyTitle || "Privacy Policy"}
           </h2>
@@ -78,7 +78,7 @@ export default function AboutPage() {
       <div>
         <Link
           href="/turf#book-slots"
-          className="inline-flex items-center gap-2 rounded-full bg-[#F5C724] hover:bg-[#ffd644] px-7 py-3.5 text-xs font-bold text-[#081116] transition"
+          className="inline-flex items-center gap-2 rounded-full bg-[#F5C724] hover:bg-[#ffd644] px-7 py-3.5 text-xs font-bold text-[#122B21] transition"
         >
           <span>Explore Facilities &amp; Book</span>
           <ArrowRight className="h-4 w-4" />

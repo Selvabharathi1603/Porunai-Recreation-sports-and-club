@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { TurfConfigData } from "@/components/turf/turfData";
 import { useToast } from "@/components/ui/ToastContext";
+import { formatBytes, prepareUploadPayload } from "@/lib/mediaCompress";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
 
@@ -287,16 +288,11 @@ export default function TurfCmsStudio() {
   };
 
   const uploadFileToServer = async (file: File, sectionTag: string, altText = "") => {
-    const dataBase64 = await new Promise<string>((resolve, reject) => {
-      const r = new FileReader();
-      r.onload = () => resolve(String(r.result || ""));
-      r.onerror = () => reject(new Error("File read failed"));
-      r.readAsDataURL(file);
-    });
+    const prepared = await prepareUploadPayload(file, true);
     const res = await fetch(`${API_BASE}/api/admin/upload`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ filename: file.name, dataBase64 }),
+      body: JSON.stringify({ filename: prepared.filename, dataBase64: prepared.dataBase64 }),
     });
     const data = await res.json();
     if (!res.ok || !data.url) throw new Error(data.error || "Upload failed");
@@ -307,11 +303,17 @@ export default function TurfCmsStudio() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         url: fullUrl,
-        filename: data.filename || file.name,
+        filename: data.filename || prepared.filename,
         section_tag: sectionTag,
         alt_text: altText || file.name,
       }),
     });
+    if (prepared.compressed) {
+      showToast(
+        `Compressed ${formatBytes(prepared.originalBytes)} → ${formatBytes(prepared.compressedBytes)} (${prepared.savingsPercent}% saved)`,
+        "success"
+      );
+    }
     return fullUrl;
   };
 

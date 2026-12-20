@@ -228,7 +228,7 @@ export default function BanquetCmsStudio() {
             )}
           </div>
           <p className="text-xs text-white/70 mt-1">
-            Manage Hero Reveal, Occasions, 31s Venue Walkthrough, Packages, Gallery, Halls, Enquiries &amp; WhatsApp.
+            Manage Hero Reveal, Occasions, Closed-to-Open Invitation Envelopes, Gallery, Single 50-Guest Hall, Enquiries &amp; WhatsApp.
           </p>
         </div>
 
@@ -342,11 +342,10 @@ export default function BanquetCmsStudio() {
                 {(
                   [
                     ["hero", "01. Hero — Grand Reveal"],
-                    ["occasions", "02. Occasions & Hall"],
-                    ["venue_layout", "03. Venue Walkthrough"],
-                    ["packages", "04. Celebration Packages"],
-                    ["gallery", "05. Event Gallery"],
-                    ["enquiry", "06. WhatsApp & RSVP"],
+                    ["occasions", "02. Occasions (50 Guests)"],
+                    ["packages", "03. Invitation Envelopes"],
+                    ["gallery", "04. Event Gallery"],
+                    ["enquiry", "05. WhatsApp & RSVP"],
                   ] as [BanquetCmsTab, string][]
                 ).map(([id, label]) => (
                   <button

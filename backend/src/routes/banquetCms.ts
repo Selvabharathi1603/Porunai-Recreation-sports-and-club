@@ -10,7 +10,7 @@ const DEFAULT_BANQUET_SECTIONS: Record<string, unknown> = {
     heading: "Every Occasion.",
     highlightedText: "An Extraordinary Memory.",
     description:
-      "From intimate gatherings to grand celebrations, discover a setting designed for your most meaningful moments.",
+      "An intimate 50-guest multi-purpose hall crafted for birthday parties, engagements, retirement functions, family & friends get-togethers, and executive or political meets.",
     primaryCta: "Check Availability",
     secondaryCta: "Explore the Hall",
     desktopImage: "/banquet/01-hero/desktop.png",
@@ -28,185 +28,71 @@ const DEFAULT_BANQUET_SECTIONS: Record<string, unknown> = {
     heading: "Find Your",
     highlightedText: "Occasion.",
     description:
-      "Different celebrations. One extraordinary setting. Discover how Porunai transforms for every occasion.",
+      "One exclusive 50-guest multi-purpose hall tailored for every celebration, family milestone, and group gathering.",
     items: [
-      {
-        id: "wedding",
-        title: "Wedding",
-        subtitle: "Sacred vows in royal forest & gold",
-        description:
-          "Traditional mandapam stage, warm floral arches, acoustic sound, and dedicated bridal suite.",
-        capacity: "50 – 250+ Guests",
-        artworkUrl: "/banquet/02-occasions/wedding-invite.png",
-        hallPreviewUrl: "/banquet/02-occasions/wedding-hall.png",
-        whatsappTemplate: "Hello Porunai, I would like to enquire about hosting a Wedding.",
-        sortOrder: 1,
-        isVisible: true,
-      },
-      {
-        id: "reception",
-        title: "Reception",
-        subtitle: "Evening glamour under crystal chandeliers",
-        description:
-          "Grand reception stage, curated floral styling, ambient uplighting, and refined banquet dining.",
-        capacity: "50 – 250+ Guests",
-        artworkUrl: "/banquet/02-occasions/reception-invite.png",
-        hallPreviewUrl: "/banquet/02-occasions/reception-hall.png",
-        whatsappTemplate: "Hello Porunai, I would like to enquire about hosting a Reception.",
-        sortOrder: 2,
-        isVisible: true,
-      },
-      {
-        id: "corporate",
-        title: "Corporate Gala",
-        subtitle: "Executive summits & award evenings",
-        description:
-          "Pillar-free theatre or round-table layout, presentation stage, and bespoke hospitality.",
-        capacity: "40 – 220 Guests",
-        artworkUrl: "/banquet/02-occasions/corporate-invite.png",
-        hallPreviewUrl: "/banquet/02-occasions/corporate-hall.png",
-        whatsappTemplate: "Hello Porunai, I would like to enquire about hosting a Corporate Gala.",
-        sortOrder: 3,
-        isVisible: true,
-      },
       {
         id: "birthday",
         title: "Birthday & Milestone",
-        subtitle: "Joyful family & milestone celebrations",
+        subtitle: "Birthday parties, surprises & family milestones",
         description:
-          "Custom themed decor, dance floor, dessert station, and warm lighting for unforgettable evenings.",
-        capacity: "30 – 150 Guests",
+          "Warm chandelier ambience, custom stage backdrop, music setup, and comfortable seating for up to 50 guests.",
+        capacity: "Up to 50 Guests",
         artworkUrl: "/banquet/02-occasions/birthday-invite.png",
         hallPreviewUrl: "/banquet/02-occasions/birthday-hall.png",
-        whatsappTemplate: "Hello Porunai, I would like to enquire about hosting a Birthday & Milestone celebration.",
-        sortOrder: 4,
-        isVisible: true,
-      },
-    ],
-  },
-  venue_layout: {
-    heading: "Discover",
-    highlightedText: "Every Corner.",
-    description:
-      "Explore the spaces that bring your celebration together, from the grand stage to the smallest thoughtful detail.",
-    videoUrl: "/banquet/03-venue/video_1.mp4",
-    posterUrl: "/banquet/03-venue/01-stage.png",
-    stops: [
-      {
-        id: "stage",
-        zoneKey: "stage",
-        title: "Stage",
-        dimensions: "14 ft × 8 ft",
-        description: "Elevated focal stage framed for wedding mandapams, reception seating, and keynotes.",
-        timeSec: 2.0,
-        holdDuration: 0.75,
-        imageUrl: "/banquet/03-venue/01-stage.png",
-        whatsappPrefill: "Hello Porunai, could you share details about the Stage for my event?",
+        whatsappTemplate: "Hello Porunai, I would like to enquire about hosting a Birthday Party (up to 50 guests).",
         sortOrder: 1,
         isVisible: true,
       },
       {
-        id: "vip-lounge",
-        zoneKey: "vip-lounge",
-        title: "VIP Lounge",
-        dimensions: "6 ft × 8 ft",
-        description: "Private cushioned seating enclave reserved for family elders, bridal party, or keynote guests.",
-        timeSec: 5.208,
-        holdDuration: 0.75,
-        imageUrl: "/banquet/03-venue/02-vip-lounge.png",
-        whatsappPrefill: "Hello Porunai, could you share details about the VIP Lounge for my event?",
+        id: "engagement",
+        title: "Marriage Engagement",
+        subtitle: "Intimate betrothals & ring ceremonies",
+        description:
+          "Floral stage framing, traditional seating for elders, and refined dining tables for close family ceremonies.",
+        capacity: "Up to 50 Guests",
+        artworkUrl: "/banquet/02-occasions/wedding-invite.png",
+        hallPreviewUrl: "/banquet/02-occasions/wedding-hall.png",
+        whatsappTemplate: "Hello Porunai, I would like to enquire about hosting a Marriage Engagement (up to 50 guests).",
         sortOrder: 2,
         isVisible: true,
       },
       {
-        id: "dining-tables",
-        zoneKey: "dining-tables",
-        title: "Dining Tables",
-        dimensions: "5 tables · 50 seats",
-        description: "Crisp linen-dressed round banquet tables arranged for comfortable plated or buffet dining.",
-        timeSec: 8.542,
-        holdDuration: 0.75,
-        imageUrl: "/banquet/03-venue/03-dining-tables.png",
-        whatsappPrefill: "Hello Porunai, could you share details about the Dining Tables for my event?",
+        id: "retirement",
+        title: "Retirement & Tribute",
+        subtitle: "Farewells, honours & felicitation evenings",
+        description:
+          "Dignified stage, wireless podium audio, presentation screen, and relaxed banquet dining for 50 guests.",
+        capacity: "Up to 50 Guests",
+        artworkUrl: "/banquet/02-occasions/reception-invite.png",
+        hallPreviewUrl: "/banquet/02-occasions/reception-hall.png",
+        whatsappTemplate: "Hello Porunai, I would like to enquire about hosting a Retirement Function (up to 50 guests).",
         sortOrder: 3,
         isVisible: true,
       },
       {
-        id: "dance-floor",
-        zoneKey: "dance-floor",
-        title: "Dance Floor",
-        dimensions: "12 ft × 12 ft",
-        description: "Polished central floor space under warm chandelier lighting for sangeet and milestone evenings.",
-        timeSec: 11.75,
-        holdDuration: 0.75,
-        imageUrl: "/banquet/03-venue/04-dance-floor.png",
-        whatsappPrefill: "Hello Porunai, could you share details about the Dance Floor for my event?",
+        id: "gettogether",
+        title: "Family & Friends Gatherings",
+        subtitle: "Reunions, anniversaries & squad evenings",
+        description:
+          "Private air-conditioned lounge and dining hall for uninterrupted conversations, food counters, and celebrations.",
+        capacity: "Up to 50 Guests",
+        artworkUrl: "/banquet/02-occasions/reception-invite.png",
+        hallPreviewUrl: "/banquet/05-gallery/family.png",
+        whatsappTemplate: "Hello Porunai, I would like to enquire about hosting a Family / Friends Get-Together.",
         sortOrder: 4,
         isVisible: true,
       },
       {
-        id: "buffet-area",
-        zoneKey: "buffet-area",
-        title: "Buffet Area",
-        dimensions: "10 ft × 4 ft",
-        description: "Dedicated culinary service line keeping guest flow smooth and dining tables uncluttered.",
-        timeSec: 15.167,
-        holdDuration: 0.75,
-        imageUrl: "/banquet/03-venue/05-buffet-area.png",
-        whatsappPrefill: "Hello Porunai, could you share details about the Buffet Area for my event?",
+        id: "political-meet",
+        title: "Political & Community Meets",
+        subtitle: "Campaign strategy meets & leader briefings",
+        description:
+          "Acoustic privacy, theatre or round-table setup for 50 delegates, stage mic, and tea/refreshment hospitality.",
+        capacity: "Up to 50 Guests",
+        artworkUrl: "/banquet/02-occasions/corporate-invite.png",
+        hallPreviewUrl: "/banquet/02-occasions/corporate-hall.png",
+        whatsappTemplate: "Hello Porunai, I would like to enquire about hosting a Political / Community Meeting (50 seats).",
         sortOrder: 5,
-        isVisible: true,
-      },
-      {
-        id: "lounge-area",
-        zoneKey: "lounge-area",
-        title: "Lounge Area",
-        dimensions: "8 ft × 6 ft",
-        description: "Relaxed conversational seating cluster for guests to mingle between ceremonies.",
-        timeSec: 18.542,
-        holdDuration: 0.75,
-        imageUrl: "/banquet/03-venue/06-lounge-area.png",
-        whatsappPrefill: "Hello Porunai, could you share details about the Lounge Area for my event?",
-        sortOrder: 6,
-        isVisible: true,
-      },
-      {
-        id: "entrance-gateway",
-        zoneKey: "entrance-gateway",
-        title: "Entrance Gateway",
-        dimensions: "6 ft × 8 ft",
-        description: "Welcoming arched threshold designed for floral garlands and guest reception.",
-        timeSec: 21.792,
-        holdDuration: 0.75,
-        imageUrl: "/banquet/03-venue/07-entrance-gateway.png",
-        whatsappPrefill: "Hello Porunai, could you share details about the Entrance Gateway for my event?",
-        sortOrder: 7,
-        isVisible: true,
-      },
-      {
-        id: "dessert-station",
-        zoneKey: "dessert-station",
-        title: "Dessert Station",
-        dimensions: "8 ft × 4 ft",
-        description: "Styled sweet and artisanal coffee counter positioned for post-dinner gathering.",
-        timeSec: 25.208,
-        holdDuration: 0.75,
-        imageUrl: "/banquet/03-venue/08-dessert-station.png",
-        whatsappPrefill: "Hello Porunai, could you share details about the Dessert Station for my event?",
-        sortOrder: 8,
-        isVisible: true,
-      },
-      {
-        id: "photo-booth",
-        zoneKey: "photo-booth",
-        title: "Photo Booth",
-        dimensions: "6 ft × 6 ft",
-        description: "Curated portrait corner with warm architectural backdrop for family keepsake photographs.",
-        timeSec: 28.417,
-        holdDuration: 0.75,
-        imageUrl: "/banquet/03-venue/09-photo-booth.png",
-        whatsappPrefill: "Hello Porunai, could you share details about the Photo Booth for my event?",
-        sortOrder: 9,
         isVisible: true,
       },
     ],
@@ -215,76 +101,76 @@ const DEFAULT_BANQUET_SECTIONS: Record<string, unknown> = {
     heading: "An Invitation",
     highlightedText: "To Celebrate.",
     description:
-      "Choose a celebration package that reflects your occasion, your guests, and your style.",
+      "Hover or tap an invitation envelope to reveal details for our single 50-guest multi-purpose celebration hall.",
     items: [
       {
         id: "intimate-50",
-        name: "Intimate 50-Guest",
-        subtitle: "For smaller and personal celebrations",
+        name: "Social & Birthday Pass",
+        subtitle: "Birthdays, family & friends get-togethers",
         description:
-          "Designed for engagements, milestone birthdays, and close family gatherings in the Boutique Hall.",
+          "Exclusive half-day access to our 50-guest hall with tables, music PA system, and custom decor options.",
         guestCapacity: "Up to 50 Guests",
-        startingPrice: 18500,
+        startingPrice: 15000,
         priceVisible: true,
-        duration: "Half-Day (6 Hours)",
+        duration: "Half-Day (5 Hours)",
         inclusions: [
-          "Boutique Hall exclusive access",
+          "Exclusive 50-guest hall access",
           "5 round dining tables (50 seats)",
-          "Ambient chandelier & warm wall lighting",
-          "Acoustic PA system & wireless mic",
-          "Dedicated buffet & dessert counter",
+          "Warm chandelier lighting & focal stage",
+          "Wireless microphones & acoustic PA system",
+          "Dedicated buffet & refreshment counter",
         ],
         envelopePreset: "intimate",
         frontSvgUrl: "/banquet/04-packages/intimate-front.svg",
-        whatsappTemplate: "Hello Porunai, I am interested in the Intimate 50-Guest celebration package.",
+        whatsappTemplate: "Hello Porunai, I am interested in the Social & Birthday Pass (50-Guest Hall).",
         isFeatured: false,
         sortOrder: 1,
         isVisible: true,
       },
       {
-        id: "grand-celebration",
-        name: "Grand Celebration",
-        subtitle: "For weddings, receptions & larger celebrations",
+        id: "engagement-retirement",
+        name: "Engagement & Milestone",
+        subtitle: "Marriage engagements & retirement functions",
         description:
-          "Full celebration setup with grand stage, VIP lounge, dance floor, and complete hospitality coordination.",
-        guestCapacity: "50 – 250+ Guests",
-        startingPrice: 45000,
+          "Complete ceremony & dining setup with stage florals, VIP elder seating, and curated catering support.",
+        guestCapacity: "Up to 50 Guests",
+        startingPrice: 18500,
         priceVisible: true,
-        duration: "Full Session / Full-Day Option",
+        duration: "6 Hours / Full-Day Option",
         inclusions: [
-          "Grand Hall & Entrance Gateway access",
-          "14 ft × 8 ft focal stage & bridal VIP lounge",
-          "Custom floral & chandelier lighting styling",
-          "12 ft × 12 ft dance floor & buffet line",
-          "Dedicated event host & valet coordination",
+          "Exclusive 50-guest hall + floral stage prep",
+          "Cushioned VIP family lounge seating",
+          "Plated or buffet banquet arrangement",
+          "Acoustic PA, backdrop framing & photo corner",
+          "Dedicated event coordinator",
         ],
         envelopePreset: "grand",
         frontSvgUrl: "/banquet/04-packages/grand-front.svg",
-        whatsappTemplate: "Hello Porunai, I am interested in the Grand Celebration package.",
+        whatsappTemplate: "Hello Porunai, I am interested in the Engagement & Milestone package (50-Guest Hall).",
         isFeatured: true,
         sortOrder: 2,
         isVisible: true,
       },
       {
-        id: "corporate-gala",
-        name: "Corporate Gala",
-        subtitle: "For business events, summits & formal dinners",
+        id: "meeting-campaign",
+        name: "Meetings & Campaigns",
+        subtitle: "Political campaigns, briefings & corporate meets",
         description:
-          "Executive conference, award night, or product showcase with crisp audio-visual support and catering.",
-        guestCapacity: "40 – 220 Guests",
-        startingPrice: 28000,
+          "Private sound-insulated hall arranged in theatre or boardroom style for 50 members with AV & tea service.",
+        guestCapacity: "Up to 50 Guests",
+        startingPrice: 14000,
         priceVisible: true,
         duration: "Half-Day / Full-Day",
         inclusions: [
-          "Flexible theatre or banquet round-table layout",
-          "Stage, podium & wireless presentation audio",
-          "High-speed fiber Wi-Fi for live streaming",
-          "Executive coffee & buffet service zone",
-          "Dedicated VIP speaker lounge",
+          "Private theatre or conference layout (50 seats)",
+          "Podium, wireless mics & 4K presentation screen",
+          "High-speed 1 Gbps Wi-Fi for live sessions",
+          "Artisan filter coffee, snacks & meal zone",
+          "Reserved parking & discreet VIP entry",
         ],
         envelopePreset: "corporate",
         frontSvgUrl: "/banquet/04-packages/corporate-front.svg",
-        whatsappTemplate: "Hello Porunai, I am interested in the Corporate Gala package.",
+        whatsappTemplate: "Hello Porunai, I am interested in the Meetings & Campaigns package (50-Guest Hall).",
         isFeatured: false,
         sortOrder: 3,
         isVisible: true,
@@ -295,77 +181,67 @@ const DEFAULT_BANQUET_SECTIONS: Record<string, unknown> = {
     heading: "Beautiful Moments.",
     highlightedText: "Timeless Memories.",
     description:
-      "Explore the details, settings, and possibilities that make every celebration unique.",
-    categories: ["All", "Weddings", "Corporate", "Private Parties", "Decor"],
+      "Preview how our 50-guest hall adapts cleanly across personal milestones, family dinners, and official meets.",
+    categories: ["All", "Birthdays", "Engagements", "Gatherings", "Corporate & Decor"],
     items: [
       {
-        id: "gal-wedding",
-        title: "Royal Mandapam & Floral Stage",
-        category: "Weddings",
-        imageUrl: "/banquet/05-gallery/wedding-hall.png",
-        caption: "Traditional wedding stage framed with fresh jasmine, brass lamps, and warm chandelier glow.",
-        altText: "Porunai Banquet Hall wedding arrangement",
+        id: "gal-birthday",
+        title: "Birthday & Milestone Evening",
+        category: "Birthdays",
+        imageUrl: "/banquet/05-gallery/birthday-hall.png",
+        caption: "Warm festive lighting and stage styling for milestone birthdays and retirements.",
+        altText: "Birthday milestone banquet setup",
         sortOrder: 1,
         isVisible: true,
       },
       {
-        id: "gal-reception",
-        title: "Evening Reception Banquet",
-        category: "Weddings",
-        imageUrl: "/banquet/05-gallery/reception-hall.png",
-        caption: "Candlelit round-table dining beneath golden chandeliers for grand evening receptions.",
-        altText: "Porunai Banquet Hall reception dining setup",
+        id: "gal-engagement",
+        title: "Intimate Marriage Engagement",
+        category: "Engagements",
+        imageUrl: "/banquet/05-gallery/wedding-hall.png",
+        caption: "Floral mandapam stage with jasmine accents and comfortable seating for 50 family guests.",
+        altText: "Porunai Hall engagement setup",
         sortOrder: 2,
         isVisible: true,
       },
       {
-        id: "gal-corporate",
-        title: "Executive Summit & Awards",
-        category: "Corporate",
-        imageUrl: "/banquet/05-gallery/corporate-hall.png",
-        caption: "Clean architectural stage and acoustic seating tailored for leadership summits and galas.",
-        altText: "Porunai Banquet Hall corporate setup",
+        id: "gal-family",
+        title: "Family & Friends Get-Together",
+        category: "Gatherings",
+        imageUrl: "/banquet/05-gallery/family.png",
+        caption: "Welcoming round-table dining arranged for reunions, farewells, and private dinners.",
+        altText: "Family gathering dining setup",
         sortOrder: 3,
         isVisible: true,
       },
       {
-        id: "gal-birthday",
-        title: "Milestone Celebration Evening",
-        category: "Private Parties",
-        imageUrl: "/banquet/05-gallery/birthday-hall.png",
-        caption: "Warm festive florals and custom stage styling for milestone birthdays and anniversaries.",
-        altText: "Birthday milestone banquet setup",
+        id: "gal-reception",
+        title: "Evening Dinner & Felicitation",
+        category: "Gatherings",
+        imageUrl: "/banquet/05-gallery/reception-hall.png",
+        caption: "Candlelit banquet dining beneath golden chandeliers for 50 guests.",
+        altText: "Evening banquet dining setup",
         sortOrder: 4,
         isVisible: true,
       },
       {
-        id: "gal-family",
-        title: "Intimate Family Gathering",
-        category: "Private Parties",
-        imageUrl: "/banquet/05-gallery/family.png",
-        caption: "Welcoming dining and lounge arrangement designed for multi-generational family celebrations.",
-        altText: "Family gathering dining setup",
+        id: "gal-corporate",
+        title: "Political & Executive Briefing",
+        category: "Corporate & Decor",
+        imageUrl: "/banquet/05-gallery/corporate-hall.png",
+        caption: "Private acoustic hall setup for political campaign strategy, team briefings, and awards.",
+        altText: "Executive and political meeting setup",
         sortOrder: 5,
         isVisible: true,
       },
       {
-        id: "gal-jasmine",
-        title: "Jasmine & Brass Detailing",
-        category: "Decor",
-        imageUrl: "/banquet/05-gallery/jasmine.png",
-        caption: "Handcrafted South Indian floral garlands and golden accents along the entrance and stage.",
-        altText: "Jasmine and floral banquet decor",
-        sortOrder: 6,
-        isVisible: true,
-      },
-      {
         id: "gal-dessert",
-        title: "Artisanal Dessert & Coffee Bar",
-        category: "Decor",
+        title: "Refreshment & Dessert Bar",
+        category: "Corporate & Decor",
         imageUrl: "/banquet/05-gallery/dessert.png",
-        caption: "Curated sweet counter and filter coffee bar styled for post-ceremony hospitality.",
+        caption: "Artisanal coffee and sweet counter styled neatly along the dining side.",
         altText: "Banquet dessert station",
-        sortOrder: 7,
+        sortOrder: 6,
         isVisible: true,
       },
     ],
@@ -374,17 +250,18 @@ const DEFAULT_BANQUET_SECTIONS: Record<string, unknown> = {
     heading: "Let's Plan",
     highlightedText: "Your Celebration.",
     description:
-      "Share your preferences, choose your date, and let our team help you plan a memorable occasion.",
+      "Check live dates for our single 50-guest multi-purpose hall and send your details directly on WhatsApp.",
     whatsappNumber: "916381406998",
     ctaLabel: "Enquire on WhatsApp",
     advanceHorizonDays: 180,
     eventTypes: [
-      "Wedding",
-      "Reception",
-      "Birthday & Milestone",
-      "Corporate Gala",
-      "Engagement",
-      "Family Gathering",
+      "Birthday Party",
+      "Marriage Engagement",
+      "Retirement Function",
+      "Family Get-Together",
+      "Friends Get-Together",
+      "Political Campaign / Meet",
+      "Corporate / Team Event",
       "Other",
     ],
     sessions: [
@@ -397,10 +274,9 @@ const DEFAULT_BANQUET_SECTIONS: Record<string, unknown> = {
   section_order: {
     order: [
       { key: "hero", label: "Hero — The Grand Reveal", isVisible: true },
-      { key: "occasions", label: "Occasions & Hall Transformation", isVisible: true },
-      { key: "venue_layout", label: "Venue Layout & Amenities", isVisible: true },
-      { key: "packages", label: "Celebration Packages", isVisible: true },
-      { key: "gallery", label: "Interactive Event Gallery", isVisible: true },
+      { key: "occasions", label: "Occasions (50 Guests)", isVisible: true },
+      { key: "packages", label: "Invitation Envelopes", isVisible: true },
+      { key: "gallery", label: "Event Gallery", isVisible: true },
       { key: "enquiry", label: "WhatsApp Enquiry & Availability", isVisible: true },
     ],
   },
@@ -429,40 +305,36 @@ async function ensureBanquetTableAndDefaults() {
 
   const halls = [
     {
-      name: "Boutique Hall",
+      name: "Porunai Multi-Purpose Hall",
       cap: 50,
       meta: {
-        code: "boutique-hall",
-        subtitle: "50-Guest Intimate Celebration Hall",
-        base_rate: 18500,
+        code: "porunai-hall-50",
+        subtitle: "Single Multi-Purpose Celebration & Meeting Hall (50 Guests Max)",
+        base_rate: 15000,
         exclusive: true,
         image_url: "/banquet/03-venue/03-dining-tables.png",
       },
     },
-    {
-      name: "Grand Ballroom",
-      cap: 250,
-      meta: {
-        code: "grand-ballroom",
-        subtitle: "Large Celebration & Reception Hall",
-        base_rate: 45000,
-        exclusive: true,
-        image_url: "/banquet/02-occasions/reception-hall.png",
-      },
-    },
   ];
+
+  // Ensure legacy banquet hall entries are deactivated so only one 50-guest hall exists
+  await query(
+    `UPDATE service_resources
+     SET is_active = FALSE
+     WHERE service_slug = 'banquet' AND name <> 'Porunai Multi-Purpose Hall'`
+  ).catch(() => {});
 
   for (const h of halls) {
     await query(
       `INSERT INTO service_resources (service_slug, name, capacity, metadata_json, is_active)
        VALUES ('banquet', $1, $2, $3::jsonb, TRUE)
-       ON CONFLICT (service_slug, name) DO NOTHING`,
+       ON CONFLICT (service_slug, name) DO UPDATE SET capacity = EXCLUDED.capacity, metadata_json = EXCLUDED.metadata_json, is_active = TRUE`,
       [h.name, h.cap, JSON.stringify(h.meta)]
     ).catch(() => {});
   }
 }
 
-void ensureBanquetTableAndDefaults();
+// Table banquet_enquiries & hall resources are ensured centrally by ensureDbReady() in db/init.ts.
 
 async function loadSectionsForPageKey(pageKey: string) {
   const { rows } = await query(
@@ -498,6 +370,7 @@ banquetCmsRouter.get("/cms/banquet", async (_req: Request, res: Response) => {
     ]);
 
     const mergedSections: Record<string, unknown> = { ...published };
+    delete mergedSections.venue_layout;
     for (const [key, defVal] of Object.entries(DEFAULT_BANQUET_SECTIONS)) {
       if (!mergedSections[key]) {
         mergedSections[key] = { is_visible: true, ...(defVal as Record<string, unknown>) };
@@ -823,12 +696,21 @@ banquetCmsRouter.post("/admin/banquet/resources", async (req: Request, res: Resp
   }
 });
 
+import { listUploadedMedia } from "../services/storage";
+
 // Admin: Media Library for Banquet
 banquetCmsRouter.get("/admin/banquet/media", async (_req: Request, res: Response) => {
   try {
     const baseDir = path.resolve(process.cwd(), "../porunai-club/public/banquet");
-    const uploadsDir = path.resolve(process.cwd(), "../porunai-club/public/uploads");
-    const items: Array<{ name: string; url: string; type: string; source: string }> = [];
+    const uploadedItems = await listUploadedMedia();
+    const items: Array<{ name: string; url: string; type: string; source: string }> = uploadedItems.map(
+      (item) => ({
+        name: item.name,
+        url: item.url,
+        type: item.type,
+        source: item.source,
+      })
+    );
 
     const walk = (dir: string, urlPrefix: string, source: string) => {
       if (!fs.existsSync(dir)) return;
@@ -847,7 +729,6 @@ banquetCmsRouter.get("/admin/banquet/media", async (_req: Request, res: Response
       }
     };
 
-    walk(uploadsDir, "/uploads", "uploaded");
     walk(baseDir, "/banquet", "built-in");
     res.json({ items });
   } catch (err) {

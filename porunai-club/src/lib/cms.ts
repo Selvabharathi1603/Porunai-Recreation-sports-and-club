@@ -13,24 +13,23 @@ export interface CmsSectionData {
 }
 
 /**
- * Fetches CMS content for a pageKey and section ("overview" | "hero")
- * from the backend PostgreSQL CMS API, falling back gracefully to defaults.
+ * Fetches live CMS content for a pageKey and section ("overview" | "hero")
+ * from the backend PostgreSQL CMS API with no-store so Admin edits reflect immediately.
  */
 export async function fetchCmsSection<T extends object>(
   pageKey: string,
   section: "overview" | "hero",
   fallback: T
 ): Promise<T> {
-  "use cache";
   try {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 1800);
+    const timeout = setTimeout(() => controller.abort(), 4500);
 
     const res = await fetch(
       `${API_BASE_URL}/api/cms/${encodeURIComponent(pageKey)}/${section}`,
       {
         signal: controller.signal,
-        next: { revalidate: 60 },
+        cache: "no-store",
       }
     );
     clearTimeout(timeout);

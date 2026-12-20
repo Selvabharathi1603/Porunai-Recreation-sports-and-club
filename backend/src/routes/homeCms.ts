@@ -1,40 +1,32 @@
-import fs from "node:fs";
-import path from "node:path";
 import crypto from "node:crypto";
 import { Router } from "express";
 import { query } from "../db";
+import { uploadMediaFile } from "../services/storage";
 
 export const homeCmsRouter = Router();
 
-// Admin: Direct file upload (videos & images) saved to porunai-club/public/uploads
+// Admin: Direct file upload (videos & images) to Supabase Storage (or local fallback)
 homeCmsRouter.post("/admin/upload", async (req, res) => {
   try {
-    const { filename, dataBase64 } = req.body ?? {};
-    if (!filename || !dataBase64) {
+    const { filename, dataBase64, base64Data } = req.body ?? {};
+    const rawBase64 = dataBase64 || base64Data;
+    if (!filename || !rawBase64) {
       res.status(400).json({ error: "filename and dataBase64 are required." });
       return;
     }
 
-    const base64Clean = String(dataBase64).includes(",")
-      ? String(dataBase64).split(",")[1]
-      : String(dataBase64);
+    const base64Clean = String(rawBase64).includes(",")
+      ? String(rawBase64).split(",")[1]
+      : String(rawBase64);
 
-    const ext = path.extname(String(filename)).toLowerCase() || ".bin";
-    const safeBase = path
-      .basename(String(filename), ext)
-      .toLowerCase()
-      .replace(/[^a-z0-9-_]/g, "-")
-      .slice(0, 40);
-
-    const uniqueName = `${safeBase || "media"}-${crypto.randomBytes(4).toString("hex")}${ext}`;
-    const uploadsDir = path.resolve(process.cwd(), "../porunai-club/public/uploads");
-    fs.mkdirSync(uploadsDir, { recursive: true });
-    fs.writeFileSync(path.join(uploadsDir, uniqueName), Buffer.from(base64Clean, "base64"));
+    const buffer = Buffer.from(base64Clean, "base64");
+    const uploaded = await uploadMediaFile(String(filename), buffer);
 
     res.json({
       ok: true,
-      url: `/uploads/${uniqueName}`,
-      filename: uniqueName,
+      url: uploaded.url,
+      filename: uploaded.filename,
+      sizeBytes: buffer.byteLength,
     });
   } catch (err) {
     console.error("POST /api/admin/upload failed:", err);
@@ -59,6 +51,7 @@ homeCmsRouter.get("/cms/global", async (_req, res) => {
       }
     }
 
+    res.setHeader("Cache-Control", "no-store, max-age=0");
     res.json({ sections, raw: rows });
   } catch (err) {
     console.error("GET /api/cms/global failed:", err);
@@ -109,6 +102,7 @@ homeCmsRouter.get("/testimonials", async (_req, res) => {
       params
     );
 
+    res.setHeader("Cache-Control", "no-store, max-age=0");
     res.json({
       mode,
       googleRating: Number(settings.gbp_cached_rating ?? 4.9),
@@ -452,5 +446,153 @@ homeCmsRouter.get("/admin/subscribers", async (_req, res) => {
   } catch (err) {
     console.error("GET /api/admin/subscribers failed:", err);
     res.status(500).json({ error: "Failed to fetch subscribers." });
+  }
+});
+
+// Cafe Full-Stack CMS & Seating/Platter Resources Bundle
+homeCmsRouter.get("/cms/cafe", async (_req, res) => {
+  try {
+    const [secRes, resRes, pricingRes] = await Promise.all([
+      query(
+        `SELECT section_key, content_json, is_visible
+         FROM cms_sections
+         WHERE page_key = 'cafe'`
+      ),
+      query(
+        `SELECT id, name, capacity, metadata_json, is_active
+         FROM service_resources
+         WHERE service_slug = 'cafe' AND is_active = TRUE
+         ORDER BY id ASC`
+      ),
+      query(`SELECT * FROM pricing_configs WHERE service_slug = 'cafe' LIMIT 1`),
+    ]);
+
+    const sections: Record<string, unknown> = {};
+    for (const row of secRes.rows) {
+      if (row.is_visible !== false) sections[row.section_key] = row.content_json;
+    }
+
+    res.setHeader("Cache-Control", "no-store, max-age=0");
+    res.json({
+      sections,
+      resources: resRes.rows,
+      pricing: pricingRes.rows[0] || null,
+    });
+  } catch (err) {
+    console.error("GET /api/cms/cafe failed:", err);
+    res.status(500).json({ error: "Failed to load Cafe CMS bundle." });
+  }
+});
+
+// Passes & Membership Plans API (PostgreSQL-backed /passes)
+homeCmsRouter.get("/passes", async (_req, res) => {
+  try {
+    const [heroRes, plansRes, subsCountRes] = await Promise.all([
+      query(
+        `SELECT content_json FROM cms_sections WHERE page_key = 'passes' AND section_key = 'hero' LIMIT 1`
+      ),
+      query(
+        `SELECT id, slug, category, name, subtitle, badge, monthly_price, highlighted, features_json, is_active, sort_order
+         FROM membership_plans
+         WHERE is_active = TRUE
+         ORDER BY category ASC, sort_order ASC, id ASC`
+      ),
+      query(`SELECT COUNT(*)::int AS active_count FROM membership_subscriptions WHERE status = 'ACTIVE'`),
+    ]);
+
+    res.setHeader("Cache-Control", "no-store, max-age=0");
+    res.json({
+      hero: heroRes.rows[0]?.content_json || null,
+      plans: plansRes.rows,
+      activeSubscriptions: subsCountRes.rows[0]?.active_count || 0,
+    });
+  } catch (err) {
+    console.error("GET /api/passes failed:", err);
+    res.status(500).json({ error: "Failed to load membership plans." });
+  }
+});
+
+homeCmsRouter.post("/passes/subscribe", async (req, res) => {
+  try {
+    const {
+      customer_name = "Porunai Member",
+      customer_phone = "",
+      customer_email = "",
+      plan_category = "ALL_INCLUSIVE",
+      plan_name,
+      billing_cycle = "monthly",
+      amount_inr,
+      bundle_items = [],
+    } = req.body ?? {};
+
+    if (!plan_name || Number(amount_inr) <= 0) {
+      res.status(400).json({ error: "plan_name and positive amount_inr are required." });
+      return;
+    }
+
+    const plan_ref = `POR-MEM-${Math.floor(100000 + Math.random() * 900000)}`;
+    const qr_token = `PORUNAI-MEM-${crypto.randomBytes(6).toString("hex").toUpperCase()}`;
+
+    const { rows } = await query(
+      `INSERT INTO membership_subscriptions
+         (plan_ref, customer_name, customer_phone, customer_email, plan_category, plan_name, billing_cycle, amount_inr, bundle_items_json, qr_token, status)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10, 'ACTIVE')
+       RETURNING *`,
+      [
+        plan_ref,
+        String(customer_name).trim() || "Porunai Member",
+        String(customer_phone).trim(),
+        String(customer_email).trim(),
+        String(plan_category),
+        String(plan_name),
+        String(billing_cycle),
+        Number(amount_inr),
+        JSON.stringify(Array.isArray(bundle_items) ? bundle_items : []),
+        qr_token,
+      ]
+    );
+
+    res.status(201).json({ subscription: rows[0] });
+  } catch (err) {
+    console.error("POST /api/passes/subscribe failed:", err);
+    res.status(500).json({ error: "Failed to activate membership pass." });
+  }
+});
+
+homeCmsRouter.put("/admin/passes/:id", async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { name, subtitle, badge, monthly_price, highlighted, features_json, is_active } = req.body ?? {};
+    const { rows } = await query(
+      `UPDATE membership_plans
+       SET name = COALESCE($1, name),
+           subtitle = COALESCE($2, subtitle),
+           badge = COALESCE($3, badge),
+           monthly_price = COALESCE($4, monthly_price),
+           highlighted = COALESCE($5, highlighted),
+           features_json = COALESCE($6::jsonb, features_json),
+           is_active = COALESCE($7, is_active),
+           updated_at = NOW()
+       WHERE id = $8
+       RETURNING *`,
+      [
+        name ?? null,
+        subtitle ?? null,
+        badge ?? null,
+        monthly_price !== undefined ? Number(monthly_price) : null,
+        highlighted !== undefined ? Boolean(highlighted) : null,
+        features_json !== undefined ? JSON.stringify(features_json) : null,
+        is_active !== undefined ? Boolean(is_active) : null,
+        Number(id),
+      ]
+    );
+    if (rows.length === 0) {
+      res.status(404).json({ error: "Membership plan not found." });
+      return;
+    }
+    res.json({ plan: rows[0] });
+  } catch (err) {
+    console.error("PUT /api/admin/passes/:id failed:", err);
+    res.status(500).json({ error: "Failed to update membership plan." });
   }
 });

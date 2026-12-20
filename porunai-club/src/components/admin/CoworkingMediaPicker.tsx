@@ -3,6 +3,7 @@
 import React, { useRef, useState } from "react";
 import { Image as ImageIcon, Loader2, Trash2, Upload, Video, X } from "lucide-react";
 import { useToast } from "@/components/ui/ToastContext";
+import { formatBytes, prepareUploadPayload } from "@/lib/mediaCompress";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
 
@@ -35,6 +36,8 @@ export default function CoworkingMediaPicker({
   const fileRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [libraryOpen, setLibraryOpen] = useState(false);
+  const [autoCompress, setAutoCompress] = useState(true);
+  const [lastStats, setLastStats] = useState<string | null>(null);
 
   const acceptStr =
     accept === "video"
@@ -53,20 +56,14 @@ export default function CoworkingMediaPicker({
 
     setUploading(true);
     try {
-      const reader = new FileReader();
-      const base64: string = await new Promise((resolve, reject) => {
-        reader.onload = () => resolve(String(reader.result || ""));
-        reader.onerror = () => reject(new Error("Read failed"));
-        reader.readAsDataURL(file);
-      });
-
+      const prepared = await prepareUploadPayload(file, autoCompress);
       const res = await fetch(`${API_BASE}/api/admin/upload`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          filename: file.name,
-          mimeType: file.type,
-          base64Data: base64,
+          filename: prepared.filename,
+          mimeType: prepared.compressed ? "image/webp" : file.type,
+          dataBase64: prepared.dataBase64,
         }),
       });
       const out = await res.json();
@@ -76,7 +73,14 @@ export default function CoworkingMediaPicker({
       }
       onChange(out.url);
       onMediaUploaded?.();
-      showToast("Media uploaded and attached.", "success");
+      if (prepared.compressed) {
+        const msg = `Compressed ${formatBytes(prepared.originalBytes)} → ${formatBytes(prepared.compressedBytes)} (${prepared.savingsPercent}% smaller)`;
+        setLastStats(msg);
+        showToast("Image compressed & uploaded!", "success", msg);
+      } else {
+        setLastStats(`Uploaded ${formatBytes(prepared.originalBytes)}`);
+        showToast("Media uploaded and attached.", "success");
+      }
     } catch {
       showToast("Failed to upload media file.", "error");
     } finally {
@@ -93,9 +97,20 @@ export default function CoworkingMediaPicker({
 
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs font-semibold text-white/80">{label}</span>
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
+          {accept !== "video" && (
+            <label className="inline-flex items-center gap-1 text-[10px] text-[#ADC6BC] cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={autoCompress}
+                onChange={(e) => setAutoCompress(e.target.checked)}
+                className="accent-[#F5C724] h-3 w-3"
+              />
+              <span>Auto-Compress</span>
+            </label>
+          )}
           <button
             type="button"
             onClick={() => fileRef.current?.click()}
@@ -131,6 +146,9 @@ export default function CoworkingMediaPicker({
           ) : null}
         </div>
       </div>
+      {lastStats && (
+        <p className="text-[10px] text-emerald-300 font-medium">{lastStats}</p>
+      )}
 
       <input
         ref={fileRef}

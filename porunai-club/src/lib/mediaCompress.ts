@@ -186,3 +186,63 @@ export async function compressVideoFile(
     };
   }
 }
+
+export interface PreparedUploadPayload {
+  filename: string;
+  dataBase64: string;
+  originalBytes: number;
+  compressedBytes: number;
+  savingsPercent: number;
+  compressed: boolean;
+}
+
+/**
+ * Prepares a File for `/api/admin/upload`, automatically compressing images to WebP
+ * (max 1600px, quality 0.78) when `compressImages` is enabled.
+ */
+export async function prepareUploadPayload(
+  file: File,
+  compressImages = true,
+  maxDim = 1600,
+  quality = 0.78
+): Promise<PreparedUploadPayload> {
+  const isCompressibleImage =
+    compressImages &&
+    file.type.startsWith("image/") &&
+    !/svg\+xml|gif/i.test(file.type);
+
+  if (isCompressibleImage) {
+    try {
+      const res = await compressImageFile(file, maxDim, quality);
+      if (res.compressedBytes > 0 && res.compressedBytes < file.size) {
+        const baseName = file.name.replace(/\.[^.]+$/, "");
+        return {
+          filename: `${baseName || "image"}.webp`,
+          dataBase64: res.dataUrl,
+          originalBytes: res.originalBytes,
+          compressedBytes: res.compressedBytes,
+          savingsPercent: res.savingsPercent,
+          compressed: true,
+        };
+      }
+    } catch {
+      // Fallback cleanly to original file bytes if Canvas compression fails
+    }
+  }
+
+  const dataBase64 = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ""));
+    reader.onerror = () => reject(new Error("File read failed"));
+    reader.readAsDataURL(file);
+  });
+
+  return {
+    filename: file.name,
+    dataBase64,
+    originalBytes: file.size,
+    compressedBytes: file.size,
+    savingsPercent: 0,
+    compressed: false,
+  };
+}

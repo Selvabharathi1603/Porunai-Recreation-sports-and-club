@@ -101,7 +101,7 @@ export default function CoworkingFinalCtaSection({ data }: CoworkingFinalCtaSect
     >
       {/* Background Architectural Image / Video with Slow Scroll Scale */}
       <div ref={bgRef} className="pointer-events-none absolute inset-0 will-change-transform">
-        {data.videoUrl ? (
+        {data.videoUrl && !String(data.videoUrl).includes("about-space-video") ? (
           <video
             src={data.videoUrl}
             poster={data.posterUrl || data.backgroundImageUrl || "/coworking/1-exterior.png"}

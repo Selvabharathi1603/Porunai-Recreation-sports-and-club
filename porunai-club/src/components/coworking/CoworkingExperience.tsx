@@ -4,11 +4,8 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import CoworkingHeroSection from "./CoworkingHeroSection";
 import FindYourSpaceSection from "./FindYourSpaceSection";
 import WorkspaceSpecsSection from "./WorkspaceSpecsSection";
-import CoworkingGallerySection from "./CoworkingGallerySection";
 import MembershipsSection from "./MembershipsSection";
 import CoworkingBookingSection from "./CoworkingBookingSection";
-import CoworkingTestimonialsSection from "./CoworkingTestimonialsSection";
-import CoworkingFinalCtaSection from "./CoworkingFinalCtaSection";
 import {
   CoworkingBundle,
   MembershipTier,
@@ -22,11 +19,8 @@ const DEFAULT_ORDER: SectionOrderItem[] = [
   { key: "hero", label: "Cinematic Hero", isVisible: true },
   { key: "find_your_space", label: "Find Your Space", isVisible: true },
   { key: "workspace_specs", label: "Workspace Specifications", isVisible: true },
-  { key: "gallery", label: "About & Architectural Gallery", isVisible: true },
   { key: "memberships", label: "Memberships & Plans", isVisible: true },
   { key: "booking_section", label: "Workspace Booking", isVisible: true },
-  { key: "testimonials_section", label: "Customer Testimonials", isVisible: true },
-  { key: "final_cta", label: "Visit Workspace / Final CTA", isVisible: true },
 ];
 
 export default function CoworkingExperience({
@@ -99,7 +93,12 @@ export default function CoworkingExperience({
   const sections = bundle?.sections || {};
   const orderedSections = useMemo(() => {
     const customOrder = sections.section_order?.order;
-    return Array.isArray(customOrder) && customOrder.length > 0 ? customOrder : DEFAULT_ORDER;
+    const allowedKeys = new Set(DEFAULT_ORDER.map((x) => x.key));
+    if (Array.isArray(customOrder) && customOrder.length > 0) {
+      const filtered = customOrder.filter((s) => allowedKeys.has(s.key));
+      if (filtered.length > 0) return filtered;
+    }
+    return DEFAULT_ORDER;
   }, [sections.section_order]);
 
   const renderSection = (item: SectionOrderItem) => {
@@ -136,15 +135,6 @@ export default function CoworkingExperience({
             loading={loading}
           />
         );
-      case "gallery":
-        if (sections.gallery?.is_visible === false) return null;
-        return (
-          <CoworkingGallerySection
-            key="gallery"
-            data={sections.gallery || null}
-            loading={loading}
-          />
-        );
       case "memberships":
         if (sections.memberships?.is_visible === false) return null;
         return (
@@ -166,23 +156,6 @@ export default function CoworkingExperience({
             selectedResourceCode={selectedResourceCode}
             onSelectResourceCode={setSelectedResourceCode}
             loading={loading}
-          />
-        );
-      case "testimonials_section":
-        if (sections.testimonials_section?.is_visible === false) return null;
-        return (
-          <CoworkingTestimonialsSection
-            key="testimonials_section"
-            data={sections.testimonials_section || null}
-            testimonials={bundle?.testimonials || []}
-          />
-        );
-      case "final_cta":
-        if (sections.final_cta?.is_visible === false) return null;
-        return (
-          <CoworkingFinalCtaSection
-            key="final_cta"
-            data={sections.final_cta || null}
           />
         );
       default:

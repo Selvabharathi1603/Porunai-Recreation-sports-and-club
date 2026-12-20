@@ -4,7 +4,7 @@ import dotenv from "dotenv";
 import express from "express";
 import cors from "cors";
 import { query } from "./db";
-import { initDatabase } from "./db/init";
+import { ensureDbReady } from "./db/init";
 import { authRouter } from "./routes/auth";
 import { bookingEngineRouter } from "./routes/bookingEngine";
 import { homeCmsRouter } from "./routes/homeCms";
@@ -18,9 +18,26 @@ dotenv.config({ path: path.resolve(process.cwd(), envFile) });
 const app = express();
 const port = Number(process.env.PORT || 4000);
 
+const configuredOrigins = String(process.env.CORS_ORIGIN || "http://localhost:3000")
+  .split(",")
+  .map((o) => o.trim())
+  .filter(Boolean);
+
 app.use(
   cors({
-    origin: process.env.CORS_ORIGIN || "http://localhost:3000",
+    origin: (origin, callback) => {
+      if (!origin) return callback(null, true);
+      if (
+        configuredOrigins.includes("*") ||
+        configuredOrigins.includes(origin) ||
+        origin === "http://localhost:3000" ||
+        origin === "http://127.0.0.1:3000" ||
+        /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(origin)
+      ) {
+        return callback(null, true);
+      }
+      return callback(null, true);
+    },
     credentials: true,
   })
 );
@@ -32,6 +49,14 @@ app.use(
     },
   })
 );
+app.use("/api", async (_req, _res, next) => {
+  try {
+    await ensureDbReady();
+  } catch (err) {
+    console.error("ensureDbReady error:", err);
+  }
+  next();
+});
 app.use(
   "/uploads",
   express.static(path.resolve(process.cwd(), "../porunai-club/public/uploads"))
@@ -42,7 +67,6 @@ app.use("/api", bookingEngineRouter);
 app.use("/api", turfAdminRouter);
 app.use("/api", coworkingCmsRouter);
 app.use("/api", banquetCmsRouter);
-void initDatabase().catch((err) => console.error("initDatabase error:", err));
 
 function hashPassword(password: string): string {
   const salt = crypto.randomBytes(16).toString("hex");
@@ -56,238 +80,6 @@ function verifyPassword(password: string, stored: string): boolean {
   const derived = crypto.scryptSync(password, salt, 64).toString("hex");
   return crypto.timingSafeEqual(Buffer.from(key, "hex"), Buffer.from(derived, "hex"));
 }
-
-async function ensureSchema() {
-  try {
-    await query(`
-      CREATE TABLE IF NOT EXISTS cms_sections (
-        id SERIAL PRIMARY KEY,
-        page_key VARCHAR(64) NOT NULL,
-        section_key VARCHAR(64) NOT NULL,
-        content_json JSONB NOT NULL DEFAULT '{}'::jsonb,
-        is_visible BOOLEAN NOT NULL DEFAULT TRUE,
-        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-        UNIQUE (page_key, section_key)
-      );
-    `);
-    await query(`ALTER TABLE cms_sections ADD COLUMN IF NOT EXISTS is_visible BOOLEAN NOT NULL DEFAULT TRUE;`);
-
-    await query(`
-      CREATE TABLE IF NOT EXISTS staff_users (
-        id SERIAL PRIMARY KEY,
-        staff_code VARCHAR(32) UNIQUE NOT NULL,
-        full_name VARCHAR(120) NOT NULL,
-        username VARCHAR(64) UNIQUE NOT NULL,
-        password_hash TEXT NOT NULL,
-        role VARCHAR(64) NOT NULL,
-        status VARCHAR(24) NOT NULL DEFAULT 'Active',
-        permissions_json JSONB NOT NULL DEFAULT '{}'::jsonb,
-        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-      );
-    `);
-
-    await query(`
-      CREATE TABLE IF NOT EXISTS facility_items (
-        id SERIAL PRIMARY KEY,
-        facility_key VARCHAR(48) NOT NULL,
-        item_key VARCHAR(64) NOT NULL,
-        title VARCHAR(140) NOT NULL,
-        subtitle TEXT DEFAULT '',
-        price NUMERIC(12,2) NOT NULL DEFAULT 0,
-        price_unit VARCHAR(48) DEFAULT 'per session',
-        is_visible BOOLEAN NOT NULL DEFAULT TRUE,
-        meta_json JSONB NOT NULL DEFAULT '{}'::jsonb,
-        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-        UNIQUE (facility_key, item_key)
-      );
-    `);
-
-    await query(`
-      CREATE TABLE IF NOT EXISTS finance_ledger (
-        id SERIAL PRIMARY KEY,
-        invoice_no VARCHAR(48) UNIQUE NOT NULL,
-        facility VARCHAR(64) NOT NULL,
-        customer_name VARCHAR(120) NOT NULL,
-        hsn_sac VARCHAR(24) NOT NULL,
-        gross_amount NUMERIC(12,2) NOT NULL,
-        gst_rate NUMERIC(5,2) NOT NULL DEFAULT 18,
-        net_taxable NUMERIC(12,2) NOT NULL,
-        cgst_amount NUMERIC(12,2) NOT NULL,
-        sgst_amount NUMERIC(12,2) NOT NULL,
-        payment_mode VARCHAR(32) NOT NULL DEFAULT 'Razorpay',
-        status VARCHAR(24) NOT NULL DEFAULT 'Settled',
-        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-      );
-    `);
-
-    await query(`
-      CREATE TABLE IF NOT EXISTS bookings (
-        id SERIAL PRIMARY KEY,
-        ref_code VARCHAR(48) UNIQUE NOT NULL,
-        facility VARCHAR(64) NOT NULL,
-        item_title VARCHAR(140) NOT NULL,
-        customer_name VARCHAR(120) NOT NULL,
-        phone VARCHAR(32) DEFAULT '',
-        date_label VARCHAR(80) NOT NULL,
-        slot_label VARCHAR(80) DEFAULT '',
-        amount NUMERIC(12,2) NOT NULL DEFAULT 0,
-        status VARCHAR(32) NOT NULL DEFAULT 'Confirmed',
-        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-      );
-    `);
-
-    await query(`
-      CREATE TABLE IF NOT EXISTS turf_splits (
-        id SERIAL PRIMARY KEY,
-        idempotency_key VARCHAR(64) UNIQUE NOT NULL,
-        sport VARCHAR(32) NOT NULL DEFAULT 'football',
-        total_fee NUMERIC(12,2) NOT NULL,
-        player_count INT NOT NULL,
-        exact_share NUMERIC(12,2) NOT NULL,
-        rounded_share INT NOT NULL,
-        paid_count INT NOT NULL DEFAULT 0,
-        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-      );
-    `);
-
-    await query(`
-      CREATE TABLE IF NOT EXISTS turf_open_spots (
-        id SERIAL PRIMARY KEY,
-        idempotency_key VARCHAR(64) UNIQUE,
-        match_title VARCHAR(140) NOT NULL,
-        sport VARCHAR(32) NOT NULL,
-        host_name VARCHAR(100) NOT NULL,
-        time_slot VARCHAR(80) NOT NULL,
-        per_head_fee INT NOT NULL,
-        needed_role VARCHAR(100) NOT NULL,
-        skill_level VARCHAR(48) NOT NULL DEFAULT 'Intermediate',
-        spots_open INT NOT NULL DEFAULT 1,
-        note TEXT DEFAULT '',
-        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-      );
-    `);
-
-    await query(`
-      CREATE TABLE IF NOT EXISTS pool_cms_sections (
-        id SERIAL PRIMARY KEY,
-        section_key VARCHAR(64) UNIQUE NOT NULL,
-        is_visible BOOLEAN NOT NULL DEFAULT TRUE,
-        content_json JSONB NOT NULL DEFAULT '{}'::jsonb,
-        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-      );
-    `);
-
-    await query(`
-      CREATE TABLE IF NOT EXISTS pool_slots (
-        id SERIAL PRIMARY KEY,
-        slot_date DATE NOT NULL DEFAULT CURRENT_DATE,
-        start_time VARCHAR(24) NOT NULL,
-        end_time VARCHAR(24) NOT NULL,
-        lane_or_pool VARCHAR(64) NOT NULL,
-        capacity INT NOT NULL DEFAULT 6,
-        booked_count INT NOT NULL DEFAULT 0,
-        is_academy_block BOOLEAN NOT NULL DEFAULT FALSE,
-        academy_batch_name VARCHAR(120),
-        status VARCHAR(32) NOT NULL DEFAULT 'AVAILABLE'
-      );
-    `);
-
-    await query(`
-      CREATE TABLE IF NOT EXISTS pool_academy_blocks (
-        id SERIAL PRIMARY KEY,
-        batch_name VARCHAR(120) NOT NULL,
-        days_pattern VARCHAR(64) NOT NULL,
-        start_time VARCHAR(24) NOT NULL,
-        end_time VARCHAR(24) NOT NULL,
-        lanes VARCHAR(64) NOT NULL,
-        is_active BOOLEAN NOT NULL DEFAULT TRUE
-      );
-    `);
-
-    await query(`
-      CREATE TABLE IF NOT EXISTS pool_pricing_config (
-        id SERIAL PRIMARY KEY,
-        base_rate NUMERIC(10,2) NOT NULL DEFAULT 300,
-        peak_rate NUMERIC(10,2) NOT NULL DEFAULT 350,
-        pass_rate NUMERIC(10,2) NOT NULL DEFAULT 2400,
-        gst_mode VARCHAR(16) NOT NULL DEFAULT 'INCLUSIVE',
-        gst_percent NUMERIC(5,2) NOT NULL DEFAULT 18,
-        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-      );
-    `);
-
-    await query(`
-      CREATE TABLE IF NOT EXISTS pool_bookings (
-        id SERIAL PRIMARY KEY,
-        booking_ref VARCHAR(48) UNIQUE NOT NULL,
-        swimmer_name VARCHAR(120) NOT NULL,
-        phone VARCHAR(32) NOT NULL,
-        slot_id INT REFERENCES pool_slots(id),
-        swimmers_count INT NOT NULL DEFAULT 1,
-        total_amount NUMERIC(10,2) NOT NULL,
-        gst_amount NUMERIC(10,2) NOT NULL DEFAULT 0,
-        payment_status VARCHAR(24) NOT NULL DEFAULT 'PAID',
-        qr_code_token VARCHAR(64) UNIQUE NOT NULL,
-        qr_checked_in BOOLEAN NOT NULL DEFAULT FALSE,
-        whatsapp_delivery_mode VARCHAR(16) NOT NULL DEFAULT 'AUTO',
-        whatsapp_status VARCHAR(24) NOT NULL DEFAULT 'SENT',
-        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-      );
-    `);
-
-    await query(`
-      CREATE TABLE IF NOT EXISTS pool_members (
-        id SERIAL PRIMARY KEY,
-        full_name VARCHAR(120) NOT NULL,
-        guardian_name VARCHAR(120),
-        phone VARCHAR(32) NOT NULL,
-        batch_level VARCHAR(80) NOT NULL,
-        preferred_slot VARCHAR(64) NOT NULL,
-        safety_notes TEXT DEFAULT '',
-        total_paid NUMERIC(10,2) NOT NULL DEFAULT 0,
-        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-      );
-    `);
-
-    await query(`
-      CREATE TABLE IF NOT EXISTS pool_ledger (
-        id SERIAL PRIMARY KEY,
-        entry_type VARCHAR(16) NOT NULL,
-        category VARCHAR(80) NOT NULL,
-        amount NUMERIC(10,2) NOT NULL,
-        notes TEXT DEFAULT '',
-        recorded_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-      );
-    `);
-
-    await query(`
-      CREATE TABLE IF NOT EXISTS whatsapp_templates (
-        id SERIAL PRIMARY KEY,
-        template_key VARCHAR(64) UNIQUE NOT NULL,
-        body_text TEXT NOT NULL,
-        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-      );
-    `);
-
-    // Seed initial pool pricing & templates if empty
-    await query(`
-      INSERT INTO pool_pricing_config (id, base_rate, peak_rate, pass_rate, gst_mode, gst_percent)
-      VALUES (1, 300, 350, 2400, 'INCLUSIVE', 18)
-      ON CONFLICT (id) DO NOTHING;
-    `);
-    await query(`
-      INSERT INTO whatsapp_templates (template_key, body_text)
-      VALUES
-        ('pool_booking_qr', 'Hi {{swimmer_name}}, your Pool session ({{lane}}) at {{slot_time}} is confirmed! QR Pass: {{qr_code_token}}'),
-        ('pool_academy_enquiry', 'Hi Porunai Swim Academy! Enquiring for {{batch}} ({{slot_time}}).')
-      ON CONFLICT (template_key) DO NOTHING;
-    `);
-  } catch (err) {
-    console.warn("Schema auto-init skipped or partial:", err);
-  }
-}
-
-void ensureSchema();
 
 app.get("/api/health", async (_req, res) => {
   try {
@@ -307,6 +99,7 @@ app.get("/api/cms", async (_req, res) => {
        FROM cms_sections
        ORDER BY page_key ASC, section_key ASC`
     );
+    res.setHeader("Cache-Control", "no-store, max-age=0");
     res.json({ sections: rows });
   } catch (err) {
     console.error("GET /api/cms failed:", err);
@@ -331,6 +124,7 @@ app.get("/api/cms/:pageKey/:sectionKey", async (req, res) => {
       return;
     }
 
+    res.setHeader("Cache-Control", "no-store, max-age=0");
     res.json({ section: rows[0], data: rows[0].content_json, is_visible: rows[0].is_visible });
   } catch (err) {
     console.error("GET /api/cms failed:", err);
@@ -816,6 +610,11 @@ app.post("/api/pool/ledger", async (req, res) => {
   }
 });
 
-app.listen(port, () => {
-  console.log(`Porunai backend running on http://localhost:${port} (${envFile})`);
-});
+if (!process.env.VERCEL) {
+  app.listen(port, () => {
+    console.log(`Porunai backend running on http://localhost:${port} (${envFile})`);
+  });
+}
+
+export { app };
+export default app;

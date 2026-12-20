@@ -3,7 +3,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import BanquetHeroSection from "./BanquetHeroSection";
 import BanquetOccasionsSection from "./BanquetOccasionsSection";
-import BanquetVenueSection from "./BanquetVenueSection";
 import BanquetPackagesSection from "./BanquetPackagesSection";
 import BanquetGallerySection from "./BanquetGallerySection";
 import BanquetEnquirySection from "./BanquetEnquirySection";
@@ -14,7 +13,6 @@ import {
   BanquetOccasionItem,
   BanquetPackageItem,
   BanquetSelectionState,
-  BanquetVenueStop,
 } from "./banquetTypes";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
@@ -26,14 +24,14 @@ export default function BanquetExperience({
 }) {
   const [bundle, setBundle] = useState<BanquetBundle>(initialBundle || DEFAULT_BANQUET_BUNDLE);
   const [selection, setSelection] = useState<BanquetSelectionState>({
-    selectedOccasion: "Wedding",
-    selectedHall: "",
+    selectedOccasion: "Birthday Party",
+    selectedHall: "Porunai Multi-Purpose Hall",
     selectedZone: "",
     selectedPackage: "",
     selectedSetup: "",
     selectedDate: "",
     selectedSlot: "",
-    guestCount: 50,
+    guestCount: 35,
     customerName: "",
     customerPhone: "",
     additionalRequirements: "",
@@ -53,7 +51,14 @@ export default function BanquetExperience({
   }, []);
 
   const updateSelection = useCallback((patch: Partial<BanquetSelectionState>) => {
-    setSelection((prev) => ({ ...prev, ...patch }));
+    setSelection((prev) => ({
+      ...prev,
+      ...patch,
+      guestCount:
+        patch.guestCount !== undefined
+          ? Math.min(50, Math.max(10, Number(patch.guestCount) || 10))
+          : prev.guestCount,
+    }));
   }, []);
 
   const scrollToSection = useCallback((id: string) => {
@@ -62,11 +67,6 @@ export default function BanquetExperience({
 
   const handleEnquireOccasion = (item: BanquetOccasionItem) => {
     updateSelection({ selectedOccasion: item.title });
-    scrollToSection("banquet-enquiry");
-  };
-
-  const handleEnquireZone = (stop: BanquetVenueStop) => {
-    updateSelection({ selectedZone: stop.title });
     scrollToSection("banquet-enquiry");
   };
 
@@ -91,7 +91,7 @@ export default function BanquetExperience({
   const sections = bundle.sections || {};
 
   return (
-    <div className="min-h-screen bg-[#122B21] text-white">
+    <div className="min-h-screen bg-[#122B21] text-white overflow-x-clip">
       {sections.hero && sections.hero.is_visible !== false && sections.hero.isVisible !== false ? (
         <BanquetHeroSection
           hero={sections.hero}
@@ -108,15 +108,6 @@ export default function BanquetExperience({
           selectedOccasion={selection.selectedOccasion}
           onSelectOccasion={(title) => updateSelection({ selectedOccasion: title })}
           onEnquireOccasion={handleEnquireOccasion}
-        />
-      ) : null}
-
-      {sections.venue_layout &&
-      sections.venue_layout.is_visible !== false &&
-      sections.venue_layout.isVisible !== false ? (
-        <BanquetVenueSection
-          data={sections.venue_layout}
-          onEnquireZone={handleEnquireZone}
         />
       ) : null}
 

@@ -6,109 +6,6 @@ import { pool, query } from "../db";
 export const coworkingCmsRouter = Router();
 
 const DEFAULT_NEW_SECTIONS: Record<string, unknown> = {
-  gallery: {
-    heading: "A Space Worth",
-    headingHighlight: "Showing Up For.",
-    subheading: "Discover thoughtfully designed spaces that bring focus, comfort, and collaboration together.",
-    items: [
-      {
-        id: "gal-exterior",
-        title: "Travertine Arch Exterior",
-        caption: "Porunai Sports & Recreation Club — Riverside Architectural Facade",
-        alt: "Porunai Co-Working building exterior with travertine arches",
-        mediaType: "image",
-        imageUrl: "/coworking/1-exterior.png",
-        focalPosition: "50% 50%",
-        featured: true,
-        isVisible: true,
-        sortOrder: 1,
-      },
-      {
-        id: "gal-reception",
-        title: "Concierge Reception",
-        caption: "Fluted forest-green reception desk with dedicated member concierge",
-        alt: "Porunai Co-Working reception lobby",
-        mediaType: "image",
-        imageUrl: "/coworking/4-reception.png",
-        focalPosition: "50% 50%",
-        featured: false,
-        isVisible: true,
-        sortOrder: 2,
-      },
-      {
-        id: "gal-commons",
-        title: "The Commons",
-        caption: "Sunlit shared co-working desks with ergonomic seating and gigabit fiber",
-        alt: "Shared co-working floor at Porunai",
-        mediaType: "image",
-        imageUrl: "/coworking/5-workspace.png",
-        focalPosition: "50% 50%",
-        featured: false,
-        isVisible: true,
-        sortOrder: 3,
-      },
-      {
-        id: "gal-suite",
-        title: "The Suite",
-        caption: "Private acoustic timber-and-glass executive office suites",
-        alt: "Private executive office suite",
-        mediaType: "image",
-        imageUrl: "/coworking/6-office.png",
-        focalPosition: "50% 50%",
-        featured: false,
-        isVisible: true,
-        sortOrder: 4,
-      },
-      {
-        id: "gal-boardroom",
-        title: "The Boardroom",
-        caption: "Glass-walled 10-seater meeting room with 4K presentation display",
-        alt: "Glass meeting room boardroom",
-        mediaType: "image",
-        imageUrl: "/coworking/7-meeting.png",
-        focalPosition: "50% 50%",
-        featured: false,
-        isVisible: true,
-        sortOrder: 5,
-      },
-      {
-        id: "gal-lounge",
-        title: "Member Lounge",
-        caption: "Acoustic break-out lounge for informal calls and quiet reading",
-        alt: "Co-working lounge area",
-        mediaType: "image",
-        imageUrl: "/coworking/8-lounge.png",
-        focalPosition: "50% 50%",
-        featured: false,
-        isVisible: true,
-        sortOrder: 6,
-      },
-      {
-        id: "gal-cafe",
-        title: "Porunai Refuel Cafe",
-        caption: "Artisan filter coffee, matcha, and chef-crafted bowls steps from your desk",
-        alt: "Porunai Cafe interior",
-        mediaType: "image",
-        imageUrl: "/coworking/9-cafe.png",
-        focalPosition: "50% 50%",
-        featured: false,
-        isVisible: true,
-        sortOrder: 7,
-      },
-      {
-        id: "gal-entrance",
-        title: "Riverside Arrival",
-        caption: "Landscaped courtyard leading directly to the workspace lobby",
-        alt: "Porunai Co-Working entrance courtyard",
-        mediaType: "image",
-        imageUrl: "/coworking/3-entrance.png",
-        focalPosition: "50% 50%",
-        featured: false,
-        isVisible: true,
-        sortOrder: 8,
-      },
-    ],
-  },
   booking_section: {
     heading: "Reserve Your",
     headingHighlight: "Workspace.",
@@ -119,37 +16,13 @@ const DEFAULT_NEW_SECTIONS: Record<string, unknown> = {
     enableSeatSelection: true,
     cancellationPolicy: "Free rescheduling or cancellation up to 4 hours before your reserved slot.",
   },
-  testimonials_section: {
-    heading: "Good Work.",
-    headingHighlight: "Great Company.",
-    subheading: "Hear from founders, remote leads, and teams who work out of Porunai every day.",
-    autoplay: true,
-  },
-  final_cta: {
-    heading: "Come See It",
-    headingHighlight: "For Yourself.",
-    subheading: "Walk through our sunlit desks, private suites, and riverside lounge in person.",
-    backgroundImageUrl: "/coworking/1-exterior.png",
-    videoUrl: "/coworking/about-space-video.mp4",
-    posterUrl: "/coworking/1-exterior.png",
-    primaryCta: "Schedule a Visit",
-    secondaryCta: "Get Directions",
-    whatsappNumber: "+91 98765 43210",
-    phoneNumber: "+91 98765 43210",
-    address: "Porunai Sports & Recreation Club, Tirunelveli, Tamil Nadu",
-    mapsUrl: "https://maps.google.com/?q=Tirunelveli+Tamil+Nadu",
-    operatingHours: "Mon – Sun · 8:00 AM – 10:00 PM",
-  },
   section_order: {
     order: [
       { key: "hero", label: "Cinematic Hero", isVisible: true },
       { key: "find_your_space", label: "Find Your Space", isVisible: true },
       { key: "workspace_specs", label: "Workspace Specifications", isVisible: true },
-      { key: "gallery", label: "About & Architectural Gallery", isVisible: true },
       { key: "memberships", label: "Memberships & Plans", isVisible: true },
       { key: "booking_section", label: "Workspace Booking", isVisible: true },
-      { key: "testimonials_section", label: "Customer Testimonials", isVisible: true },
-      { key: "final_cta", label: "Visit Workspace / Final CTA", isVisible: true },
     ],
   },
 };
@@ -188,10 +61,17 @@ coworkingCmsRouter.get("/cms/coworking", async (_req: Request, res: Response) =>
         `SELECT * FROM pricing_configs WHERE service_slug IN ('coworking', 'cowork') ORDER BY service_slug DESC LIMIT 1`
       ),
       query(
-        `SELECT id, author_name, role_label, quote_text, rating, avatar_url, source, is_visible
+        `SELECT id,
+                author_name,
+                author_subtitle AS role_label,
+                quote AS quote_text,
+                rating,
+                author_avatar_url AS avatar_url,
+                source,
+                is_visible
          FROM testimonials
          WHERE is_visible = TRUE
-         ORDER BY sort_order ASC, id DESC
+         ORDER BY is_featured DESC, sort_order ASC, id DESC
          LIMIT 12`
       ).catch(() => ({ rows: [] })),
     ]);
@@ -202,6 +82,20 @@ coworkingCmsRouter.get("/cms/coworking", async (_req: Request, res: Response) =>
       delete heroCopy.videoUrl;
       delete heroCopy.mobileVideoUrl;
       mergedSections.hero = heroCopy;
+    }
+    if (mergedSections.final_cta && typeof mergedSections.final_cta === "object") {
+      const ctaCopy = { ...(mergedSections.final_cta as Record<string, unknown>) };
+      if (String(ctaCopy.videoUrl || "").includes("about-space-video")) {
+        delete ctaCopy.videoUrl;
+      }
+      mergedSections.final_cta = ctaCopy;
+    }
+    if (mergedSections.workspace_specs && typeof mergedSections.workspace_specs === "object") {
+      const specsCopy = { ...(mergedSections.workspace_specs as Record<string, unknown>) };
+      if (String(specsCopy.videoUrl || "").includes("about-space-video")) {
+        delete specsCopy.videoUrl;
+      }
+      mergedSections.workspace_specs = specsCopy;
     }
     for (const [key, defVal] of Object.entries(DEFAULT_NEW_SECTIONS)) {
       if (!mergedSections[key]) {
@@ -252,7 +146,15 @@ coworkingCmsRouter.get("/admin/cms/coworking", async (_req: Request, res: Respon
            LIMIT 100`
         ).catch(() => ({ rows: [] })),
         query(
-          `SELECT id, author_name, role_label, quote_text, rating, avatar_url, source, is_visible, sort_order
+          `SELECT id,
+                  author_name,
+                  author_subtitle AS role_label,
+                  quote AS quote_text,
+                  rating,
+                  author_avatar_url AS avatar_url,
+                  source,
+                  is_visible,
+                  sort_order
            FROM testimonials
            ORDER BY sort_order ASC, id DESC`
         ).catch(() => ({ rows: [] })),
@@ -503,12 +405,17 @@ coworkingCmsRouter.put("/admin/coworking/resources/:id", async (req: Request, re
   }
 });
 
+import {
+  deleteUploadedMedia,
+  isDeletableUploadUrl,
+  listUploadedMedia,
+} from "../services/storage";
+
 // Admin: Media Library (list & reference-safe delete)
 coworkingCmsRouter.get("/admin/coworking/media", async (_req: Request, res: Response) => {
   try {
     const coworkingDir = path.resolve(process.cwd(), "../porunai-club/public/coworking");
     const specsDir = path.resolve(process.cwd(), "../porunai-club/public/coworking/specs");
-    const uploadsDir = path.resolve(process.cwd(), "../porunai-club/public/uploads");
 
     const listDir = (dir: string, prefix: string) => {
       if (!fs.existsSync(dir)) return [];
@@ -522,14 +429,15 @@ coworkingCmsRouter.get("/admin/coworking/media", async (_req: Request, res: Resp
             url: `${prefix}/${f}`,
             size: stat.size,
             type: /\.(mp4|webm)$/i.test(f) ? "video" : "image",
-            source: prefix === "/uploads" ? "uploaded" : "built-in",
+            source: "built-in",
             updatedAt: stat.mtime.toISOString(),
           };
         });
     };
 
+    const uploadedItems = await listUploadedMedia();
     const items = [
-      ...listDir(uploadsDir, "/uploads"),
+      ...uploadedItems,
       ...listDir(specsDir, "/coworking/specs"),
       ...listDir(coworkingDir, "/coworking"),
     ];
@@ -543,8 +451,8 @@ coworkingCmsRouter.get("/admin/coworking/media", async (_req: Request, res: Resp
 coworkingCmsRouter.delete("/admin/coworking/media", async (req: Request, res: Response) => {
   try {
     const url = String(req.query.url || req.body?.url || "").trim();
-    if (!url.startsWith("/uploads/")) {
-      res.status(400).json({ error: "Only uploaded files in /uploads/ can be deleted. Built-in assets are protected." });
+    if (!isDeletableUploadUrl(url)) {
+      res.status(400).json({ error: "Only uploaded files can be deleted. Built-in assets are protected." });
       return;
     }
 
@@ -561,11 +469,7 @@ coworkingCmsRouter.delete("/admin/coworking/media", async (req: Request, res: Re
       return;
     }
 
-    const fileName = path.basename(url);
-    const targetPath = path.resolve(process.cwd(), "../porunai-club/public/uploads", fileName);
-    if (fs.existsSync(targetPath)) {
-      fs.unlinkSync(targetPath);
-    }
+    await deleteUploadedMedia(url);
     res.json({ ok: true });
   } catch (err) {
     console.error("DELETE /api/admin/coworking/media failed:", err);

@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { TurfConfigData, TurfSportItem } from "@/components/turf/turfData";
 import { useToast } from "@/components/ui/ToastContext";
+import { formatBytes, prepareUploadPayload } from "@/lib/mediaCompress";
 import TurfSettingsModePanel from "./turf/TurfSettingsModePanel";
 import TurfPricingOffersPanel from "./turf/TurfPricingOffersPanel";
 import TurfCalendarSuitePanel from "./turf/TurfCalendarSuitePanel";
@@ -198,16 +199,11 @@ export default function TurfManagementStudio({
   const handleUploadSportImage = async (slug: string, file: File) => {
     setUploadingSportImg(slug);
     try {
-      const dataBase64 = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result || ""));
-        reader.onerror = () => reject(new Error("File read failed"));
-        reader.readAsDataURL(file);
-      });
+      const prepared = await prepareUploadPayload(file, true);
       const upRes = await fetch(`${API_BASE}/api/admin/upload`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ filename: file.name, dataBase64 }),
+        body: JSON.stringify({ filename: prepared.filename, dataBase64: prepared.dataBase64 }),
       });
       const upData = await upRes.json();
       if (!upRes.ok || !upData.url) throw new Error(upData.error || "Upload failed");
@@ -221,12 +217,17 @@ export default function TurfManagementStudio({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           url: fullUrl,
-          filename: upData.filename || file.name,
+          filename: upData.filename || prepared.filename,
           section_tag: `sport_${slug}`,
           alt_text: `${slug} sport cover`,
         }),
       });
-      showToast("Image uploaded. Click Save Sport to publish.", "success");
+      showToast(
+        prepared.compressed
+          ? `Compressed ${formatBytes(prepared.originalBytes)} → ${formatBytes(prepared.compressedBytes)} (${prepared.savingsPercent}% saved). Click Save Sport to publish.`
+          : "Image uploaded. Click Save Sport to publish.",
+        "success"
+      );
     } catch (err: unknown) {
       showToast(err instanceof Error ? err.message : "Image upload failed.", "error");
     } finally {

@@ -2,7 +2,6 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import {
-  AlertCircle,
   ArrowRight,
   ChevronDown,
   ChevronLeft,
@@ -134,13 +133,6 @@ export default function BanquetEnquirySection({
   const selectedHallObj = useMemo(
     () => halls.find((h) => h.name === selection.selectedHall) || halls[0] || null,
     [halls, selection.selectedHall]
-  );
-
-  const capacityExceeded =
-    selectedHallObj && selection.guestCount > selectedHallObj.capacity;
-  const compatibleHall = useMemo(
-    () => halls.find((h) => h.capacity >= selection.guestCount) || null,
-    [halls, selection.guestCount]
   );
 
   const calendarCells = useMemo(() => {
@@ -475,50 +467,41 @@ export default function BanquetEnquirySection({
               </div>
             </div>
 
-            {/* 2. Select Hall */}
+            {/* 2. Venue Hall (Single 50-Guest Hall) */}
             <div className="space-y-3">
-              <h3 className="text-base font-bold text-white">Select Your Hall</h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {halls.map((h) => {
-                  const active = selection.selectedHall === h.name;
-                  return (
-                    <button
-                      key={h.id}
-                      type="button"
-                      onClick={() => onChangeSelection({ selectedHall: h.name })}
-                      className={`flex items-center gap-3 rounded-2xl border p-3 text-left transition cursor-pointer ${
-                        active
-                          ? "border-[#F5C724] bg-[#17362A]"
-                          : "border-white/12 bg-[#122B21]/75 hover:border-white/30"
-                      }`}
-                    >
-                      <img
-                        src={h.metadata_json?.image_url || "/banquet/02-occasions/reception-hall.png"}
-                        alt={h.name}
-                        className="h-14 w-16 rounded-xl object-cover shrink-0"
-                      />
-                      <div className="min-w-0">
-                        <p className="text-sm font-bold text-white truncate">{h.name}</p>
-                        <p className="text-xs text-[#F5C724] font-semibold">
-                          Up to {h.capacity} Guests
-                        </p>
-                      </div>
-                    </button>
-                  );
-                })}
+              <h3 className="text-base font-bold text-white">Hall Capacity &amp; Setup</h3>
+              <div className="flex items-center gap-3.5 rounded-2xl border border-[#F5C724]/60 bg-[#17362A] p-3.5">
+                <img
+                  src={selectedHallObj?.metadata_json?.image_url || "/banquet/03-venue/03-dining-tables.png"}
+                  alt={selectedHallObj?.name || "Porunai Multi-Purpose Hall"}
+                  className="h-14 w-16 rounded-xl object-cover shrink-0"
+                />
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-white truncate">
+                    {selectedHallObj?.name || "Porunai Multi-Purpose Hall"}
+                  </p>
+                  <p className="text-xs text-[#F5C724] font-semibold">
+                    Single Exclusive Hall · Up to 50 Guests Capacity
+                  </p>
+                  <p className="text-[11px] text-white/75 mt-0.5">
+                    Customisable for Birthdays, Engagements, Retirements, Family &amp; Friends Get-Togethers &amp; Political Meets
+                  </p>
+                </div>
               </div>
             </div>
 
-            {/* 3. Number of Guests */}
+            {/* 3. Number of Guests (Max 50) */}
             <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <h3 className="text-base font-bold text-white">Number of Guests</h3>
+                <h3 className="text-base font-bold text-white">
+                  Number of Guests <span className="text-xs font-normal text-[#F5C724]">(Max 50)</span>
+                </h3>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() =>
                       onChangeSelection({
-                        guestCount: Math.max(10, selection.guestCount - 10),
+                        guestCount: Math.max(10, selection.guestCount - 5),
                       })
                     }
                     aria-label="Decrease guest count"
@@ -529,11 +512,11 @@ export default function BanquetEnquirySection({
                   <input
                     type="number"
                     min={10}
-                    max={500}
+                    max={50}
                     value={selection.guestCount}
                     onChange={(e) =>
                       onChangeSelection({
-                        guestCount: Math.max(1, Number(e.target.value) || 10),
+                        guestCount: Math.min(50, Math.max(10, Number(e.target.value) || 10)),
                       })
                     }
                     aria-label="Expected guest count"
@@ -543,7 +526,7 @@ export default function BanquetEnquirySection({
                     type="button"
                     onClick={() =>
                       onChangeSelection({
-                        guestCount: Math.min(500, selection.guestCount + 10),
+                        guestCount: Math.min(50, selection.guestCount + 5),
                       })
                     }
                     aria-label="Increase guest count"
@@ -553,26 +536,6 @@ export default function BanquetEnquirySection({
                   </button>
                 </div>
               </div>
-
-              {capacityExceeded ? (
-                <div className="flex items-start gap-2.5 rounded-2xl border border-[#F5C724]/60 bg-[#122B21] p-3.5 text-xs text-white/90">
-                  <AlertCircle className="h-4 w-4 text-[#F5C724] shrink-0 mt-0.5" />
-                  <div>
-                    <p className="font-bold text-[#F5C724]">
-                      {selectedHallObj?.name} accommodates up to {selectedHallObj?.capacity} guests.
-                    </p>
-                    {compatibleHall ? (
-                      <button
-                        type="button"
-                        onClick={() => onChangeSelection({ selectedHall: compatibleHall.name })}
-                        className="mt-1 font-bold underline text-white hover:text-[#F5C724] cursor-pointer"
-                      >
-                        Switch to {compatibleHall.name} (up to {compatibleHall.capacity} guests)
-                      </button>
-                    ) : null}
-                  </div>
-                </div>
-              ) : null}
             </div>
 
             {/* 4. Live Monthly Availability Calendar */}

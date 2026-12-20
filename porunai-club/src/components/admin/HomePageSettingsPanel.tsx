@@ -23,6 +23,7 @@ import {
   ServicesCmsData,
 } from "@/types/homeCms";
 import { useToast } from "@/components/ui/ToastContext";
+import { formatBytes, prepareUploadPayload } from "@/lib/mediaCompress";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
 
@@ -78,45 +79,63 @@ function MediaUploadField({
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
+  const [autoCompress, setAutoCompress] = useState(true);
+  const [compressNote, setCompressNote] = useState<string | null>(null);
   const { showToast } = useToast();
 
-  const handleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setUploading(true);
-
-    const reader = new FileReader();
-    reader.onload = async () => {
-      try {
-        const res = await fetch(`${API_BASE}/api/admin/upload`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            filename: file.name,
-            dataBase64: reader.result,
-          }),
-        });
-        const data = await res.json();
-        if (!res.ok || !data.url) {
-          onError(data.error || "Upload failed.");
+    try {
+      const prepared = await prepareUploadPayload(file, autoCompress && accept === "image/*");
+      const res = await fetch(`${API_BASE}/api/admin/upload`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          filename: prepared.filename,
+          dataBase64: prepared.dataBase64,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.url) {
+        onError(data.error || "Upload failed.");
+      } else {
+        onUploaded(data.url);
+        if (prepared.compressed) {
+          const msg = `Compressed ${formatBytes(prepared.originalBytes)} → ${formatBytes(prepared.compressedBytes)} (${prepared.savingsPercent}% saved)`;
+          setCompressNote(msg);
+          showToast(`${label} compressed & uploaded`, "success", msg);
         } else {
-          onUploaded(data.url);
+          setCompressNote(null);
           showToast(`${label} uploaded`, "success", data.url);
         }
-      } catch {
-        onError("Upload failed. Check backend connection.");
-      } finally {
-        setUploading(false);
-        if (inputRef.current) inputRef.current.value = "";
       }
-    };
-    reader.readAsDataURL(file);
+    } catch {
+      onError("Upload failed. Check backend connection.");
+    } finally {
+      setUploading(false);
+      if (inputRef.current) inputRef.current.value = "";
+    }
   };
 
   return (
     <div className="space-y-1.5 text-xs">
-      <span className="text-[#B5C7BF] block">{label}</span>
-      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-white/15 bg-[#0f1e26] px-3 py-2">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[#B5C7BF] block">{label}</span>
+        {accept === "image/*" && (
+          <label className="inline-flex items-center gap-1 text-[10px] text-[#B5C7BF] cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={autoCompress}
+              onChange={(e) => setAutoCompress(e.target.checked)}
+              className="accent-[#F5C724] h-3 w-3"
+            />
+            <span>Auto-Compress (WebP)</span>
+          </label>
+        )}
+      </div>
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-white/15 bg-[#122B21] px-3 py-2">
         <input
           ref={inputRef}
           type="file"
@@ -151,6 +170,9 @@ function MediaUploadField({
           </span>
         )}
       </div>
+      {compressNote && (
+        <p className="text-[10px] text-emerald-300 font-medium">{compressNote}</p>
+      )}
     </div>
   );
 }
