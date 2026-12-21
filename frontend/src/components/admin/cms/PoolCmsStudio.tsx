@@ -1,4 +1,5 @@
 "use client";
+import {staffFetch} from '../staffFetch';
 
 import { API_BASE_URL } from "@/lib/api";
 import React, { useState } from "react";
@@ -302,57 +303,63 @@ export default function PoolCmsStudio() {
 
   const markDirty = () => setUnsaved(true);
 
-  const handlePersist = async (mode: "draft" | "publish") => {
-    setSaving(true);
-    const payload = {
-      is_visible: visibility[activeSection],
-      status: mode,
-      content_json: {
-        heroData,
-        maintenanceList,
-        trustMedia,
-        trustFeatures,
-        bookingCms,
-        programmes,
-        coaches,
-        finalCta,
-      },
-    };
-
-    if (API_BASE) {
-      try {
-        const res = await fetch(`${API_BASE}/api/pool/cms/${activeSection}`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        setSaving(false);
-        setUnsaved(false);
-        setToast(mode === "publish" ? "Published to live /pool page!" : "Draft saved to database.");
-        window.setTimeout(() => setToast(null), 3000);
-        return;
-      } catch {
-        setSaving(false);
-        setToast("Backend unreachable — changes kept in current session only.");
-        window.setTimeout(() => setToast(null), 3500);
-        return;
+  const [version,setVersion]=useState("");
+  const [history,setHistory]=useState<{version:string;editor:string;published:boolean}[]>([]);
+  const [loadError,setLoadError]=useState("");
+  const snapshot={heroData,maintenanceList,trustMedia,trustFeatures,bookingCms,programmes,coaches,helpMeChoose,sectionOrder,finalCta,visibility};
+  const apply=React.useCallback((s:Partial<typeof snapshot>)=>{
+    if(s.heroData)setHeroData(s.heroData);
+    if(s.maintenanceList)setMaintenanceList(s.maintenanceList);
+    if(s.trustMedia)setTrustMedia(s.trustMedia);
+    if(s.trustFeatures)setTrustFeatures(s.trustFeatures);
+    if(s.bookingCms)setBookingCms(s.bookingCms);
+    if(s.programmes)setProgrammes(s.programmes);
+    if(s.coaches)setCoaches(s.coaches);
+    if(s.helpMeChoose)setHelpMeChoose(s.helpMeChoose);
+    if(s.sectionOrder)setSectionOrder(s.sectionOrder);
+    if(s.finalCta)setFinalCta(s.finalCta);
+    if(s.visibility)setVisibility(s.visibility);
+  },[]);
+  const load=React.useCallback(async(revision="",signal?:AbortSignal)=>{
+    try{
+      const res=await staffFetch(API_BASE+"/api/admin/pool/editor?version="+encodeURIComponent(revision),{signal});
+      if(!res.ok)throw Error("Pool editor unavailable");
+      const result=await res.json();
+      if(signal?.aborted)return;
+      if(result.snapshot)apply(result.snapshot);
+      else {
+       const owners:Record<string,string[]>={hero:["heroData"],cleaning:["maintenanceList"],trust:["trustMedia","trustFeatures"],booking:["bookingCms"],academy:["programmes"],helpMeChoose:["helpMeChoose"],coaches:["coaches"],finalCta:["finalCta"],visibility:["sectionOrder"]};
+       for(const r of result.live){
+        apply(Object.fromEntries((owners[r.section_key]||[]).filter(k=>r.content_json[k]!=null).map(k=>[k,r.content_json[k]])));
+        setVisibility(prev=>({...prev,[r.section_key]:r.is_visible}))
+       }
       }
-    }
-
-    setSaving(false);
-    setUnsaved(false);
-    setToast("API_BASE not configured — changes kept in current session only.");
-    window.setTimeout(() => setToast(null), 3500);
+      setVersion(result.version);setHistory(result.history);setUnsaved(Boolean(revision));setLoadError("");
+    }catch{if(!signal?.aborted)setLoadError("Cannot load pool content. Reload the editor to retry.")}
+  },[apply]);
+  React.useEffect(()=>{const c=new AbortController();const start=window.setTimeout(()=>void load("",c.signal),60);return()=>{clearTimeout(start);c.abort()}},[load]);
+  const handlePersist=async(mode:"draft"|"publish")=>{
+   if(saving||!version)return;
+   if(mode==="publish"&&!confirm("Publish all pool sections?"))return;
+   setSaving(true);
+   try{
+    const res=await staffFetch(API_BASE+"/api/admin/pool/editor",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({version,snapshot,publish:mode==="publish"})});
+    const result=await res.json();
+    if(!res.ok)throw Error(result.error||"Save failed");
+    setVersion(result.version);setUnsaved(false);
+    setToast(mode==="draft"?"Draft saved":"Published pool content");
+    setHistory(prev=>[{version:result.version,editor:"You",published:mode==="publish"},...prev].slice(0,25));
+    window.setTimeout(()=>setToast(null),3000)
+   }catch(e){setToast((e as Error).message)}finally{setSaving(false)}
   };
-
+  if(loadError||!version)return <p role="status">{loadError||"Loading pool content…"}</p>;
   const filteredSections = SECTIONS.filter((s) =>
     s.label.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
   return (
     <div className="rounded-[22px] border border-white/15 bg-[rgba(25,58,48,0.58)] backdrop-blur-2xl text-white shadow-[0_24px_60px_rgba(0,0,0,0.45)] overflow-hidden">
-      {/* Top Action Bar */}
+      <select className="m-3 rounded-lg bg-[#122B21] p-2" aria-label="Restore revision" value="" onChange={e=>{if(e.target.value&&confirm("Load this revision into the editor? Save to retain it."))void load(e.target.value)}}><option value="">Restore revision</option>{history.map(r=><option key={r.version} value={r.version}>#{r.version} · {r.editor} · {r.published?"Published":"Draft"}</option>)}</select>
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/15 bg-[rgba(20,45,39,0.72)] backdrop-blur-xl px-5 py-4">
         <div className="flex items-center gap-3">
           <Sparkles className="h-5 w-5 text-[#FED93C]" />
@@ -368,7 +375,7 @@ export default function PoolCmsStudio() {
 
           <button
             type="button"
-            onClick={() => setUnsaved(false)}
+            onClick={()=>{if(confirm("Reload latest saved version?"))void load()}}
             className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-xs font-semibold text-white hover:bg-white/10 cursor-pointer"
           >
             <RotateCcw className="h-3.5 w-3.5" />

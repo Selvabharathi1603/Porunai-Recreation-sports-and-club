@@ -1,4 +1,5 @@
 "use client";
+import {staffFetch} from '../staffFetch';
 
 import React, { useMemo, useState } from "react";
 import { API_BASE_URL } from "@/lib/api";
@@ -62,7 +63,7 @@ export default function CafeMenuEditor({
 
   const handleCreateCategory = async () => {
     try {
-      const res = await fetch(`${API_BASE_URL}/api/admin/cafe/categories`, {
+      const res = await staffFetch(`${API_BASE_URL}/api/admin/cafe/categories`, {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
@@ -87,7 +88,7 @@ export default function CafeMenuEditor({
     if (targetIdx < 0 || targetIdx >= visibleCategories.length) return;
     const next = [...visibleCategories];
     [next[idx], next[targetIdx]] = [next[targetIdx], next[idx]];
-    await fetch(`${API_BASE_URL}/api/admin/cafe/categories/reorder`, {
+    await staffFetch(`${API_BASE_URL}/api/admin/cafe/categories/reorder`, {
       method: "POST",
       credentials: "include",
       headers: { "Content-Type": "application/json" },
@@ -97,7 +98,7 @@ export default function CafeMenuEditor({
   };
 
   const handleUpdateCategoryField = async (cat: CafeCategory, patch: Partial<CafeCategory>) => {
-    await fetch(`${API_BASE_URL}/api/admin/cafe/categories/${cat.id}`, {
+    await staffFetch(`${API_BASE_URL}/api/admin/cafe/categories/${cat.id}`, {
       method: "PUT",
       credentials: "include",
       headers: { "Content-Type": "application/json" },
@@ -107,7 +108,7 @@ export default function CafeMenuEditor({
   };
 
   const handleDeleteCategory = async (cat: CafeCategory) => {
-    const res = await fetch(`${API_BASE_URL}/api/admin/cafe/categories/${cat.id}/impact`, {
+    const res = await staffFetch(`${API_BASE_URL}/api/admin/cafe/categories/${cat.id}/impact`, {
       credentials: "include",
     });
     const imp = await res.json().catch(() => ({ itemCount: 0 }));
@@ -115,13 +116,13 @@ export default function CafeMenuEditor({
       if (!window.confirm(`Archive category "${cat.name_en}" (contains ${imp.itemCount} items)?`)) {
         return;
       }
-      await fetch(`${API_BASE_URL}/api/admin/cafe/categories/${cat.id}`, {
+      await staffFetch(`${API_BASE_URL}/api/admin/cafe/categories/${cat.id}`, {
         method: "DELETE",
         credentials: "include",
       });
     } else {
       if (!window.confirm(`Remove category "${cat.name_en}" from Draft?`)) return;
-      await fetch(`${API_BASE_URL}/api/admin/cafe/categories/${cat.id}?permanent=1`, {
+      await staffFetch(`${API_BASE_URL}/api/admin/cafe/categories/${cat.id}?permanent=1`, {
         method: "DELETE",
         credentials: "include",
       });
@@ -134,7 +135,7 @@ export default function CafeMenuEditor({
       showToast("Create or select a category first.", "error");
       return;
     }
-    const res = await fetch(`${API_BASE_URL}/api/admin/cafe/items`, {
+    const res = await staffFetch(`${API_BASE_URL}/api/admin/cafe/items`, {
       method: "POST",
       credentials: "include",
       headers: { "Content-Type": "application/json" },
@@ -159,7 +160,7 @@ export default function CafeMenuEditor({
     if (!editingItem) return;
     setSavingItem(true);
     try {
-      const res = await fetch(`${API_BASE_URL}/api/admin/cafe/items/${editingItem.id}`, {
+      const res = await staffFetch(`${API_BASE_URL}/api/admin/cafe/items/${editingItem.id}`, {
         method: "PUT",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
@@ -195,7 +196,7 @@ export default function CafeMenuEditor({
     if (target < 0 || target >= catItems.length) return;
     const next = [...catItems];
     [next[idx], next[target]] = [next[target], next[idx]];
-    await fetch(`${API_BASE_URL}/api/admin/cafe/items/reorder`, {
+    await staffFetch(`${API_BASE_URL}/api/admin/cafe/items/reorder`, {
       method: "POST",
       credentials: "include",
       headers: { "Content-Type": "application/json" },
@@ -205,7 +206,7 @@ export default function CafeMenuEditor({
   };
 
   const handleDuplicateItem = async (item: CafeItem) => {
-    await fetch(`${API_BASE_URL}/api/admin/cafe/items`, {
+    await staffFetch(`${API_BASE_URL}/api/admin/cafe/items`, {
       method: "POST",
       credentials: "include",
       headers: { "Content-Type": "application/json" },
@@ -234,7 +235,7 @@ export default function CafeMenuEditor({
 
   const handleDeleteItem = async (item: CafeItem) => {
     if (!window.confirm(`Remove "${item.title_en}" from Draft?`)) return;
-    await fetch(`${API_BASE_URL}/api/admin/cafe/items/${item.id}?permanent=1`, {
+    await staffFetch(`${API_BASE_URL}/api/admin/cafe/items/${item.id}?permanent=1`, {
       method: "DELETE",
       credentials: "include",
     });

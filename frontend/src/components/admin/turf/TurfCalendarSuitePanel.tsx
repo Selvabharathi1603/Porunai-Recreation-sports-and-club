@@ -1,4 +1,5 @@
 "use client";
+import {staffFetch} from '../staffFetch';
 
 import { API_BASE_URL } from "@/lib/api";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
@@ -159,7 +160,7 @@ export default function TurfCalendarSuitePanel({
   const loadMonthCalendar = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch(`${API_BASE}/api/admin/turf/calendar?month=${monthStr}`, {
+      const res = await staffFetch(`${API_BASE}/api/admin/turf/calendar?month=${monthStr}`, {
         cache: "no-store",
       });
       if (res.ok) {
@@ -175,7 +176,7 @@ export default function TurfCalendarSuitePanel({
   const loadDayDetails = useCallback(async (dateIso: string) => {
     setLoadingDay(true);
     try {
-      const res = await fetch(`${API_BASE}/api/admin/turf/day?date=${dateIso}`, {
+      const res = await staffFetch(`${API_BASE}/api/admin/turf/day?date=${dateIso}`, {
         cache: "no-store",
       });
       if (res.ok) {
@@ -189,12 +190,16 @@ export default function TurfCalendarSuitePanel({
   }, []);
 
   useEffect(() => {
+    const start=window.setTimeout(()=>{
     void loadMonthCalendar();
+    },60);
+    return ()=>window.clearTimeout(start);
   }, [loadMonthCalendar]);
 
   useEffect(() => {
     if (view === "day" || drawerOpen) {
-      void loadDayDetails(selectedDate);
+      const start=window.setTimeout(()=>void loadDayDetails(selectedDate),60);
+      return ()=>window.clearTimeout(start);
     }
   }, [view, drawerOpen, selectedDate, loadDayDetails]);
 
@@ -238,7 +243,7 @@ export default function TurfCalendarSuitePanel({
     let eOff = (eh || 0) * 60 + (em || 0);
     if (eOff <= sOff) eOff += 1440;
 
-    const res = await fetch(`${API_BASE}/api/admin/turf/maintenance`, {
+    const res = await staffFetch(`${API_BASE}/api/admin/turf/maintenance`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -259,7 +264,7 @@ export default function TurfCalendarSuitePanel({
   };
 
   const handleCloseEntireDay = async (dateIso: string) => {
-    const res = await fetch(`${API_BASE}/api/admin/turf/overrides`, {
+    const res = await staffFetch(`${API_BASE}/api/admin/turf/overrides`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -281,7 +286,7 @@ export default function TurfCalendarSuitePanel({
   };
 
   const handleSaveDateOverride = async (dateIso: string) => {
-    const res = await fetch(`${API_BASE}/api/admin/turf/overrides`, {
+    const res = await staffFetch(`${API_BASE}/api/admin/turf/overrides`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -302,7 +307,7 @@ export default function TurfCalendarSuitePanel({
   };
 
   const handleRestoreDateDefaults = async (dateIso: string) => {
-    await fetch(`${API_BASE}/api/admin/turf/bulk-calendar`, {
+    await staffFetch(`${API_BASE}/api/admin/turf/bulk-calendar`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -320,7 +325,7 @@ export default function TurfCalendarSuitePanel({
   ) => {
     if (!activeBooking) return;
     if (action === "CHECKIN") {
-      const res = await fetch(`${API_BASE}/api/gate/check-in`, {
+      const res = await staffFetch(`${API_BASE}/api/gate/check-in`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ booking_id: activeBooking.id, staff_name: "Super Admin" }),
@@ -329,7 +334,7 @@ export default function TurfCalendarSuitePanel({
       if (!res.ok) showToast(d.error || "Check-in failed.", "error");
       else showToast("Checked in successfully.", "success");
     } else if (action === "CANCEL") {
-      const res = await fetch(`${API_BASE}/api/bookings/${activeBooking.id}/cancel`, {
+      const res = await staffFetch(`${API_BASE}/api/bookings/${activeBooking.id}/cancel`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ reason: "Cancelled by Super Admin", is_admin: true }),
@@ -340,7 +345,7 @@ export default function TurfCalendarSuitePanel({
     } else if (action === "RESCHEDULE") {
       const [h, m] = rescheduleStart.split(":").map(Number);
       const sOff = (h || 0) * 60 + (m || 0);
-      const res = await fetch(`${API_BASE}/api/admin/turf/bookings/${activeBooking.id}/reschedule`, {
+      const res = await staffFetch(`${API_BASE}/api/admin/turf/bookings/${activeBooking.id}/reschedule`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -354,7 +359,7 @@ export default function TurfCalendarSuitePanel({
       else showToast("Booking rescheduled.", "success");
     } else if (action === "COLLECT") {
       const bal = Number(activeBooking.balance_amount_paise || 0);
-      await fetch(`${API_BASE}/api/admin/turf/bookings/${activeBooking.id}/collect-balance`, {
+      await staffFetch(`${API_BASE}/api/admin/turf/bookings/${activeBooking.id}/collect-balance`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -370,7 +375,7 @@ export default function TurfCalendarSuitePanel({
   };
 
   const runBulk = async (previewOnly: boolean) => {
-    const res = await fetch(`${API_BASE}/api/admin/turf/bulk-calendar`, {
+    const res = await staffFetch(`${API_BASE}/api/admin/turf/bulk-calendar`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({

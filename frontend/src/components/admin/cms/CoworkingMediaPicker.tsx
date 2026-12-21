@@ -1,4 +1,5 @@
 "use client";
+import {staffFetch} from '../staffFetch';
 
 import { API_BASE_URL } from "@/lib/api";
 import React, { useRef, useState } from "react";
@@ -58,7 +59,7 @@ export default function CoworkingMediaPicker({
     setUploading(true);
     try {
       const prepared = await prepareUploadPayload(file, autoCompress);
-      const res = await fetch(`${API_BASE}/api/admin/upload`, {
+      const res = await staffFetch(`${API_BASE}/api/admin/upload`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

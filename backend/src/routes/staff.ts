@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { Request, Response, Router } from "express";
-import { query } from "../db";
+import { pool,query } from "../db";
 import {
   AuthenticatedStaff,
   requireStaffPermission,
@@ -30,7 +30,8 @@ async function ensureDefaultSuperAdminExists() {
   );
   if (rows.length > 0) return;
 
-  const bootstrapSecret = process.env.SUPER_ADMIN_KEY || "porunai-super-admin-2026";
+  const bootstrapSecret = process.env.SUPER_ADMIN_KEY;
+  if(!bootstrapSecret)return;
   const passwordHash = hashPassword(bootstrapSecret);
   await query(
     `INSERT INTO staff_users (staff_code, full_name, username, password_hash, role, status, permissions_json)
@@ -77,6 +78,9 @@ staffRouter.post("/staff", requireStaffPermission("staff"), async (req, res) => 
       res.status(400).json({ error: "Missing required staff fields" });
       return;
     }
+    const actor=(req as Request & {staffUser:AuthenticatedStaff}).staffUser;
+    if(actor.role!=="Super Admin"&&(role==="Super Admin"||permissions_json.staff===true||Object.keys(permissions_json).some(k=>permissions_json[k]===true&&actor.permissions_json[k]!==true))){res.status(403).json({error:"Cannot grant elevated access"});return}
+    if(typeof password!=="string"||password.length<12){res.status(400).json({error:"Use at least 12 characters"});return}
     const password_hash = hashPassword(password);
     const { rows } = await query(
       `INSERT INTO staff_users (staff_code, full_name, username, password_hash, role, status, permissions_json)
@@ -92,14 +96,18 @@ staffRouter.post("/staff", requireStaffPermission("staff"), async (req, res) => 
 });
 
 staffRouter.put("/staff/:id", requireStaffPermission("staff"), async (req: Request, res: Response) => {
+  const client=await pool.connect();
+  let committed=false;
   try {
+    await client.query("BEGIN");
+    await client.query("LOCK TABLE staff_users IN SHARE ROW EXCLUSIVE MODE");
     const id = Number(req.params.id);
     if (!Number.isFinite(id) || id <= 0) {
       res.status(400).json({ error: "Invalid staff ID" });
       return;
     }
     const { role, status, permissions_json, full_name } = req.body ?? {};
-    const existingRes = await query<{ id: number; role: string; status: string }>(
+    const existingRes = await client.query<{ id: number; role: string; status: string }>(
       `SELECT id, role, status FROM staff_users WHERE id = $1 LIMIT 1`,
       [id]
     );
@@ -108,17 +116,23 @@ staffRouter.put("/staff/:id", requireStaffPermission("staff"), async (req: Reque
       return;
     }
 
+    const actor=(req as Request & {staffUser:AuthenticatedStaff}).staffUser;
+    if(actor.role!=="Super Admin"){
+     const target=await client.query("select permissions_json from staff_users where id=$1",[id]);
+     const all={...target.rows[0]?.permissions_json,...permissions_json};
+     if(existingRes.rows[0].role==="Super Admin"||role==="Super Admin"||target.rows[0]?.permissions_json?.staff===true||permissions_json?.staff===true||Object.keys(all).some(k=>all[k]===true&&actor.permissions_json[k]!==true)){res.status(403).json({error:"Cannot modify elevated access"});return}
+    }
     // Protect last active Super Admin from deactivation or demotion
     const isCurrentlySuper =
-      existingRes.rows[0].role.toLowerCase().includes("super") &&
+      existingRes.rows[0].role==="Super Admin" &&
       existingRes.rows[0].status === "Active";
     const willStopBeingActiveSuper =
       (status !== undefined && status !== "Active") ||
-      (role !== undefined && !String(role).toLowerCase().includes("super"));
+      (role !== undefined && role!=="Super Admin");
 
     if (isCurrentlySuper && willStopBeingActiveSuper) {
-      const superCountRes = await query<{ cnt: string }>(
-        `SELECT COUNT(*)::text AS cnt FROM staff_users WHERE LOWER(role) LIKE '%super%' AND status = 'Active'`
+      const superCountRes = await client.query<{ cnt: string }>(
+        `SELECT COUNT(*)::text AS cnt FROM staff_users WHERE role = 'Super Admin' AND status = 'Active'`
       );
       if (Number(superCountRes.rows[0]?.cnt || 0) <= 1) {
         res.status(409).json({
@@ -128,7 +142,7 @@ staffRouter.put("/staff/:id", requireStaffPermission("staff"), async (req: Reque
       }
     }
 
-    const { rows } = await query(
+    const { rows } = await client.query(
       `UPDATE staff_users
        SET full_name = COALESCE($1, full_name),
            role = COALESCE($2, role),
@@ -144,11 +158,12 @@ staffRouter.put("/staff/:id", requireStaffPermission("staff"), async (req: Reque
         id,
       ]
     );
+    await client.query("COMMIT");committed=true;
     res.json({ staff: rows[0] });
   } catch (err) {
     console.error("PUT /api/staff/:id failed:", err);
     res.status(500).json({ error: "Failed to update staff user" });
-  }
+  } finally {if(!committed)await client.query("ROLLBACK").catch(()=>{});client.release()}
 });
 
 staffRouter.post("/staff/login", async (req: Request, res: Response) => {

@@ -1230,7 +1230,7 @@ bookNowRouter.get("/users/me/booking-groups", async (req: Request, res: Response
 // 3. SUPER ADMIN BOOKINGS MODULE & BOOK NOW CMS
 // =========================================================================
 
-bookNowRouter.use("/admin/book-now", requireStaffPermission("overview"));
+bookNowRouter.use("/admin/book-now", requireStaffPermission("bookings"));
 bookNowRouter.use("/admin/cms/book-now", requireStaffPermission("cms"));
 
 bookNowRouter.get("/admin/book-now/overview", async (req: Request, res: Response) => {

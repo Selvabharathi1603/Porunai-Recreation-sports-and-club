@@ -1,4 +1,5 @@
 "use client";
+import {staffFetch} from '../staffFetch';
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -56,9 +57,9 @@ interface ComboRow {
   items: Array<{ id: string; service_slug: string; title: string; default_duration_mins: number }>;
 }
 
-export default function BookNowAdminStudio() {
+export default function BookNowAdminStudio({initial="today"}:{initial?:BookingAdminTab}) {
   const { showToast } = useToast();
-  const [tab, setTab] = useState<BookingAdminTab>("today");
+  const [tab, setTab] = useState<BookingAdminTab>(initial);
   const [loading, setLoading] = useState(true);
 
   const [overview, setOverview] = useState<{
@@ -83,16 +84,16 @@ export default function BookNowAdminStudio() {
   const fetchAll = useCallback(async () => {
     try {
       const [ovRes, bkRes, enqRes, cmbRes, rRes, cmsRes, audRes] = await Promise.all([
-        fetch(`${API_BASE_URL}/api/admin/book-now/overview`, { credentials: "include", cache: "no-store" }),
-        fetch(
+        staffFetch(`${API_BASE_URL}/api/admin/book-now/overview`, { credentials: "include", cache: "no-store" }),
+        staffFetch(
           `${API_BASE_URL}/api/admin/book-now/bookings?q=${encodeURIComponent(searchQ)}&status=${encodeURIComponent(statusFilter)}`,
           { credentials: "include", cache: "no-store" }
         ),
-        fetch(`${API_BASE_URL}/api/admin/book-now/enquiries`, { credentials: "include", cache: "no-store" }),
-        fetch(`${API_BASE_URL}/api/admin/book-now/combos`, { credentials: "include", cache: "no-store" }),
-        fetch(`${API_BASE_URL}/api/admin/book-now/rules`, { credentials: "include", cache: "no-store" }),
-        fetch(`${API_BASE_URL}/api/admin/cms/book-now`, { credentials: "include", cache: "no-store" }),
-        fetch(`${API_BASE_URL}/api/admin/book-now/audit-logs`, { credentials: "include", cache: "no-store" }),
+        staffFetch(`${API_BASE_URL}/api/admin/book-now/enquiries`, { credentials: "include", cache: "no-store" }),
+        staffFetch(`${API_BASE_URL}/api/admin/book-now/combos`, { credentials: "include", cache: "no-store" }),
+        staffFetch(`${API_BASE_URL}/api/admin/book-now/rules`, { credentials: "include", cache: "no-store" }),
+        staffFetch(`${API_BASE_URL}/api/admin/cms/book-now`, { credentials: "include", cache: "no-store" }),
+        staffFetch(`${API_BASE_URL}/api/admin/book-now/audit-logs`, { credentials: "include", cache: "no-store" }),
       ]);
       if (ovRes.ok) setOverview(await ovRes.json());
       if (bkRes.ok) {
@@ -299,7 +300,7 @@ export default function BookNowAdminStudio() {
                 <button
                   type="button"
                   onClick={async () => {
-                    await fetch(`${API_BASE_URL}/api/admin/book-now/enquiries/${e.id}/decision`, {
+                    await staffFetch(`${API_BASE_URL}/api/admin/book-now/enquiries/${e.id}/decision`, {
                       method: "POST",
                       credentials: "include",
                       headers: { "Content-Type": "application/json" },
@@ -315,7 +316,7 @@ export default function BookNowAdminStudio() {
                 <button
                   type="button"
                   onClick={async () => {
-                    await fetch(`${API_BASE_URL}/api/admin/book-now/enquiries/${e.id}/decision`, {
+                    await staffFetch(`${API_BASE_URL}/api/admin/book-now/enquiries/${e.id}/decision`, {
                       method: "POST",
                       credentials: "include",
                       headers: { "Content-Type": "application/json" },
@@ -342,7 +343,7 @@ export default function BookNowAdminStudio() {
             <button
               type="button"
               onClick={async () => {
-                await fetch(`${API_BASE_URL}/api/admin/book-now/combos`, {
+                await staffFetch(`${API_BASE_URL}/api/admin/book-now/combos`, {
                   method: "POST",
                   credentials: "include",
                   headers: { "Content-Type": "application/json" },
@@ -373,7 +374,7 @@ export default function BookNowAdminStudio() {
                 <button
                   type="button"
                   onClick={async () => {
-                    await fetch(`${API_BASE_URL}/api/admin/book-now/combos/${c.id}`, {
+                    await staffFetch(`${API_BASE_URL}/api/admin/book-now/combos/${c.id}`, {
                       method: "PUT",
                       credentials: "include",
                       headers: { "Content-Type": "application/json" },
@@ -431,7 +432,7 @@ export default function BookNowAdminStudio() {
           <button
             type="button"
             onClick={async () => {
-              await fetch(`${API_BASE_URL}/api/admin/book-now/rules`, {
+              await staffFetch(`${API_BASE_URL}/api/admin/book-now/rules`, {
                 method: "PUT",
                 credentials: "include",
                 headers: { "Content-Type": "application/json" },
@@ -481,7 +482,7 @@ export default function BookNowAdminStudio() {
           <button
             type="button"
             onClick={async () => {
-              await fetch(`${API_BASE_URL}/api/admin/cms/book-now/draft/section/hero`, {
+              await staffFetch(`${API_BASE_URL}/api/admin/cms/book-now/draft/section/hero`, {
                 method: "PUT",
                 credentials: "include",
                 headers: { "Content-Type": "application/json" },

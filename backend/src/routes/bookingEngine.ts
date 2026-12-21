@@ -1067,9 +1067,10 @@ bookingEngineRouter.post("/admin/playspots/logs/:id/resolve", async (req: Reques
 });
 
 // 9. Gate Check-In (For All 3 Sources: WEBSITE / WALK_IN / PLAYSPOTS)
-bookingEngineRouter.get("/gate/lookup", async (req: Request, res: Response) => {
+bookingEngineRouter.route("/gate/lookup").get(gateLookup).post(gateLookup);
+async function gateLookup(req: Request, res: Response) {
   try {
-    const q = String(req.query.q || "").trim();
+    const q = String(req.body?.q || req.query.q || "").trim();
     if (!q) {
       res.status(400).json({ error: "Enter QR token, booking code, phone, or PlaySpots ID." });
       return;
@@ -1107,7 +1108,7 @@ bookingEngineRouter.get("/gate/lookup", async (req: Request, res: Response) => {
     console.error("GET /api/gate/lookup failed:", err);
     res.status(500).json({ error: "Gate lookup failed." });
   }
-});
+}
 
 bookingEngineRouter.post("/gate/check-in", async (req: Request, res: Response) => {
   const client = await pool.connect();
@@ -1154,6 +1155,7 @@ bookingEngineRouter.post("/gate/check-in", async (req: Request, res: Response) =
     }
 
     const b = found[0];
+    if(b.service_slug==="cafe"){await client.query("ROLLBACK");res.status(409).json(VISIT_ONLY_ERROR_BODY);return}
     const bDate = toDateIso(b.booking_date);
     const startIstDate = b.start_at ? toDateIso(b.start_at) : bDate;
     const endIstDate = b.end_at ? toDateIso(b.end_at) : bDate;
@@ -1233,7 +1235,7 @@ bookingEngineRouter.post("/gate/check-in", async (req: Request, res: Response) =
 bookingEngineRouter.post("/qr/verify", async (req: Request, res: Response) => {
   req.body = {
     identifier: req.body?.qr_token,
-    staff_name: req.body?.scanned_by_admin || "Gate Scanner",
+    staff_name: req.body?.staff_name || "Gate Scanner",
   };
   // Forward cleanly via internal query
   const client = await pool.connect();
@@ -1259,6 +1261,7 @@ bookingEngineRouter.post("/qr/verify", async (req: Request, res: Response) => {
       return;
     }
     const row = found[0];
+    if(row.service_slug==="cafe"){await client.query("ROLLBACK");res.status(409).json(VISIT_ONLY_ERROR_BODY);return}
     if (row.qr_status !== "ACTIVE" || row.booking_status !== "CONFIRMED") {
       await client.query("ROLLBACK");
       res.status(409).json({ error: "QR pass has already been used or cancelled." });
@@ -1440,7 +1443,7 @@ bookingEngineRouter.post("/bookings/:id/cancel", async (req: Request, res: Respo
     }
     const booking = bRows[0];
 
-    if (!is_admin && authUserId && booking.user_id && booking.user_id !== authUserId) {
+    if (!is_admin && (!authUserId || booking.user_id !== authUserId)) {
       await client.query("ROLLBACK");
       res.status(403).json({ error: "You are not authorized to cancel this booking." });
       return;
@@ -1845,7 +1848,7 @@ bookingEngineRouter.get("/admin/integrations", async (_req: Request, res: Respon
   try {
     const { rows } = await query(`SELECT * FROM integration_settings LIMIT 1`);
     const { rows: templates } = await query(`SELECT * FROM whatsapp_templates ORDER BY service_slug`);
-    res.json({ settings: rows[0] || null, templates });
+    res.json({ settings: rows[0] ? {...rows[0],playspots_api_key:undefined,playspots_webhook_secret:undefined} : null, templates });
   } catch (err) {
     console.error("GET /api/admin/integrations failed:", err);
     res.status(500).json({ error: "Failed to fetch integration settings." });
@@ -1901,11 +1904,11 @@ bookingEngineRouter.put("/admin/integrations", async (req: Request, res: Respons
         playspots_sync_mode,
         playspots_api_url,
         playspots_venue_id,
-        playspots_api_key,
-        playspots_webhook_secret,
+        playspots_api_key || null,
+        playspots_webhook_secret || null,
       ]
     );
-    res.json({ settings: rows[0] || null });
+    res.json({ settings: rows[0] ? {...rows[0],playspots_api_key:undefined,playspots_webhook_secret:undefined} : null });
   } catch (err) {
     console.error("PUT /api/admin/integrations failed:", err);
     res.status(500).json({ error: "Failed to update integration settings." });

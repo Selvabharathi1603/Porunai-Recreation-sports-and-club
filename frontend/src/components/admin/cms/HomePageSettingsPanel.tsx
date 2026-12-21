@@ -1,4 +1,5 @@
 "use client";
+import {staffFetch} from '../staffFetch';
 
 import { API_BASE_URL } from "@/lib/api";
 import React, { useCallback, useEffect, useRef, useState } from "react";
@@ -94,7 +95,7 @@ function MediaUploadField({
     setUploading(true);
     try {
       const prepared = await prepareUploadPayload(file, autoCompress && accept === "image/*");
-      const res = await fetch(`${API_BASE}/api/admin/upload`, {
+      const res = await staffFetch(`${API_BASE}/api/admin/upload`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -182,9 +183,9 @@ function MediaUploadField({
   );
 }
 
-export default function HomePageSettingsPanel() {
+export default function HomePageSettingsPanel({initial="hero"}:{initial?:StepTab}) {
   const { showToast } = useToast();
-  const [step, setStep] = useState<StepTab>("hero");
+  const [step, setStep] = useState<StepTab>(initial);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -238,9 +239,9 @@ export default function HomePageSettingsPanel() {
     setErrorMsg(null);
     try {
       const [cmsRes, tRes, subRes] = await Promise.all([
-        fetch(`${API_BASE}/api/cms/global`),
-        fetch(`${API_BASE}/api/admin/testimonials`),
-        fetch(`${API_BASE}/api/admin/subscribers`),
+        staffFetch(`${API_BASE}/api/cms/global`),
+        staffFetch(`${API_BASE}/api/admin/testimonials`),
+        staffFetch(`${API_BASE}/api/admin/subscribers`),
       ]);
 
       if (cmsRes.ok) {
@@ -299,7 +300,7 @@ export default function HomePageSettingsPanel() {
     setSaving(true);
     setErrorMsg(null);
     try {
-      const res = await fetch(`${API_BASE}/api/cms/global/${sectionKey}`, {
+      const res = await staffFetch(`${API_BASE}/api/cms/global/${sectionKey}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ content_json: payload, is_visible: true }),
@@ -320,7 +321,7 @@ export default function HomePageSettingsPanel() {
     setSaving(true);
     setErrorMsg(null);
     try {
-      const res = await fetch(`${API_BASE}/api/admin/testimonials/settings`, {
+      const res = await staffFetch(`${API_BASE}/api/admin/testimonials/settings`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(tSettings),
@@ -338,7 +339,7 @@ export default function HomePageSettingsPanel() {
     setSyncingGbp(true);
     setErrorMsg(null);
     try {
-      const res = await fetch(`${API_BASE}/api/admin/testimonials/sync-google`, {
+      const res = await staffFetch(`${API_BASE}/api/admin/testimonials/sync-google`, {
         method: "POST",
       });
       const data = await res.json();
@@ -355,7 +356,7 @@ export default function HomePageSettingsPanel() {
     e.preventDefault();
     if (!newRevName.trim() || !newRevQuote.trim()) return;
     try {
-      const res = await fetch(`${API_BASE}/api/admin/testimonials`, {
+      const res = await staffFetch(`${API_BASE}/api/admin/testimonials`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -382,7 +383,7 @@ export default function HomePageSettingsPanel() {
 
   const patchReview = async (id: string, patch: Partial<AdminTestimonial>) => {
     try {
-      await fetch(`${API_BASE}/api/admin/testimonials/${id}`, {
+      await staffFetch(`${API_BASE}/api/admin/testimonials/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(patch),
@@ -396,7 +397,7 @@ export default function HomePageSettingsPanel() {
 
   const deleteReview = async (id: string) => {
     try {
-      await fetch(`${API_BASE}/api/admin/testimonials/${id}`, { method: "DELETE" });
+      await staffFetch(`${API_BASE}/api/admin/testimonials/${id}`, { method: "DELETE" });
       showNotice("Review deleted.");
       await loadAll();
     } catch {
@@ -430,25 +431,6 @@ export default function HomePageSettingsPanel() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-xl font-bold text-[#F4F6F5]">Home Page Settings</h2>
-          <p className="text-xs text-[#B5C7BF]">
-            Upload videos &amp; images directly and control every Home Page section in PostgreSQL.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => void loadAll()}
-          disabled={loading}
-          className="inline-flex items-center gap-2 rounded-full border border-[#F5C724]/35 bg-[#0f1e26] hover:bg-[#17362A] px-4 py-2 text-xs font-semibold text-[#F5C724] transition cursor-pointer"
-        >
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-          <span>Reload from DB</span>
-        </button>
-      </div>
-
       {/* 6-Step Navigation */}
       <div className="flex flex-wrap gap-2 rounded-2xl border border-white/15 bg-[#081116]/85 p-2">
         {STEPS.map((s) => (

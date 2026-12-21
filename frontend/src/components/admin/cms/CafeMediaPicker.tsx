@@ -1,4 +1,5 @@
 "use client";
+import {staffFetch} from '../staffFetch';
 
 import React, { useRef, useState } from "react";
 import { API_BASE_URL } from "@/lib/api";
@@ -70,7 +71,7 @@ export default function CafeMediaPicker({
       });
       setProgress(60);
 
-      const res = await fetch(`${API_BASE_URL}/api/admin/cafe/media/upload`, {
+      const res = await staffFetch(`${API_BASE_URL}/api/admin/cafe/media/upload`, {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
@@ -101,7 +102,7 @@ export default function CafeMediaPicker({
   const handleDeleteAsset = async (url: string, force = false) => {
     setDeletingUrl(url);
     try {
-      const res = await fetch(
+      const res = await staffFetch(
         `${API_BASE_URL}/api/admin/cafe/media?url=${encodeURIComponent(url)}${force ? "&force=1" : ""}`,
         { method: "DELETE", credentials: "include" }
       );

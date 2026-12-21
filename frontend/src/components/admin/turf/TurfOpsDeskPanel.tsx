@@ -1,4 +1,5 @@
 "use client";
+import {staffFetch} from '../staffFetch';
 
 import { API_BASE_URL } from "@/lib/api";
 import React, { useCallback, useEffect, useState } from "react";
@@ -52,9 +53,8 @@ export default function TurfOpsDeskPanel({
   const { showToast } = useToast();
   const [tab, setTab] = useState<OpsDeskTab>(initialTab);
 
-  useEffect(() => {
-    setTab(initialTab);
-  }, [initialTab]);
+  const [previousTab,setPreviousTab]=useState(initialTab);
+  if(previousTab!==initialTab){setPreviousTab(initialTab);setTab(initialTab)}
 
   // All Bookings
   const [bookings, setBookings] = useState<Array<Record<string, unknown>>>([]);
@@ -120,11 +120,11 @@ export default function TurfOpsDeskPanel({
   const loadData = useCallback(async () => {
     try {
       const [bRes, recRes, mRes, cRes, rRes] = await Promise.all([
-        fetch(`${API_BASE}/api/admin/bookings?service=turf`, { cache: "no-store" }),
-        fetch(`${API_BASE}/api/admin/turf/recurring`, { cache: "no-store" }),
-        fetch(`${API_BASE}/api/admin/turf/maintenance`, { cache: "no-store" }),
-        fetch(`${API_BASE}/api/admin/turf/customers`, { cache: "no-store" }),
-        fetch(`${API_BASE}/api/admin/turf/reports`, { cache: "no-store" }),
+        staffFetch(`${API_BASE}/api/admin/bookings?service=turf`, { cache: "no-store" }),
+        staffFetch(`${API_BASE}/api/admin/turf/recurring`, { cache: "no-store" }),
+        staffFetch(`${API_BASE}/api/admin/turf/maintenance`, { cache: "no-store" }),
+        staffFetch(`${API_BASE}/api/admin/turf/customers`, { cache: "no-store" }),
+        staffFetch(`${API_BASE}/api/admin/turf/reports`, { cache: "no-store" }),
       ]);
       if (bRes.ok) {
         const d = await bRes.json();
@@ -151,7 +151,10 @@ export default function TurfOpsDeskPanel({
   }, []);
 
   useEffect(() => {
+    const start=window.setTimeout(()=>{
     void loadData();
+    },60);
+    return ()=>window.clearTimeout(start);
   }, [loadData]);
 
   // Quote manual booking price from server
@@ -160,7 +163,7 @@ export default function TurfOpsDeskPanel({
     const [h, m] = manualStartTime.split(":").map(Number);
     let sOff = (h || 0) * 60 + (m || 0);
     if (sOff < 360) sOff += 1440;
-    fetch(`${API_BASE}/api/turf/calculate-price`, {
+    staffFetch(`${API_BASE}/api/turf/calculate-price`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -185,7 +188,7 @@ export default function TurfOpsDeskPanel({
 
     setSubmittingManual(true);
     try {
-      const res = await fetch(`${API_BASE}/api/admin/turf/manual-booking`, {
+      const res = await staffFetch(`${API_BASE}/api/admin/turf/manual-booking`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -222,7 +225,7 @@ export default function TurfOpsDeskPanel({
     const [h, m] = recForm.start_time.split(":").map(Number);
     let sOff = (h || 0) * 60 + (m || 0);
     if (sOff < 360) sOff += 1440;
-    const res = await fetch(`${API_BASE}/api/admin/turf/recurring/preview`, {
+    const res = await staffFetch(`${API_BASE}/api/admin/turf/recurring/preview`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -243,7 +246,7 @@ export default function TurfOpsDeskPanel({
     let sOff = (h || 0) * 60 + (m || 0);
     if (sOff < 360) sOff += 1440;
 
-    const res = await fetch(`${API_BASE}/api/admin/turf/recurring`, {
+    const res = await staffFetch(`${API_BASE}/api/admin/turf/recurring`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -282,7 +285,7 @@ export default function TurfOpsDeskPanel({
     if (sOff < 360) sOff += 1440;
     if (eOff <= sOff) eOff += 1440;
 
-    const res = await fetch(`${API_BASE}/api/admin/turf/maintenance`, {
+    const res = await staffFetch(`${API_BASE}/api/admin/turf/maintenance`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -309,13 +312,13 @@ export default function TurfOpsDeskPanel({
     e.preventDefault();
     if (!qrInput.trim()) return;
     setQrFeedback(null);
-    const res = await fetch(`${API_BASE}/api/gate/lookup?q=${encodeURIComponent(qrInput.trim())}`);
+    const res = await staffFetch(`${API_BASE}/api/gate/lookup?q=${encodeURIComponent(qrInput.trim())}`);
     const d = await res.json();
     setQrMatches(Array.isArray(d.matches) ? d.matches : []);
   };
 
   const handleQrCheckIn = async (tokenOrId: string, isId = false) => {
-    const res = await fetch(`${API_BASE}/api/gate/check-in`, {
+    const res = await staffFetch(`${API_BASE}/api/gate/check-in`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(
@@ -743,7 +746,7 @@ export default function TurfOpsDeskPanel({
                   <button
                     type="button"
                     onClick={async () => {
-                      await fetch(`${API_BASE}/api/admin/turf/recurring/${s.id}/cancel-future`, {
+                      await staffFetch(`${API_BASE}/api/admin/turf/recurring/${s.id}/cancel-future`, {
                         method: "POST",
                       });
                       showToast("Future occurrences cancelled.", "info");
@@ -828,7 +831,7 @@ export default function TurfOpsDeskPanel({
                 <button
                   type="button"
                   onClick={async () => {
-                    await fetch(`${API_BASE}/api/admin/turf/maintenance/${b.id}`, {
+                    await staffFetch(`${API_BASE}/api/admin/turf/maintenance/${b.id}`, {
                       method: "DELETE",
                     });
                     showToast("Unblocked.", "info");

@@ -16,6 +16,7 @@ poolRouter.get("/pool/cms", async (_req, res) => {
 poolRouter.put("/pool/cms/:sectionKey", async (req, res) => {
   try {
     const { sectionKey } = req.params;
+    if(req.body?.status==="draft"){res.status(409).json({error:"Use the private draft editor."});return}
     const { is_visible = true, content_json = {} } = req.body ?? {};
     const { rows } = await query(
       `INSERT INTO pool_cms_sections (section_key, is_visible, content_json, updated_at)

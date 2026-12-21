@@ -1,4 +1,5 @@
 "use client";
+import {staffFetch} from '../staffFetch';
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -96,7 +97,7 @@ export default function CafeCmsStudio() {
 
   const fetchCmsState = useCallback(async () => {
     try {
-      const res = await fetch(`${API_BASE_URL}/api/admin/cms/cafe`, {
+      const res = await staffFetch(`${API_BASE_URL}/api/admin/cms/cafe`, {
         cache: "no-store",
         credentials: "include",
       });
@@ -151,7 +152,7 @@ export default function CafeCmsStudio() {
 
   const refreshMedia = useCallback(async () => {
     try {
-      const res = await fetch(`${API_BASE_URL}/api/admin/cafe/media`, {
+      const res = await staffFetch(`${API_BASE_URL}/api/admin/cafe/media`, {
         credentials: "include",
         cache: "no-store",
       });
@@ -164,7 +165,7 @@ export default function CafeCmsStudio() {
   const saveSection = async (sectionKey: string, payload: unknown): Promise<boolean> => {
     setSaving(true);
     try {
-      const res = await fetch(`${API_BASE_URL}/api/admin/cms/cafe/draft/section/${sectionKey}`, {
+      const res = await staffFetch(`${API_BASE_URL}/api/admin/cms/cafe/draft/section/${sectionKey}`, {
         method: "PUT",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
@@ -198,7 +199,7 @@ export default function CafeCmsStudio() {
     else if (activeTab === "favourites" && favouritesSec) await saveSection("favourites", favouritesSec);
     else if (activeTab === "visit_us" && visitUs) {
       await saveSection("visit_us", visitUs);
-      await fetch(`${API_BASE_URL}/api/admin/cafe/hours`, {
+      await staffFetch(`${API_BASE_URL}/api/admin/cafe/hours`, {
         method: "PUT",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
@@ -227,7 +228,7 @@ export default function CafeCmsStudio() {
     setPublishing(true);
     try {
       await handleSaveActiveTab();
-      const res = await fetch(`${API_BASE_URL}/api/admin/cms/cafe/publish`, {
+      const res = await staffFetch(`${API_BASE_URL}/api/admin/cms/cafe/publish`, {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
@@ -253,7 +254,7 @@ export default function CafeCmsStudio() {
 
   const handleResetDraft = async () => {
     if (!window.confirm("Discard unpublished draft changes and reset to Live?")) return;
-    await fetch(`${API_BASE_URL}/api/admin/cms/cafe/reset-draft`, {
+    await staffFetch(`${API_BASE_URL}/api/admin/cms/cafe/reset-draft`, {
       method: "POST",
       credentials: "include",
     });
@@ -712,7 +713,7 @@ export default function CafeCmsStudio() {
                   <button
                     type="button"
                     onClick={async () => {
-                      await fetch(`${API_BASE_URL}/api/admin/cafe/gallery`, {
+                      await staffFetch(`${API_BASE_URL}/api/admin/cafe/gallery`, {
                         method: "POST",
                         credentials: "include",
                         headers: { "Content-Type": "application/json" },
@@ -767,7 +768,7 @@ export default function CafeCmsStudio() {
                                 if (idx === 0) return;
                                 const next = [...arr];
                                 [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
-                                await fetch(`${API_BASE_URL}/api/admin/cafe/gallery/reorder`, {
+                                await staffFetch(`${API_BASE_URL}/api/admin/cafe/gallery/reorder`, {
                                   method: "POST",
                                   credentials: "include",
                                   headers: { "Content-Type": "application/json" },
@@ -785,7 +786,7 @@ export default function CafeCmsStudio() {
                                 if (idx >= arr.length - 1) return;
                                 const next = [...arr];
                                 [next[idx], next[idx + 1]] = [next[idx + 1], next[idx]];
-                                await fetch(`${API_BASE_URL}/api/admin/cafe/gallery/reorder`, {
+                                await staffFetch(`${API_BASE_URL}/api/admin/cafe/gallery/reorder`, {
                                   method: "POST",
                                   credentials: "include",
                                   headers: { "Content-Type": "application/json" },
@@ -800,7 +801,7 @@ export default function CafeCmsStudio() {
                             <button
                               type="button"
                               onClick={async () => {
-                                await fetch(`${API_BASE_URL}/api/admin/cafe/gallery/${g.id}`, {
+                                await staffFetch(`${API_BASE_URL}/api/admin/cafe/gallery/${g.id}`, {
                                   method: "PUT",
                                   credentials: "include",
                                   headers: { "Content-Type": "application/json" },
@@ -817,7 +818,7 @@ export default function CafeCmsStudio() {
                             <button
                               type="button"
                               onClick={async () => {
-                                await fetch(`${API_BASE_URL}/api/admin/cafe/gallery/${g.id}`, {
+                                await staffFetch(`${API_BASE_URL}/api/admin/cafe/gallery/${g.id}`, {
                                   method: "PUT",
                                   credentials: "include",
                                   headers: { "Content-Type": "application/json" },
@@ -833,7 +834,7 @@ export default function CafeCmsStudio() {
                               type="button"
                               onClick={async () => {
                                 if (!window.confirm(`Remove photo "${g.title_en}" from Draft?`)) return;
-                                await fetch(`${API_BASE_URL}/api/admin/cafe/gallery/${g.id}?permanent=1`, {
+                                await staffFetch(`${API_BASE_URL}/api/admin/cafe/gallery/${g.id}?permanent=1`, {
                                   method: "DELETE",
                                   credentials: "include",
                                 });
@@ -859,7 +860,7 @@ export default function CafeCmsStudio() {
                                 setGalleryItems(next);
                               }}
                               onBlur={(e) => {
-                                void fetch(`${API_BASE_URL}/api/admin/cafe/gallery/${g.id}`, {
+                                void staffFetch(`${API_BASE_URL}/api/admin/cafe/gallery/${g.id}`, {
                                   method: "PUT",
                                   credentials: "include",
                                   headers: { "Content-Type": "application/json" },
@@ -880,7 +881,7 @@ export default function CafeCmsStudio() {
                                 setGalleryItems(next);
                               }}
                               onBlur={(e) => {
-                                void fetch(`${API_BASE_URL}/api/admin/cafe/gallery/${g.id}`, {
+                                void staffFetch(`${API_BASE_URL}/api/admin/cafe/gallery/${g.id}`, {
                                   method: "PUT",
                                   credentials: "include",
                                   headers: { "Content-Type": "application/json" },
@@ -896,7 +897,7 @@ export default function CafeCmsStudio() {
                           sectionTag="cafe/gallery"
                           value={g.image_url}
                           onChange={async (url) => {
-                            await fetch(`${API_BASE_URL}/api/admin/cafe/gallery/${g.id}`, {
+                            await staffFetch(`${API_BASE_URL}/api/admin/cafe/gallery/${g.id}`, {
                               method: "PUT",
                               credentials: "include",
                               headers: { "Content-Type": "application/json" },
@@ -906,7 +907,7 @@ export default function CafeCmsStudio() {
                           }}
                           altValue={g.alt_text_en}
                           onAltChange={async (alt) => {
-                            await fetch(`${API_BASE_URL}/api/admin/cafe/gallery/${g.id}`, {
+                            await staffFetch(`${API_BASE_URL}/api/admin/cafe/gallery/${g.id}`, {
                               method: "PUT",
                               credentials: "include",
                               headers: { "Content-Type": "application/json" },
@@ -917,7 +918,7 @@ export default function CafeCmsStudio() {
                           focalX={g.focal_x}
                           focalY={g.focal_y}
                           onFocalChange={async (fx, fy) => {
-                            await fetch(`${API_BASE_URL}/api/admin/cafe/gallery/${g.id}`, {
+                            await staffFetch(`${API_BASE_URL}/api/admin/cafe/gallery/${g.id}`, {
                               method: "PUT",
                               credentials: "include",
                               headers: { "Content-Type": "application/json" },
@@ -941,7 +942,7 @@ export default function CafeCmsStudio() {
                   <button
                     type="button"
                     onClick={async () => {
-                      await fetch(`${API_BASE_URL}/api/admin/cafe/favourites`, {
+                      await staffFetch(`${API_BASE_URL}/api/admin/cafe/favourites`, {
                         method: "POST",
                         credentials: "include",
                         headers: { "Content-Type": "application/json" },
@@ -1011,7 +1012,7 @@ export default function CafeCmsStudio() {
                                 if (idx === 0) return;
                                 const next = [...arr];
                                 [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
-                                await fetch(`${API_BASE_URL}/api/admin/cafe/favourites/reorder`, {
+                                await staffFetch(`${API_BASE_URL}/api/admin/cafe/favourites/reorder`, {
                                   method: "POST",
                                   credentials: "include",
                                   headers: { "Content-Type": "application/json" },
@@ -1029,7 +1030,7 @@ export default function CafeCmsStudio() {
                                 if (idx >= arr.length - 1) return;
                                 const next = [...arr];
                                 [next[idx], next[idx + 1]] = [next[idx + 1], next[idx]];
-                                await fetch(`${API_BASE_URL}/api/admin/cafe/favourites/reorder`, {
+                                await staffFetch(`${API_BASE_URL}/api/admin/cafe/favourites/reorder`, {
                                   method: "POST",
                                   credentials: "include",
                                   headers: { "Content-Type": "application/json" },
@@ -1044,7 +1045,7 @@ export default function CafeCmsStudio() {
                             <button
                               type="button"
                               onClick={async () => {
-                                await fetch(`${API_BASE_URL}/api/admin/cafe/favourites/${fav.id}`, {
+                                await staffFetch(`${API_BASE_URL}/api/admin/cafe/favourites/${fav.id}`, {
                                   method: "PUT",
                                   credentials: "include",
                                   headers: { "Content-Type": "application/json" },
@@ -1060,7 +1061,7 @@ export default function CafeCmsStudio() {
                               type="button"
                               onClick={async () => {
                                 if (!window.confirm(`Remove favourite "${fav.title_en}" from Draft?`)) return;
-                                await fetch(`${API_BASE_URL}/api/admin/cafe/favourites/${fav.id}?permanent=1`, {
+                                await staffFetch(`${API_BASE_URL}/api/admin/cafe/favourites/${fav.id}?permanent=1`, {
                                   method: "DELETE",
                                   credentials: "include",
                                 });
@@ -1086,7 +1087,7 @@ export default function CafeCmsStudio() {
                                 setFavourites(next);
                               }}
                               onBlur={(e) => {
-                                void fetch(`${API_BASE_URL}/api/admin/cafe/favourites/${fav.id}`, {
+                                void staffFetch(`${API_BASE_URL}/api/admin/cafe/favourites/${fav.id}`, {
                                   method: "PUT",
                                   credentials: "include",
                                   headers: { "Content-Type": "application/json" },
@@ -1107,7 +1108,7 @@ export default function CafeCmsStudio() {
                                 setFavourites(next);
                               }}
                               onBlur={(e) => {
-                                void fetch(`${API_BASE_URL}/api/admin/cafe/favourites/${fav.id}`, {
+                                void staffFetch(`${API_BASE_URL}/api/admin/cafe/favourites/${fav.id}`, {
                                   method: "PUT",
                                   credentials: "include",
                                   headers: { "Content-Type": "application/json" },
@@ -1128,7 +1129,7 @@ export default function CafeCmsStudio() {
                                 setFavourites(next);
                               }}
                               onBlur={(e) => {
-                                void fetch(`${API_BASE_URL}/api/admin/cafe/favourites/${fav.id}`, {
+                                void staffFetch(`${API_BASE_URL}/api/admin/cafe/favourites/${fav.id}`, {
                                   method: "PUT",
                                   credentials: "include",
                                   headers: { "Content-Type": "application/json" },
@@ -1146,7 +1147,7 @@ export default function CafeCmsStudio() {
                             value={fav.linked_item_ids?.[0] || ""}
                             onChange={async (e) => {
                               const id = e.target.value;
-                              await fetch(`${API_BASE_URL}/api/admin/cafe/favourites/${fav.id}`, {
+                              await staffFetch(`${API_BASE_URL}/api/admin/cafe/favourites/${fav.id}`, {
                                 method: "PUT",
                                 credentials: "include",
                                 headers: { "Content-Type": "application/json" },
@@ -1171,7 +1172,7 @@ export default function CafeCmsStudio() {
                           sectionTag="cafe/favourites"
                           value={fav.image_url}
                           onChange={async (url) => {
-                            await fetch(`${API_BASE_URL}/api/admin/cafe/favourites/${fav.id}`, {
+                            await staffFetch(`${API_BASE_URL}/api/admin/cafe/favourites/${fav.id}`, {
                               method: "PUT",
                               credentials: "include",
                               headers: { "Content-Type": "application/json" },
@@ -1181,7 +1182,7 @@ export default function CafeCmsStudio() {
                           }}
                           altValue={fav.alt_text_en}
                           onAltChange={async (alt) => {
-                            await fetch(`${API_BASE_URL}/api/admin/cafe/favourites/${fav.id}`, {
+                            await staffFetch(`${API_BASE_URL}/api/admin/cafe/favourites/${fav.id}`, {
                               method: "PUT",
                               credentials: "include",
                               headers: { "Content-Type": "application/json" },
@@ -1359,7 +1360,7 @@ export default function CafeCmsStudio() {
                       type="button"
                       onClick={async () => {
                         if (!newClosedDate) return;
-                        await fetch(`${API_BASE_URL}/api/admin/cafe/closed-dates`, {
+                        await staffFetch(`${API_BASE_URL}/api/admin/cafe/closed-dates`, {
                           method: "POST",
                           credentials: "include",
                           headers: { "Content-Type": "application/json" },
@@ -1386,7 +1387,7 @@ export default function CafeCmsStudio() {
                         <button
                           type="button"
                           onClick={async () => {
-                            await fetch(`${API_BASE_URL}/api/admin/cafe/closed-dates/${c.id}`, {
+                            await staffFetch(`${API_BASE_URL}/api/admin/cafe/closed-dates/${c.id}`, {
                               method: "DELETE",
                               credentials: "include",
                             });
@@ -1553,7 +1554,7 @@ export default function CafeCmsStudio() {
                             if (!window.confirm(`Rollback live Café CMS to Revision #${rev.revision_number}?`)) {
                               return;
                             }
-                            await fetch(`${API_BASE_URL}/api/admin/cms/cafe/rollback`, {
+                            await staffFetch(`${API_BASE_URL}/api/admin/cms/cafe/rollback`, {
                               method: "POST",
                               credentials: "include",
                               headers: { "Content-Type": "application/json" },

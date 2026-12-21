@@ -1,4 +1,5 @@
 "use client";
+import {staffFetch} from '../staffFetch';
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
@@ -102,7 +103,7 @@ export default function AboutCmsStudio() {
   const loadStudio = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch(apiUrl("/api/admin/cms/about"), {
+      const res = await staffFetch(apiUrl("/api/admin/cms/about"), {
         credentials: "include",
         cache: "no-store",
       });
@@ -128,7 +129,7 @@ export default function AboutCmsStudio() {
   const loadMedia = useCallback(async () => {
     setMediaLoading(true);
     try {
-      const res = await fetch(apiUrl("/api/admin/about/media"), {
+      const res = await staffFetch(apiUrl("/api/admin/about/media"), {
         credentials: "include",
         cache: "no-store",
       });
@@ -159,7 +160,7 @@ export default function AboutCmsStudio() {
         reader.onerror = () => reject(new Error("Failed to read file"));
         reader.readAsDataURL(file);
       });
-      const res = await fetch(apiUrl("/api/admin/about/media/upload"), {
+      const res = await staffFetch(apiUrl("/api/admin/about/media/upload"), {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
@@ -187,7 +188,7 @@ export default function AboutCmsStudio() {
 
   const handleDeleteMedia = async (url: string) => {
     try {
-      const res = await fetch(apiUrl("/api/admin/about/media"), {
+      const res = await staffFetch(apiUrl("/api/admin/about/media"), {
         method: "DELETE",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
@@ -212,7 +213,7 @@ export default function AboutCmsStudio() {
     setSaving(true);
     try {
       const expectedRevision = draft.sectionMeta?.[sectionKey]?.revision;
-      const res = await fetch(apiUrl(`/api/admin/cms/about/draft/section/${sectionKey}`), {
+      const res = await staffFetch(apiUrl(`/api/admin/cms/about/draft/section/${sectionKey}`), {
         method: "PUT",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
@@ -257,7 +258,7 @@ export default function AboutCmsStudio() {
     }
     setPublishing(true);
     try {
-      const res = await fetch(apiUrl("/api/admin/cms/about/publish"), {
+      const res = await staffFetch(apiUrl("/api/admin/cms/about/publish"), {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
@@ -276,7 +277,7 @@ export default function AboutCmsStudio() {
 
   const handleResetDraft = async () => {
     try {
-      const res = await fetch(apiUrl("/api/admin/cms/about/reset-draft"), {
+      const res = await staffFetch(apiUrl("/api/admin/cms/about/reset-draft"), {
         method: "POST",
         credentials: "include",
       });
@@ -290,7 +291,7 @@ export default function AboutCmsStudio() {
 
   const handleRollback = async (revisionId: string) => {
     try {
-      const res = await fetch(apiUrl("/api/admin/cms/about/rollback"), {
+      const res = await staffFetch(apiUrl("/api/admin/cms/about/rollback"), {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
@@ -312,7 +313,7 @@ export default function AboutCmsStudio() {
     id: string,
     payload: Record<string, unknown>
   ) => {
-    const res = await fetch(apiUrl(`/api/admin/about/${collection}/${id}`), {
+    const res = await staffFetch(apiUrl(`/api/admin/about/${collection}/${id}`), {
       method: "PUT",
       credentials: "include",
       headers: { "Content-Type": "application/json" },
@@ -331,7 +332,7 @@ export default function AboutCmsStudio() {
     collection: "stories" | "benefits" | "leaders" | "gallery",
     payload: Record<string, unknown>
   ) => {
-    const res = await fetch(apiUrl(`/api/admin/about/${collection}`), {
+    const res = await staffFetch(apiUrl(`/api/admin/about/${collection}`), {
       method: "POST",
       credentials: "include",
       headers: { "Content-Type": "application/json" },
@@ -350,7 +351,7 @@ export default function AboutCmsStudio() {
     collection: "stories" | "benefits" | "leaders" | "gallery",
     id: string
   ) => {
-    const res = await fetch(apiUrl(`/api/admin/about/${collection}/${id}/duplicate`), {
+    const res = await staffFetch(apiUrl(`/api/admin/about/${collection}/${id}/duplicate`), {
       method: "POST",
       credentials: "include",
     });
@@ -366,7 +367,7 @@ export default function AboutCmsStudio() {
     collection: "stories" | "benefits" | "leaders" | "gallery",
     orderedIds: string[]
   ) => {
-    const res = await fetch(apiUrl(`/api/admin/about/${collection}/reorder`), {
+    const res = await staffFetch(apiUrl(`/api/admin/about/${collection}/reorder`), {
       method: "POST",
       credentials: "include",
       headers: { "Content-Type": "application/json" },
@@ -384,7 +385,7 @@ export default function AboutCmsStudio() {
     id: string,
     permanent = false
   ) => {
-    const res = await fetch(
+    const res = await staffFetch(
       apiUrl(`/api/admin/about/${collection}/${id}${permanent ? "?permanent=true" : ""}`),
       { method: "DELETE", credentials: "include" }
     );
@@ -400,7 +401,7 @@ export default function AboutCmsStudio() {
     collection: "stories" | "benefits" | "leaders" | "gallery",
     id: string
   ) => {
-    const res = await fetch(apiUrl(`/api/admin/about/${collection}/${id}/restore`), {
+    const res = await staffFetch(apiUrl(`/api/admin/about/${collection}/${id}/restore`), {
       method: "POST",
       credentials: "include",
     });

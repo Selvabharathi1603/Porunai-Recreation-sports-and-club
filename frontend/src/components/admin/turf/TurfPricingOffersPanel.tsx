@@ -1,4 +1,5 @@
 "use client";
+import {staffFetch} from '../staffFetch';
 
 import { API_BASE_URL } from "@/lib/api";
 import React, { useCallback, useEffect, useState } from "react";
@@ -89,8 +90,8 @@ export default function TurfPricingOffersPanel({
   const loadRulesAndCoupons = useCallback(async () => {
     try {
       const [ovRes, cRes] = await Promise.all([
-        fetch(`${API_BASE}/api/admin/turf/overrides`),
-        fetch(`${API_BASE}/api/admin/coupons`),
+        staffFetch(`${API_BASE}/api/admin/turf/overrides`),
+        staffFetch(`${API_BASE}/api/admin/coupons`),
       ]);
       if (ovRes.ok) {
         const d = await ovRes.json();
@@ -110,13 +111,16 @@ export default function TurfPricingOffersPanel({
   }, []);
 
   useEffect(() => {
+    const start=window.setTimeout(()=>{
     void loadRulesAndCoupons();
+    },60);
+    return ()=>window.clearTimeout(start);
   }, [loadRulesAndCoupons]);
 
   const handleSaveGstAndBase = async () => {
     setSaving(true);
     try {
-      await fetch(`${API_BASE}/api/admin/pricing/turf`, {
+      await staffFetch(`${API_BASE}/api/admin/pricing/turf`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -139,7 +143,7 @@ export default function TurfPricingOffersPanel({
   const handleCreateRule = async (e: React.FormEvent, force = false) => {
     e.preventDefault();
     if (!newRule.rule_name.trim()) return;
-    const res = await fetch(`${API_BASE}/api/admin/turf/overrides`, {
+    const res = await staffFetch(`${API_BASE}/api/admin/turf/overrides`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -173,7 +177,7 @@ export default function TurfPricingOffersPanel({
   };
 
   const handleDeleteRule = async (id: string) => {
-    await fetch(`${API_BASE}/api/admin/turf/overrides/${id}`, { method: "DELETE" });
+    await staffFetch(`${API_BASE}/api/admin/turf/overrides/${id}`, { method: "DELETE" });
     showToast("Rule removed.", "info");
     await loadRulesAndCoupons();
   };
@@ -181,7 +185,7 @@ export default function TurfPricingOffersPanel({
   const handleAddCoupon = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newCoupon.code.trim()) return;
-    const res = await fetch(`${API_BASE}/api/admin/coupons`, {
+    const res = await staffFetch(`${API_BASE}/api/admin/coupons`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ...newCoupon, service_slug: "turf", is_active: true }),
@@ -194,7 +198,7 @@ export default function TurfPricingOffersPanel({
   };
 
   const handleDeleteCoupon = async (id: string) => {
-    await fetch(`${API_BASE}/api/admin/coupons/${id}`, { method: "DELETE" });
+    await staffFetch(`${API_BASE}/api/admin/coupons/${id}`, { method: "DELETE" });
     await loadRulesAndCoupons();
   };
 

@@ -1,4 +1,5 @@
 "use client";
+import {staffFetch} from '../staffFetch';
 
 import { API_BASE_URL } from "@/lib/api";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
@@ -33,7 +34,7 @@ const SERVICES = [
   { slug: "pool", label: "Saltwater Pool" },
   { slug: "coworking", label: "Tech Co-Work" },
   { slug: "banquet", label: "Grand Banquet" },
-  { slug: "cafe", label: "Club Cafe" },
+
 ] as const;
 
 type DeskSubTab = "walkin" | "gate" | "blocks" | "playspots" | "rules";
@@ -132,14 +133,14 @@ function getTodayIst(): string {
   return ist.toISOString().slice(0, 10);
 }
 
-export default function UnifiedDeskPanel({ staffName = "Front Desk" }: { staffName?: string }) {
+export default function UnifiedDeskPanel({ staffName = "Front Desk",initial="walkin",date,facility,canCancel=false,canConfigure=false }: { canCancel?:boolean;canConfigure?:boolean;staffName?: string;initial?:DeskSubTab;date?:string;facility?:string }) {
   const { showToast } = useToast();
-  const [subTab, setSubTab] = useState<DeskSubTab>("walkin");
+  const [subTab, setSubTab] = useState<DeskSubTab>(initial);
 
   // Shared Walk-In & Block state
-  const [serviceSlug, setServiceSlug] = useState<string>("turf");
+  const [serviceSlug, setServiceSlug] = useState<string>(facility||"turf");
   const [turfSport, setTurfSport] = useState<"football" | "cricket" | "volleyball">("football");
-  const [selectedDate, setSelectedDate] = useState<string>(getTodayIst());
+  const [selectedDate, setSelectedDate] = useState<string>(date||getTodayIst());
   const [resources, setResources] = useState<ResourceItem[]>([]);
   const [selectedResourceId, setSelectedResourceId] = useState<string>("");
   const [slots, setSlots] = useState<LiveSlot[]>([]);
@@ -199,7 +200,7 @@ export default function UnifiedDeskPanel({ staffName = "Front Desk" }: { staffNa
   const loadSlots = useCallback(async () => {
     setLoadingSlots(true);
     try {
-      const res = await fetch(`${API_BASE}/api/services/${serviceSlug}/slots?date=${selectedDate}`, {
+      const res = await staffFetch(`${API_BASE}/api/services/${serviceSlug}/slots?date=${selectedDate}`, {
         cache: "no-store",
       });
       if (res.ok) {
@@ -221,11 +222,11 @@ export default function UnifiedDeskPanel({ staffName = "Front Desk" }: { staffNa
   const loadAdminData = useCallback(async () => {
     try {
       const [bRes, logRes, intRes, cRes, sRes] = await Promise.all([
-        fetch(`${API_BASE}/api/admin/bookings`),
-        fetch(`${API_BASE}/api/admin/playspots/logs`),
-        fetch(`${API_BASE}/api/admin/integrations`),
-        fetch(`${API_BASE}/api/admin/coupons`),
-        fetch(`${API_BASE}/api/admin/schedules`),
+        staffFetch(`${API_BASE}/api/admin/bookings`),
+        staffFetch(`${API_BASE}/api/admin/playspots/logs`),
+        canConfigure?staffFetch(`${API_BASE}/api/admin/integrations`):new Response(null,{status:403}),
+        staffFetch(`${API_BASE}/api/admin/coupons`),
+        staffFetch(`${API_BASE}/api/admin/schedules`),
       ]);
       if (bRes.ok) {
         const bd = await bRes.json();
@@ -260,14 +261,20 @@ export default function UnifiedDeskPanel({ staffName = "Front Desk" }: { staffNa
     } catch {
       // ignore initial offline error
     }
-  }, []);
+  }, [canConfigure]);
 
   useEffect(() => {
+    const start=window.setTimeout(()=>{
     void loadSlots();
+    },60);
+    return ()=>window.clearTimeout(start);
   }, [loadSlots]);
 
   useEffect(() => {
+    const start=window.setTimeout(()=>{
     void loadAdminData();
+    },60);
+    return ()=>window.clearTimeout(start);
   }, [loadAdminData]);
 
   const visibleSlots = useMemo(
@@ -309,7 +316,7 @@ export default function UnifiedDeskPanel({ staffName = "Front Desk" }: { staffNa
         walkInMode === "PLAYSPOTS_MANUAL"
           ? `${API_BASE}/api/admin/playspots/manual-booking`
           : `${API_BASE}/api/admin/bookings/walk-in`;
-      const res = await fetch(endpoint, {
+      const res = await staffFetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -361,7 +368,7 @@ export default function UnifiedDeskPanel({ staffName = "Front Desk" }: { staffNa
     setGateLoading(true);
     setGateCheckedResult(null);
     try {
-      const res = await fetch(`${API_BASE}/api/gate/lookup?q=${encodeURIComponent(gateQuery.trim())}`);
+      const res = await staffFetch(`${API_BASE}/api/gate/lookup`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({q:gateQuery.trim()})});
       const data = await res.json();
       if (res.ok) {
         setGateMatches(Array.isArray(data.matches) ? data.matches : []);
@@ -381,7 +388,7 @@ export default function UnifiedDeskPanel({ staffName = "Front Desk" }: { staffNa
   const handleGateCheckIn = async (bookingId: string) => {
     setGateLoading(true);
     try {
-      const res = await fetch(`${API_BASE}/api/gate/check-in`, {
+      const res = await staffFetch(`${API_BASE}/api/gate/check-in`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ booking_id: bookingId, staff_name: staffName }),
@@ -408,7 +415,7 @@ export default function UnifiedDeskPanel({ staffName = "Front Desk" }: { staffNa
     setBlockingId(slot.id);
     try {
       const isBlocked = slot.status === "BLOCKED_ADMIN";
-      const res = await fetch(
+      const res = await staffFetch(
         `${API_BASE}/api/admin/slots/${isBlocked ? "unblock" : "block"}`,
         {
           method: "POST",
@@ -444,11 +451,13 @@ export default function UnifiedDeskPanel({ staffName = "Front Desk" }: { staffNa
   };
 
   const handleCancelAdminBooking = async (booking: AdminBooking) => {
+    const reason=prompt("Cancel "+booking.booking_reference+"? This releases the slot and applies the refund policy. Enter a reason.");
+    if(!reason?.trim())return;
     try {
-      const res = await fetch(`${API_BASE}/api/bookings/${booking.id}/cancel`, {
+      const res = await staffFetch(`${API_BASE}/api/bookings/${booking.id}/cancel`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ reason: `Cancelled by ${staffName}`, is_admin: true }),
+        body: JSON.stringify({ reason, is_admin: true }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -467,7 +476,7 @@ export default function UnifiedDeskPanel({ staffName = "Front Desk" }: { staffNa
 
   const handleSavePlaySpotsSettings = async () => {
     try {
-      const res = await fetch(`${API_BASE}/api/admin/integrations`, {
+      const res = await staffFetch(`${API_BASE}/api/admin/integrations`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(playspotsSettings),
@@ -484,7 +493,7 @@ export default function UnifiedDeskPanel({ staffName = "Front Desk" }: { staffNa
 
   const handleResolveSyncLog = async (logId: string) => {
     try {
-      const res = await fetch(`${API_BASE}/api/admin/playspots/logs/${logId}/resolve`, {
+      const res = await staffFetch(`${API_BASE}/api/admin/playspots/logs/${logId}/resolve`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ resolved_by: staffName }),
@@ -500,7 +509,7 @@ export default function UnifiedDeskPanel({ staffName = "Front Desk" }: { staffNa
 
   const handleSaveSchedule = async (sched: ScheduleItem) => {
     try {
-      const res = await fetch(`${API_BASE}/api/admin/schedules/${sched.service_slug}`, {
+      const res = await staffFetch(`${API_BASE}/api/admin/schedules/${sched.service_slug}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(sched),
@@ -518,7 +527,7 @@ export default function UnifiedDeskPanel({ staffName = "Front Desk" }: { staffNa
     e.preventDefault();
     if (!newCoupon.code.trim()) return;
     try {
-      const res = await fetch(`${API_BASE}/api/admin/coupons`, {
+      const res = await staffFetch(`${API_BASE}/api/admin/coupons`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(newCoupon),
@@ -534,7 +543,7 @@ export default function UnifiedDeskPanel({ staffName = "Front Desk" }: { staffNa
   };
 
   const handleDeleteCoupon = async (id: string) => {
-    await fetch(`${API_BASE}/api/admin/coupons/${id}`, { method: "DELETE" });
+    await staffFetch(`${API_BASE}/api/admin/coupons/${id}`, { method: "DELETE" });
     await loadAdminData();
   };
 
@@ -1041,7 +1050,7 @@ export default function UnifiedDeskPanel({ staffName = "Front Desk" }: { staffNa
               </div>
             </div>
 
-            <div className="space-y-3">
+            {canConfigure && <div className="space-y-3">
               <div>
                 <label className="block font-bold text-[#F5C724] mb-1">Sync Mode</label>
                 <select
@@ -1122,7 +1131,7 @@ export default function UnifiedDeskPanel({ staffName = "Front Desk" }: { staffNa
               >
                 Save PlaySpots &amp; Lock Settings
               </button>
-            </div>
+            </div>}
           </div>
 
           <div className="lg:col-span-7 rounded-3xl border border-white/15 bg-[#081116]/85 p-5 space-y-3">
@@ -1252,7 +1261,7 @@ export default function UnifiedDeskPanel({ staffName = "Front Desk" }: { staffNa
                         ₹{Number(b.total_amount).toLocaleString("en-IN")}
                       </td>
                       <td className="p-2.5">
-                        {(b.booking_status === "CONFIRMED" || b.booking_status === "PENDING") && (
+                        {canCancel && (b.booking_status === "CONFIRMED" || b.booking_status === "PENDING") && (
                           <button
                             type="button"
                             onClick={() => void handleCancelAdminBooking(b)}

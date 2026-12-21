@@ -1,3 +1,5 @@
+import {managePool} from './routes/managePool';
+import { adminAccess } from './middleware/adminAccess';
 import path from "node:path";
 import dotenv from "dotenv";
 import express from "express";
@@ -45,7 +47,7 @@ app.use(
       ) {
         return callback(null, true);
       }
-      return callback(null, true);
+      return callback(null, false);
     },
     credentials: true,
   })
@@ -81,6 +83,7 @@ app.get("/api/health", async (_req, res) => {
   }
 });
 
+app.use("/api", adminAccess);
 app.use("/api/auth", authRouter);
 app.use("/api", homeCmsRouter);
 app.use("/api", cafeCmsRouter);
@@ -96,6 +99,7 @@ app.use("/api", facilitiesRouter);
 app.use("/api", staffRouter);
 app.use("/api", financeRouter);
 app.use("/api", bookingsRouter);
+app.use("/api",managePool);
 app.use("/api", poolRouter);
 
 const entryPath = process.argv[1] ? path.resolve(process.argv[1]).toLowerCase() : "";

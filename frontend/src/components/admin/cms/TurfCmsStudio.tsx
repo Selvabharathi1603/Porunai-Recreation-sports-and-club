@@ -1,4 +1,5 @@
 "use client";
+import {staffFetch} from '../staffFetch';
 
 import { API_BASE_URL } from "@/lib/api";
 import React, { useCallback, useEffect, useState } from "react";
@@ -180,10 +181,10 @@ export default function TurfCmsStudio() {
     setLoading(true);
     try {
       const [cmsRes, cfgRes, intRes, mediaRes] = await Promise.all([
-        fetch(`${API_BASE}/api/turf/cms`),
-        fetch(`${API_BASE}/api/admin/turf/config`),
-        fetch(`${API_BASE}/api/admin/integrations`),
-        fetch(`${API_BASE}/api/admin/turf/media`),
+        staffFetch(`${API_BASE}/api/turf/cms`),
+        staffFetch(`${API_BASE}/api/admin/turf/config`),
+        staffFetch(`${API_BASE}/api/admin/integrations`),
+        staffFetch(`${API_BASE}/api/admin/turf/media`),
       ]);
 
       if (cmsRes.ok) {
@@ -264,7 +265,10 @@ export default function TurfCmsStudio() {
   }, [showToast]);
 
   useEffect(() => {
+    const start=window.setTimeout(()=>{
     void loadAll();
+    },60);
+    return ()=>window.clearTimeout(start);
   }, [loadAll]);
 
   const saveCmsSection = async (
@@ -274,7 +278,7 @@ export default function TurfCmsStudio() {
   ) => {
     setSaving(true);
     try {
-      const res = await fetch(`${API_BASE}/api/cms/turf/${sectionKey}`, {
+      const res = await staffFetch(`${API_BASE}/api/cms/turf/${sectionKey}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ content_json: contentJson, is_visible: isVisible }),
@@ -290,7 +294,7 @@ export default function TurfCmsStudio() {
 
   const uploadFileToServer = async (file: File, sectionTag: string, altText = "") => {
     const prepared = await prepareUploadPayload(file, true);
-    const res = await fetch(`${API_BASE}/api/admin/upload`, {
+    const res = await staffFetch(`${API_BASE}/api/admin/upload`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ filename: prepared.filename, dataBase64: prepared.dataBase64 }),
@@ -299,7 +303,7 @@ export default function TurfCmsStudio() {
     if (!res.ok || !data.url) throw new Error(data.error || "Upload failed");
 
     const fullUrl = data.url.startsWith("http") ? data.url : `${API_BASE}${data.url}`;
-    await fetch(`${API_BASE}/api/admin/turf/media`, {
+    await staffFetch(`${API_BASE}/api/admin/turf/media`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -328,13 +332,13 @@ export default function TurfCmsStudio() {
         mascot_animation_enabled: mascotAnim,
         mascot_image_url: mascotUrl,
       };
-      const draftRes = await fetch(`${API_BASE}/api/admin/turf/config/draft`, {
+      const draftRes = await staffFetch(`${API_BASE}/api/admin/turf/config/draft`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(updated),
       });
       if (!draftRes.ok) throw new Error("Draft update failed");
-      const pubRes = await fetch(`${API_BASE}/api/admin/turf/config/publish`, {
+      const pubRes = await staffFetch(`${API_BASE}/api/admin/turf/config/publish`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ effectiveStrategy: "IMMEDIATE" }),
@@ -352,7 +356,7 @@ export default function TurfCmsStudio() {
   const saveWhatsAppTemplate = async () => {
     setSaving(true);
     try {
-      const res = await fetch(`${API_BASE}/api/admin/turf/whatsapp-template`, {
+      const res = await staffFetch(`${API_BASE}/api/admin/turf/whatsapp-template`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -376,7 +380,7 @@ export default function TurfCmsStudio() {
       return;
     }
     try {
-      const res = await fetch(`${API_BASE}/api/admin/turf/media/${asset.id}`, {
+      const res = await staffFetch(`${API_BASE}/api/admin/turf/media/${asset.id}`, {
         method: "DELETE",
       });
       const data = await res.json();

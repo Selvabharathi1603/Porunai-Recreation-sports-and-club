@@ -1,4 +1,5 @@
 "use client";
+import {staffFetch} from '../staffFetch';
 
 import { API_BASE_URL } from "@/lib/api";
 import React, { useCallback, useEffect, useState } from "react";
@@ -85,9 +86,9 @@ export default function IntegrationsMembersPanel() {
     setErrorMsg(null);
     try {
       const [intRes, usersRes, bookingsRes] = await Promise.all([
-        fetch(`${API_BASE}/api/admin/integrations`),
-        fetch(`${API_BASE}/api/admin/users`),
-        fetch(`${API_BASE}/api/admin/bookings`),
+        staffFetch(`${API_BASE}/api/admin/integrations`),
+        staffFetch(`${API_BASE}/api/admin/users`),
+        staffFetch(`${API_BASE}/api/admin/bookings`),
       ]);
 
       if (intRes.ok) {
@@ -126,7 +127,10 @@ export default function IntegrationsMembersPanel() {
   }, []);
 
   useEffect(() => {
+    const start=window.setTimeout(()=>{
     void loadAll();
+    },60);
+    return ()=>window.clearTimeout(start);
   }, [loadAll]);
 
   const handleSaveSettings = async () => {
@@ -134,7 +138,7 @@ export default function IntegrationsMembersPanel() {
     setSaveNotice(null);
     setErrorMsg(null);
     try {
-      const res = await fetch(`${API_BASE}/api/admin/integrations`, {
+      const res = await staffFetch(`${API_BASE}/api/admin/integrations`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(settings),

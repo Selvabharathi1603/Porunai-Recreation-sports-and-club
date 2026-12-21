@@ -1,4 +1,5 @@
 "use client";
+import {staffFetch} from '../staffFetch';
 
 import { API_BASE_URL } from "@/lib/api";
 import React, { useMemo, useState } from "react";
@@ -100,7 +101,7 @@ export default function TurfSettingsModePanel({
     }
     setSavingDraft(true);
     try {
-      const res = await fetch(`${API_BASE}/api/admin/turf/config/draft`, {
+      const res = await staffFetch(`${API_BASE}/api/admin/turf/config/draft`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(draft),
@@ -126,7 +127,7 @@ export default function TurfSettingsModePanel({
     setPublishing(true);
     setSaveError(null);
     try {
-      const res = await fetch(`${API_BASE}/api/admin/turf/config/publish`, {
+      const res = await staffFetch(`${API_BASE}/api/admin/turf/config/publish`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -151,7 +152,7 @@ export default function TurfSettingsModePanel({
 
   const handleResetUnsaved = async () => {
     try {
-      await fetch(`${API_BASE}/api/admin/turf/config/reset-draft`, { method: "POST" });
+      await staffFetch(`${API_BASE}/api/admin/turf/config/reset-draft`, { method: "POST" });
       await onRefresh();
       setSaveError(null);
       showToast("Unsaved draft changes reset to published settings.", "info");

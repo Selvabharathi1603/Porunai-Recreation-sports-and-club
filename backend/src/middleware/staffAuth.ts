@@ -4,12 +4,13 @@ import { query } from "../db";
 
 export const STAFF_COOKIE_NAME = "porunai_staff_session";
 
+const localSecret=crypto.randomBytes(32).toString("hex");
 function getJwtSecret(): string {
   return (
     process.env.JWT_SECRET ||
     process.env.OTP_HMAC_SECRET ||
     process.env.SUPER_ADMIN_KEY ||
-    "porunai-dev-staff-secret"
+    localSecret
   );
 }
 
