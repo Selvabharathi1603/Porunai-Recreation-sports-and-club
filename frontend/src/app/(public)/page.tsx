@@ -1,14 +1,19 @@
-﻿"use client";
+"use client";
 
 import { API_BASE_URL } from "@/lib/api";
 import React, { useEffect, useState } from "react";
+import GoldenSignatureIntro from "@/components/client/home/GoldenSignatureIntro";
 import HeroSection from "@/components/client/home/HeroSection";
 import ServicesSection from "@/components/client/home/ServicesSection";
 import ReelsGridSection from "@/components/client/home/ReelsGridSection";
 import MembershipSection from "@/components/client/home/MembershipSection";
 import FounderSection from "@/components/client/home/FounderSection";
 import TestimonialsSection from "@/components/client/home/TestimonialsSection";
-import { GlobalHomeCmsBundle } from "@/types/homeCms";
+import {
+  DEFAULT_HOME_MOTION_SETTINGS,
+  GlobalHomeCmsBundle,
+  HomeMotionSettings,
+} from "@/types/homeCms";
 
 const API_BASE = API_BASE_URL;
 
@@ -35,14 +40,23 @@ export default function HomePage() {
     };
   }, []);
 
+  const motionSettings: HomeMotionSettings = {
+    ...DEFAULT_HOME_MOTION_SETTINGS,
+    ...(bundle.motion_settings || {}),
+  };
+
   return (
     <>
-      <HeroSection data={bundle.hero} loading={loading} />
-      <ServicesSection data={bundle.services} loading={loading} />
-      <ReelsGridSection data={bundle.reels_grid} loading={loading} />
-      <MembershipSection data={bundle.membership_section} loading={loading} />
-      <FounderSection data={bundle.founder_section} loading={loading} />
-      <TestimonialsSection />
+      <GoldenSignatureIntro
+        enabled={motionSettings.firstVisitIntro && motionSettings.intensity !== "off"}
+        loading={loading}
+      />
+      <HeroSection data={bundle.hero} loading={loading} motionSettings={motionSettings} />
+      <ServicesSection data={bundle.services} loading={loading} motionSettings={motionSettings} />
+      <ReelsGridSection data={bundle.reels_grid} loading={loading} motionSettings={motionSettings} />
+      <MembershipSection data={bundle.membership_section} loading={loading} motionSettings={motionSettings} />
+      <FounderSection data={bundle.founder_section} loading={loading} motionSettings={motionSettings} />
+      <TestimonialsSection motionSettings={motionSettings} />
     </>
   );
 }

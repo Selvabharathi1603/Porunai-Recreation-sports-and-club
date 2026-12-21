@@ -60,14 +60,16 @@ const POOL_SUBTABS: { id: AdminModuleId; label: string }[] = [
 
 const NAV_ITEMS: NavItem[] = [
   { id: "overview", label: "Overview", icon: LayoutDashboard, group: "OVERVIEW & TURF", permKey: "overview" },
+  { id: "bookings", label: "Bookings", badge: "Hub", badgeTone: "gold", icon: CalendarClock, group: "OVERVIEW & TURF", permKey: "overview" },
   { id: "desk", label: "Walk-In, Gate & PlaySpots", badge: "Live", badgeTone: "emerald", icon: CalendarClock, group: "OVERVIEW & TURF", permKey: "overview" },
   { id: "turf-dashboard", label: "Turf Management", badge: "1 Turf", badgeTone: "gold", icon: Trophy, group: "OVERVIEW & TURF", permKey: "turf" },
   { id: "pool-cms", label: "Swimming Pool", badge: "6 Lanes", badgeTone: "cyan", icon: Waves, group: "OVERVIEW & TURF", permKey: "pool" },
   { id: "activity", label: "Live Activity", badge: "12", badgeTone: "emerald", icon: Activity, group: "OVERVIEW & TURF", permKey: "activity" },
   { id: "cms", label: "Global CMS Studio", icon: Layers, group: "OTHER FACILITIES", permKey: "cms" },
+  { id: "about-cms", label: "About Us CMS", badge: "6 Sec", badgeTone: "gold", icon: Layers, group: "OTHER FACILITIES", permKey: "cms" },
   { id: "cowork", label: "Tech Co-Work", badge: "1 Gbps", badgeTone: "gold", icon: Laptop, group: "OTHER FACILITIES", permKey: "cowork" },
   { id: "banquet", label: "Banquet & Events", icon: Building2, group: "OTHER FACILITIES", permKey: "banquet" },
-  { id: "cafe", label: "Cafe & KDS", badge: "3", badgeTone: "emerald", icon: Coffee, group: "OTHER FACILITIES", permKey: "cafe" },
+  { id: "cafe", label: "Café CMS Studio", badge: "5 Sec", badgeTone: "emerald", icon: Coffee, group: "OTHER FACILITIES", permKey: "cafe" },
   { id: "passes", label: "Club Passes", icon: Crown, group: "OTHER FACILITIES", permKey: "passes" },
   { id: "finance", label: "Global GST Ledger", icon: IndianRupee, group: "ADMINISTRATION", permKey: "finance" },
   { id: "home-settings", label: "Home Page Settings", icon: Sparkles, group: "ADMINISTRATION", permKey: "cms" },

@@ -62,8 +62,16 @@ export default function BanquetPackagesSection({
           headingClassName="font-[var(--font-display)] text-[clamp(30px,4.5vw,60px)]"
         />
 
-        {/* Three Equal-Sized Layered Sealed Envelopes (Closed by default; opens on hover/click) */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 lg:gap-7 pt-4">
+        {/* Dynamic Layered Sealed Envelopes (Closed by default; opens on hover/click) */}
+        <div
+          className={`grid gap-8 lg:gap-7 pt-4 ${
+            packages.length === 1
+              ? "grid-cols-1 max-w-sm mx-auto"
+              : packages.length === 2
+              ? "grid-cols-1 md:grid-cols-2 max-w-3xl mx-auto"
+              : "grid-cols-1 md:grid-cols-3"
+          }`}
+        >
           {packages.map((pkg) => {
             const isOpen = activeOpenId === pkg.id;
             const isChosen = selectedPackage === pkg.name;

@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { query } from "../db";
+import { isFacilityVisitOnly, VISIT_ONLY_ERROR_BODY } from "../services/facilityCapabilities";
 
 export const bookingsRouter = Router();
 
@@ -17,6 +18,10 @@ bookingsRouter.get("/bookings", async (_req, res) => {
 bookingsRouter.post("/bookings", async (req, res) => {
   try {
     const { ref_code, facility, item_title, customer_name, phone, date_label, slot_label, amount = 0, status = "Confirmed" } = req.body ?? {};
+    if (await isFacilityVisitOnly(String(facility || ""))) {
+      res.status(400).json(VISIT_ONLY_ERROR_BODY);
+      return;
+    }
     const { rows } = await query(
       `INSERT INTO bookings (ref_code, facility, item_title, customer_name, phone, date_label, slot_label, amount, status)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)

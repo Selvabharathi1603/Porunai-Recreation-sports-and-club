@@ -535,6 +535,10 @@ CREATE TABLE IF NOT EXISTS cms_sections (
   UNIQUE (page_key, section_key)
 );
 
+ALTER TABLE cms_sections ADD COLUMN IF NOT EXISTS is_visible BOOLEAN NOT NULL DEFAULT TRUE;
+ALTER TABLE cms_sections ADD COLUMN IF NOT EXISTS content_json JSONB NOT NULL DEFAULT '{}'::jsonb;
+ALTER TABLE cms_sections ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
+
 ALTER TABLE integration_settings ADD COLUMN IF NOT EXISTS testimonials_source_mode VARCHAR(24) NOT NULL DEFAULT 'BOTH_HYBRID';
 ALTER TABLE integration_settings ADD COLUMN IF NOT EXISTS gbp_account_id VARCHAR(120) NULL;
 ALTER TABLE integration_settings ADD COLUMN IF NOT EXISTS gbp_location_id VARCHAR(120) NULL;

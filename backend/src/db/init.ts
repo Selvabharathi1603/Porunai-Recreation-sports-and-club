@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { query } from "./index";
+import { runPendingMigrations } from "./migrate";
 
 const SCHEMA_SEED_VERSION = "v2026_12_20_footer_mascot_testimonials";
 let inFlightInit: Promise<void> | null = null;
@@ -9,13 +10,13 @@ let verifiedInMemory = false;
 export async function ensureDbReady(): Promise<void> {
   if (verifiedInMemory) return;
   if (!inFlightInit) {
-    inFlightInit = initDatabase()
-      .then(() => {
-        verifiedInMemory = true;
-      })
-      .finally(() => {
-        inFlightInit = null;
-      });
+    inFlightInit = (async () => {
+      await initDatabase();
+      await runPendingMigrations();
+      verifiedInMemory = true;
+    })().finally(() => {
+      inFlightInit = null;
+    });
   }
   await inFlightInit;
 }

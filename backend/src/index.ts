@@ -6,9 +6,13 @@ import { UPLOADS_DIR } from "./config/paths";
 import { query } from "./db";
 import { ensureDbReady } from "./db/init";
 import { authRouter } from "./routes/auth";
+import { aboutCmsRouter } from "./routes/aboutCms";
+import { adminOpsRouter } from "./routes/adminOps";
 import { banquetCmsRouter } from "./routes/banquetCms";
 import { bookingEngineRouter } from "./routes/bookingEngine";
+import { bookNowRouter } from "./routes/bookNow";
 import { bookingsRouter } from "./routes/bookings";
+import { cafeCmsRouter } from "./routes/cafeCms";
 import { cmsRouter } from "./routes/cms";
 import { coworkingCmsRouter } from "./routes/coworkingCms";
 import { facilitiesRouter } from "./routes/facilities";
@@ -79,7 +83,11 @@ app.get("/api/health", async (_req, res) => {
 
 app.use("/api/auth", authRouter);
 app.use("/api", homeCmsRouter);
+app.use("/api", cafeCmsRouter);
+app.use("/api", aboutCmsRouter);
+app.use("/api", adminOpsRouter);
 app.use("/api", bookingEngineRouter);
+app.use("/api", bookNowRouter);
 app.use("/api", turfAdminRouter);
 app.use("/api", coworkingCmsRouter);
 app.use("/api", banquetCmsRouter);

@@ -16,13 +16,17 @@ import {
   Upload,
 } from "lucide-react";
 import {
+  DEFAULT_HOME_MOTION_SETTINGS,
   FooterCmsData,
   FounderCmsData,
   HeroCmsData,
+  HomeMotionIntensity,
+  HomeMotionSettings,
   MembershipCmsData,
   ReelsGridCmsData,
   ServicesCmsData,
 } from "@/types/homeCms";
+import GoldenSignatureIntro from "@/components/client/home/GoldenSignatureIntro";
 import { useToast } from "@/components/shared/ToastContext";
 import { formatBytes, prepareUploadPayload } from "@/lib/mediaCompress";
 
@@ -192,6 +196,11 @@ export default function HomePageSettingsPanel() {
   const [reels, setReels] = useState<ReelsGridCmsData | null>(null);
   const [founder, setFounder] = useState<FounderCmsData | null>(null);
   const [footer, setFooter] = useState<FooterCmsData | null>(null);
+  const [motionSettings, setMotionSettings] = useState<HomeMotionSettings>(
+    DEFAULT_HOME_MOTION_SETTINGS
+  );
+  const [motionExpanded, setMotionExpanded] = useState(false);
+  const [replayPreviewKey, setReplayPreviewKey] = useState(0);
 
   const [tSettings, setTSettings] = useState<AdminTestimonialSettings>({
     testimonials_source_mode: "BOTH_HYBRID",
@@ -243,6 +252,12 @@ export default function HomePageSettingsPanel() {
         if (s.reels_grid) setReels(s.reels_grid);
         if (s.founder_section) setFounder(s.founder_section);
         if (s.footer) setFooter(s.footer);
+        if (s.motion_settings) {
+          setMotionSettings({
+            ...DEFAULT_HOME_MOTION_SETTINGS,
+            ...s.motion_settings,
+          });
+        }
       }
 
       if (tRes.ok) {
@@ -1571,6 +1586,144 @@ export default function HomePageSettingsPanel() {
                 )}
               </div>
             </div>
+          )}
+
+          {/* Collapsible Motion & Interactions Settings */}
+          <div className="rounded-3xl border border-white/15 bg-[#081116]/85 overflow-hidden">
+            <button
+              type="button"
+              onClick={() => setMotionExpanded((v) => !v)}
+              aria-expanded={motionExpanded}
+              className="w-full px-6 py-4 flex items-center justify-between text-left hover:bg-white/[0.03] transition cursor-pointer"
+            >
+              <div>
+                <h3 className="text-sm font-bold text-[#F5C724]">
+                  Motion &amp; Interactions
+                </h3>
+                <p className="text-xs text-[#B5C7BF]">
+                  Configure first-visit intro, intensity presets, reel autoplay, card reflections, and stream speed.
+                </p>
+              </div>
+              <span className="text-xs font-semibold text-white/75">
+                {motionExpanded ? "Collapse" : "Expand"}
+              </span>
+            </button>
+
+            {motionExpanded && (
+              <div className="px-6 pb-6 pt-2 border-t border-white/10 space-y-5 text-xs">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <label className="space-y-1">
+                    <span className="text-[#B5C7BF] font-semibold">Motion Intensity</span>
+                    <select
+                      value={motionSettings.intensity}
+                      onChange={(e) =>
+                        setMotionSettings({
+                          ...motionSettings,
+                          intensity: e.target.value as HomeMotionIntensity,
+                        })
+                      }
+                      className="w-full rounded-xl border border-white/15 bg-[#122B21] px-3 py-2 text-white"
+                    >
+                      <option value="standard">Standard</option>
+                      <option value="subtle">Subtle</option>
+                      <option value="off">Off</option>
+                    </select>
+                  </label>
+
+                  <label className="space-y-1">
+                    <span className="text-[#B5C7BF] font-semibold">Testimonials Stream Speed</span>
+                    <select
+                      value={motionSettings.testimonialSpeed}
+                      onChange={(e) =>
+                        setMotionSettings({
+                          ...motionSettings,
+                          testimonialSpeed: e.target.value as HomeMotionSettings["testimonialSpeed"],
+                        })
+                      }
+                      className="w-full rounded-xl border border-white/15 bg-[#122B21] px-3 py-2 text-white"
+                    >
+                      <option value="slow">Slow</option>
+                      <option value="normal">Normal</option>
+                      <option value="brisk">Brisk</option>
+                    </select>
+                  </label>
+
+                  <div className="flex items-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setReplayPreviewKey((k) => k + 1)}
+                      className="w-full rounded-xl border border-[#F5C724]/45 bg-[#122B21] hover:bg-[#17362A] px-3 py-2 font-semibold text-[#F5C724] cursor-pointer"
+                    >
+                      Replay First-Visit Intro
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                  {(
+                    [
+                      ["firstVisitIntro", "First-visit Golden Signature"],
+                      ["heroMotion", "Hero scroll inset & lines"],
+                      ["servicesMotion", "Facilities stack-to-spread"],
+                      ["reelsMotion", "Reels curved fan motion"],
+                      ["reelsAutoplay", "Active reel autoplay"],
+                      ["membershipMotion", "Membership wallet unfold"],
+                      ["membershipReflections", "Membership metallic reflection"],
+                      ["founderMotion", "Founder centre-out reveal"],
+                      ["testimonialsMotion", "Testimonials stream motion"],
+                    ] as const
+                  ).map(([key, label]) => (
+                    <label
+                      key={key}
+                      className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-[#122B21]/60 px-3 py-2.5 cursor-pointer"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={Boolean(motionSettings[key])}
+                        onChange={(e) =>
+                          setMotionSettings({
+                            ...motionSettings,
+                            [key]: e.target.checked,
+                          })
+                        }
+                        className="h-4 w-4 accent-[#F5C724]"
+                      />
+                      <span className="text-white/90 font-medium">{label}</span>
+                    </label>
+                  ))}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3 pt-1">
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() =>
+                      void saveCmsSection("motion_settings", motionSettings, "Motion & Interactions")
+                    }
+                    className="inline-flex items-center gap-2 rounded-full bg-[#F5C724] hover:bg-[#ffd644] px-5 py-2.5 font-bold text-[#081116] cursor-pointer"
+                  >
+                    <Save className="h-4 w-4" />
+                    <span>Save Motion Settings</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMotionSettings(DEFAULT_HOME_MOTION_SETTINGS)}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-4 py-2.5 font-semibold text-white/80 hover:text-white cursor-pointer"
+                  >
+                    <RefreshCw className="h-3.5 w-3.5" />
+                    <span>Reset to Defaults</span>
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {replayPreviewKey > 0 && (
+            <GoldenSignatureIntro
+              enabled
+              posterUrl={hero?.posterUrl}
+              forceReplayKey={replayPreviewKey}
+            />
           )}
         </>
       )}

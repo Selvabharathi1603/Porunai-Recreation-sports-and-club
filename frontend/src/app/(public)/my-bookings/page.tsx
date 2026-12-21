@@ -53,6 +53,26 @@ export default function MyBookingsPage() {
     past: UserBookingItem[];
     cancelled: UserBookingItem[];
   }>({ upcoming: [], past: [], cancelled: [] });
+  const [groups, setGroups] = useState<
+    Array<{
+      id: string;
+      group_reference: string;
+      mode: string;
+      booking_status: string;
+      payment_status: string;
+      total_paise: number;
+      activities: Array<{
+        id: string;
+        activity_title: string;
+        booking_date: string;
+        start_time: string;
+        end_time: string;
+        fulfilment_status: string;
+        qr_token: string | null;
+      }>;
+    }>
+  >([]);
+  const [expandedGroupId, setExpandedGroupId] = useState<string | null>(null);
   const [fetching, setFetching] = useState(false);
   const [cancellingId, setCancellingId] = useState<string | null>(null);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
@@ -66,10 +86,16 @@ export default function MyBookingsPage() {
       const storedToken =
         token ||
         (typeof window !== "undefined" ? window.localStorage.getItem("porunai_token") : null);
-      const res = await fetch(`${API_BASE}/api/users/me/bookings`, {
-        credentials: "include",
-        headers: storedToken ? { Authorization: `Bearer ${storedToken}` } : {},
-      });
+      const [res, grpRes] = await Promise.all([
+        fetch(`${API_BASE}/api/users/me/bookings`, {
+          credentials: "include",
+          headers: storedToken ? { Authorization: `Bearer ${storedToken}` } : {},
+        }),
+        fetch(`${API_BASE}/api/users/me/booking-groups`, {
+          credentials: "include",
+          headers: storedToken ? { Authorization: `Bearer ${storedToken}` } : {},
+        }),
+      ]);
       if (!res.ok) {
         setErrorMsg("Unable to load bookings from server.");
         setFetching(false);
@@ -81,6 +107,10 @@ export default function MyBookingsPage() {
         past: Array.isArray(data.past) ? data.past : [],
         cancelled: Array.isArray(data.cancelled) ? data.cancelled : [],
       });
+      if (grpRes.ok) {
+        const grpData = await grpRes.json();
+        setGroups(Array.isArray(grpData.groups) ? grpData.groups : []);
+      }
     } catch {
       setErrorMsg("Could not connect to booking service.");
     } finally {
@@ -89,9 +119,11 @@ export default function MyBookingsPage() {
   }, [user, token]);
 
   useEffect(() => {
-    if (user) {
+    if (!user) return;
+    const timer = window.setTimeout(() => {
       void loadBookings();
-    }
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [user, loadBookings]);
 
   const handleCancelBooking = async (booking: UserBookingItem) => {
@@ -229,6 +261,65 @@ export default function MyBookingsPage() {
         </div>
       )}
 
+      {groups.length > 0 && (
+        <div className="space-y-3">
+          <h2 className="text-sm font-bold uppercase tracking-wider text-[#F5C724]">
+            Multi-Activity &amp; Combo Passes
+          </h2>
+          {groups.map((g) => {
+            const isExpanded = expandedGroupId === g.id;
+            return (
+              <div
+                key={g.id}
+                className="rounded-3xl border border-[#F5C724]/30 bg-[#081116]/85 p-5 space-y-3"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <div className="font-mono text-xs font-bold text-[#F5C724]">
+                      {g.group_reference}
+                    </div>
+                    <div className="text-xs text-[#B5C7BF]">
+                      {g.mode} · {g.booking_status} · ₹{(g.total_paise / 100).toLocaleString("en-IN")}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setExpandedGroupId(isExpanded ? null : g.id)}
+                    className="rounded-full border border-[#F5C724]/45 px-4 py-1.5 text-xs font-semibold text-[#F5C724] cursor-pointer"
+                  >
+                    {isExpanded ? "Hide Activities" : `Expand (${g.activities.length})`}
+                  </button>
+                </div>
+
+                {isExpanded && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-white/10">
+                    {g.activities.map((a) => (
+                      <div
+                        key={a.id}
+                        className="rounded-2xl border border-white/12 bg-[#122B21]/60 p-3.5 flex items-center justify-between gap-3"
+                      >
+                        <div className="space-y-1 text-xs">
+                          <div className="font-bold text-white">{a.activity_title}</div>
+                          <div className="text-[#B5C7BF] tabular-nums">
+                            {String(a.booking_date).slice(0, 10)} · {a.start_time} – {a.end_time}
+                          </div>
+                          <div className="text-[#F5C724] font-semibold">{a.fulfilment_status}</div>
+                        </div>
+                        {a.qr_token && (
+                          <div className="rounded-lg bg-white p-1.5 shrink-0">
+                            <QRCodeSVG value={a.qr_token} size={56} />
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+
       {fetching && activeList.length === 0 ? (
         <div className="py-16 flex items-center justify-center">
           <Loader2 className="h-6 w-6 animate-spin text-[#F5C724]" />
@@ -241,11 +332,11 @@ export default function MyBookingsPage() {
               No {activeTab} bookings yet
             </h2>
             <p className="text-xs text-[#B5C7BF]">
-              Explore Turf, Swimming Pool, Tech Co-Work, Banquet, or Club Cafe to reserve a slot.
+              Explore Turf, Swimming Pool, Tech Co-Work, or Banquet on Book Now to reserve a slot.
             </p>
           </div>
           <Link
-            href="/turf"
+            href="/book-now"
             className="inline-flex items-center gap-2 rounded-full bg-[#F5C724] hover:bg-[#ffd644] px-5 py-2.5 text-xs font-bold text-[#081116] transition"
           >
             Book a Slot

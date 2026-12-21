@@ -156,6 +156,38 @@ export interface FooterCmsData {
   socialLinks: FooterSocialLink[];
 }
 
+export type HomeMotionIntensity = "off" | "subtle" | "standard";
+
+export interface HomeMotionSettings {
+  firstVisitIntro: boolean;
+  intensity: HomeMotionIntensity;
+  heroMotion: boolean;
+  servicesMotion: boolean;
+  reelsMotion: boolean;
+  reelsAutoplay: boolean;
+  membershipMotion: boolean;
+  membershipReflections: boolean;
+  founderMotion: boolean;
+  testimonialsMotion: boolean;
+  testimonialSpeed: "slow" | "normal" | "brisk";
+  footerMotion: boolean;
+}
+
+export const DEFAULT_HOME_MOTION_SETTINGS: HomeMotionSettings = {
+  firstVisitIntro: true,
+  intensity: "standard",
+  heroMotion: true,
+  servicesMotion: true,
+  reelsMotion: true,
+  reelsAutoplay: true,
+  membershipMotion: true,
+  membershipReflections: true,
+  founderMotion: true,
+  testimonialsMotion: true,
+  testimonialSpeed: "normal",
+  footerMotion: true,
+};
+
 export interface GlobalHomeCmsBundle {
   hero?: HeroCmsData;
   services?: ServicesCmsData;
@@ -163,4 +195,5 @@ export interface GlobalHomeCmsBundle {
   founder_section?: FounderCmsData;
   membership_section?: MembershipCmsData;
   footer?: FooterCmsData;
+  motion_settings?: HomeMotionSettings;
 }

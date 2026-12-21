@@ -5,8 +5,10 @@
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "start": "tsx src/index.ts",
+    "migrate": "tsx src/db/migrate.ts",
+    "import:cafe-assets": "tsx scripts/import-cafe-assets.ts",
     "typecheck": "tsc --noEmit",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "tsx scripts/test-cafe-cms.ts"
   },
   "keywords": [],
   "author": "",

@@ -87,33 +87,35 @@ export default function CoworkingGallerySection({
             }
           />
 
-          <div className="flex items-center gap-3 self-start lg:self-end">
-            <span className="text-xs font-bold tracking-wider text-[#F5C724] tabular-nums">
-              {String(safeIdx + 1).padStart(2, "0")} / {String(items.length).padStart(2, "0")}
-            </span>
-            <button
-              type="button"
-              onClick={() => step(-1)}
-              aria-label="Previous photograph"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-[#0B1B14]/70 text-white hover:border-[#F5C724] hover:text-[#F5C724] transition cursor-pointer"
-            >
-              <ArrowLeft className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => step(1)}
-              aria-label="Next photograph"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-[#0B1B14]/70 text-white hover:border-[#F5C724] hover:text-[#F5C724] transition cursor-pointer"
-            >
-              <ArrowRight className="h-4 w-4" />
-            </button>
-          </div>
+          {items.length > 1 && (
+            <div className="flex items-center gap-3 self-start lg:self-end">
+              <span className="text-xs font-bold tracking-wider text-[#F5C724] tabular-nums">
+                {String(safeIdx + 1).padStart(2, "0")} / {String(items.length).padStart(2, "0")}
+              </span>
+              <button
+                type="button"
+                onClick={() => step(-1)}
+                aria-label="Previous photograph"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-[#0B1B14]/70 text-white hover:border-[#F5C724] hover:text-[#F5C724] transition cursor-pointer"
+              >
+                <ArrowLeft className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => step(1)}
+                aria-label="Next photograph"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-[#0B1B14]/70 text-white hover:border-[#F5C724] hover:text-[#F5C724] transition cursor-pointer"
+              >
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Asymmetric Editorial Layout */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
           {/* Featured Large Architectural Frame */}
-          <div className="lg:col-span-8">
+          <div className={items.length > 1 ? "lg:col-span-8" : "lg:col-span-12"}>
             <button
               ref={triggerRef}
               type="button"
@@ -182,8 +184,9 @@ export default function CoworkingGallerySection({
             </button>
           </div>
 
-          {/* Supporting Asymmetric Editorial Strip */}
-          <div className="lg:col-span-4 flex lg:flex-col gap-3.5 overflow-x-auto lg:overflow-x-visible lg:overflow-y-auto lg:max-h-[500px] pb-2 lg:pb-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {/* Supporting Asymmetric Editorial Strip (hidden when single item) */}
+          {items.length > 1 && (
+            <div className="lg:col-span-4 flex lg:flex-col gap-3.5 overflow-x-auto lg:overflow-x-visible lg:overflow-y-auto lg:max-h-[500px] pb-2 lg:pb-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {items.map((item, idx) => {
               const isSelected = idx === safeIdx;
               const isWide = idx % 3 === 0;
@@ -220,7 +223,8 @@ export default function CoworkingGallerySection({
                 </button>
               );
             })}
-          </div>
+            </div>
+          )}
         </div>
       </div>
 

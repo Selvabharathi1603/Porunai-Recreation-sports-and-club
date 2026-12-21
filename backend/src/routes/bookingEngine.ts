@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { Request, Response, Router } from "express";
 import { pool, query } from "../db";
 import { getAuthenticatedUserId } from "./auth";
+import { isFacilityVisitOnly, VISIT_ONLY_ERROR_BODY } from "../services/facilityCapabilities";
 import {
   BookingConflictError,
   SlotRequestItem,
@@ -27,6 +28,10 @@ export const bookingEngineRouter = Router();
 bookingEngineRouter.get("/services/:serviceSlug/slots", async (req: Request, res: Response) => {
   try {
     const { serviceSlug } = req.params;
+    if (await isFacilityVisitOnly(String(serviceSlug))) {
+      res.status(400).json({ ...VISIT_ONLY_ERROR_BODY, slots: [] });
+      return;
+    }
     const requestedDate = String(req.query.date || getIstParts().dateStr).slice(0, 10);
     const resourceIdFilter = req.query.resourceId ? String(req.query.resourceId) : null;
 
@@ -363,6 +368,10 @@ bookingEngineRouter.post("/bookings/initiate", async (req: Request, res: Respons
     }
 
     const serviceSlug = String(body.service_slug || "turf");
+    if (await isFacilityVisitOnly(String(serviceSlug))) {
+      res.status(400).json(VISIT_ONLY_ERROR_BODY);
+      return;
+    }
     const requestedPayMethod =
       String(body.payment_method || "RAZORPAY").toUpperCase() === "PAY_AT_VENUE"
         ? "PAY_AT_VENUE"
@@ -706,6 +715,11 @@ bookingEngineRouter.post("/admin/bookings/walk-in", async (req: Request, res: Re
       res.status(400).json({
         error: "customer_name, customer_phone, service_slug, and at least one slot are required.",
       });
+      return;
+    }
+
+    if (await isFacilityVisitOnly(String(service_slug))) {
+      res.status(400).json(VISIT_ONLY_ERROR_BODY);
       return;
     }
 

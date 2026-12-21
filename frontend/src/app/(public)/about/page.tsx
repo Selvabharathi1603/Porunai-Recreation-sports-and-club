@@ -1,90 +1,54 @@
-"use client";
-
+import type { Metadata } from "next";
+import AboutExperience from "@/components/client/about/AboutExperience";
 import { API_BASE_URL } from "@/lib/api";
-import React, { useEffect, useState } from "react";
-import Link from "next/link";
-import { ArrowRight, MapPin, ShieldCheck } from "lucide-react";
-import { FounderCmsData } from "@/types/homeCms";
+import { AboutBundle } from "@/types/aboutCms";
 
-const API_BASE = API_BASE_URL;
+export const dynamic = "force-dynamic";
 
-export default function AboutPage() {
-  const [founder, setFounder] = useState<FounderCmsData | null>(null);
+async function loadAboutBundle(): Promise<AboutBundle | null> {
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 5000);
+    const res = await fetch(`${API_BASE_URL}/api/cms/about`, {
+      cache: "no-store",
+      signal: controller.signal,
+    });
+    clearTimeout(timeout);
+    if (!res.ok) return null;
+    return (await res.json()) as AboutBundle;
+  } catch {
+    return null;
+  }
+}
 
-  useEffect(() => {
-    let active = true;
-    fetch(`${API_BASE}/api/cms/global`, { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (!active) return;
-        if (data?.sections?.founder_section) {
-          setFounder(data.sections.founder_section as FounderCmsData);
-        }
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, []);
+export async function generateMetadata(): Promise<Metadata> {
+  const bundle = await loadAboutBundle();
+  const seo = bundle?.sections?.page_settings;
+  return {
+    title: seo?.seoTitle || "About Us | Porunai Sports & Recreation Club — Tirunelveli",
+    description:
+      seo?.seoDescription ||
+      "Rooted in Nellai. Built for Tomorrow. Discover the story, purpose, leadership and daily life at Porunai Sports & Recreation Club.",
+  };
+}
 
-  return (
-    <div className="mx-auto max-w-5xl px-4 sm:px-6 py-12 sm:py-20 space-y-12">
-      <div className="space-y-4">
-        <h1 className="font-editorial text-4xl sm:text-6xl font-semibold tracking-tight text-white">
-          About <span className="italic text-[#F5C724]">Porunai Sports &amp; Recreation Club</span>
-        </h1>
-        <p className="text-sm sm:text-base text-[#B5C7BF] max-w-3xl leading-relaxed">
-          {founder?.bio ||
-            "Located along the Porunai Riverfront in Tirunelveli, Porunai Club brings together FIFA-grade floodlit turf, a 25m saltwater 6-lane swimming pool, 1 Gbps executive co-working pods, a 250-guest banquet hall, and an artisan refuel cafe on one campus."}
-        </p>
-        <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#F5C724]">
-          <MapPin className="h-4 w-4" />
-          <span>{founder?.locationText || "Porunai Riverfront, Tirunelveli, Tamil Nadu"}</span>
-        </div>
-      </div>
+export default async function AboutPage() {
+  const bundle = await loadAboutBundle();
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-        <div id="safety" className="rounded-3xl border border-[#F5C724]/25 bg-[#122B21]/90 p-6 space-y-2.5">
-          <ShieldCheck className="h-5 w-5 text-[#F5C724]" />
-          <h2 className="text-base font-bold text-white">
-            {founder?.safetyTitle || "Club Etiquette & Safety"}
-          </h2>
-          <p className="text-xs text-[#B5C7BF] leading-relaxed">
-            {founder?.safetyDesc ||
-              "Certified lifeguards on deck during all pool hours, non-marking turf footwear, and live digital water quality monitoring."}
-          </p>
-        </div>
-
-        <div id="refunds" className="rounded-3xl border border-[#F5C724]/25 bg-[#122B21]/90 p-6 space-y-2.5">
-          <h2 className="text-base font-bold text-white">
-            {founder?.refundTitle || "Cancellation & Refund"}
-          </h2>
-          <p className="text-xs text-[#B5C7BF] leading-relaxed">
-            {founder?.refundDesc ||
-              "Reschedule or cancel eligible turf and pool slots up to 4 hours prior to kickoff from your My Bookings passbook."}
-          </p>
-        </div>
-
-        <div id="privacy" className="rounded-3xl border border-[#F5C724]/25 bg-[#122B21]/90 p-6 space-y-2.5">
-          <h2 className="text-base font-bold text-white">
-            {founder?.privacyTitle || "Privacy Policy"}
-          </h2>
-          <p className="text-xs text-[#B5C7BF] leading-relaxed">
-            {founder?.privacyDesc ||
-              "Mobile OTP authentication and One-Time QR passes are encrypted and used strictly for club check-ins and booking notifications."}
+  if (!bundle) {
+    return (
+      <div className="min-h-screen bg-[#0B1B14] text-white flex items-center justify-center p-8 text-center">
+        <div>
+          <h1 className="font-serif text-3xl text-[#F5C724]">
+            Rooted in Nellai. Built for Tomorrow.
+          </h1>
+          <p className="mt-3 text-white/75">
+            Unable to load About Us content right now. Please refresh shortly.
           </p>
         </div>
       </div>
+    );
+  }
 
-      <div>
-        <Link
-          href="/turf#book-slots"
-          className="inline-flex items-center gap-2 rounded-full bg-[#F5C724] hover:bg-[#ffd644] px-7 py-3.5 text-xs font-bold text-[#122B21] transition"
-        >
-          <span>Explore Facilities &amp; Book</span>
-          <ArrowRight className="h-4 w-4" />
-        </Link>
-      </div>
-    </div>
-  );
+  return <AboutExperience bundle={bundle} />;
 }

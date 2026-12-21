@@ -12,7 +12,7 @@ const FACILITY_ITEMS = [
   { label: "Swimming Pool", desc: "25m Saltwater 6-Lane Pool & Academy", href: "/pool" },
   { label: "Co-Work", desc: "1 Gbps Desks & 4K Meeting Pods", href: "/coworking" },
   { label: "Banquet", desc: "Grand Reception & Corporate Events", href: "/banquet" },
-  { label: "Cafe", desc: "Artisan Coffee, Bowls & Match Platters", href: "/cafe" },
+  { label: "Cafe", desc: "Artisan Coffee, Fresh Bakes & Visit Info", href: "/cafe" },
 ];
 
 const FACILITY_PATHS = new Set([...FACILITY_ITEMS.map((f) => f.href), "/cowork"]);
@@ -44,16 +44,44 @@ export default function Navbar({ onOpenBooking }: NavbarProps) {
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const [hoveredNav, setHoveredNav] = useState<NavKey | null>(null);
   const [scrolled, setScrolled] = useState(false);
+  const [compact, setCompact] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
+  const lastScrollY = useRef(0);
 
   const { user, loading, openAuthModal, logout } = useAuth();
 
   useEffect(() => {
     const onScroll = () => {
-      setScrolled(window.scrollY > 36);
+      const y = window.scrollY;
+      setScrolled(y > 36);
+      const delta = y - lastScrollY.current;
+      if (y <= 48) {
+        setCompact(false);
+        lastScrollY.current = y;
+      } else if (delta > 12) {
+        setCompact(true);
+        lastScrollY.current = y;
+      } else if (delta < -12) {
+        setCompact(false);
+        lastScrollY.current = y;
+      }
     };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  useEffect(() => {
+    const el = headerRef.current;
+    if (!el) return;
+    const syncScrollPadding = () => {
+      const h = Math.ceil(el.getBoundingClientRect().height);
+      document.documentElement.style.scrollPaddingTop = `${h + 12}px`;
+    };
+    syncScrollPadding();
+    const ro = new ResizeObserver(syncScrollPadding);
+    ro.observe(el);
+    return () => ro.disconnect();
   }, []);
 
   useEffect(() => {
@@ -65,8 +93,19 @@ export default function Navbar({ onOpenBooking }: NavbarProps) {
         setFacilitiesOpen(false);
       }
     };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setFacilitiesOpen(false);
+        setProfileMenuOpen(false);
+        setMobileOpen(false);
+      }
+    };
     document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
   }, []);
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -112,8 +151,13 @@ export default function Navbar({ onOpenBooking }: NavbarProps) {
   return (
     <>
       <header
+        ref={headerRef}
         className={`transition-all duration-300 ${
-          isMergedHeroTop ? "pt-2 sm:pt-3 px-3 sm:px-8" : "pt-3 sm:pt-4 px-3 sm:px-6"
+          isMergedHeroTop
+            ? "pt-2 sm:pt-3 px-3 sm:px-8"
+            : compact
+            ? "pt-1.5 sm:pt-2 px-3 sm:px-6"
+            : "pt-3 sm:pt-4 px-3 sm:px-6"
         }`}
       >
         <div className="relative mx-auto max-w-7xl">
@@ -121,7 +165,9 @@ export default function Navbar({ onOpenBooking }: NavbarProps) {
             ref={navRef}
             onPointerMove={handlePointerMove}
             onPointerLeave={handlePointerLeave}
-            className={`h-[72px] sm:h-[84px] flex items-center justify-between gap-3 sm:gap-5 transition-all duration-300 ${
+            className={`flex items-center justify-between gap-3 sm:gap-5 transition-all duration-300 ${
+              compact ? "h-[64px] sm:h-[72px]" : "h-[72px] sm:h-[84px]"
+            } ${
               isMergedHeroTop
                 ? "rounded-full px-3 sm:px-5 bg-transparent border border-transparent"
                 : "porunai-liquid-nav rounded-full px-4 sm:px-7"
@@ -134,7 +180,9 @@ export default function Navbar({ onOpenBooking }: NavbarProps) {
               className="relative z-10 flex items-center shrink-0 group py-1"
             >
               <img
-                src="/images/porunai-logo-en.png"
+                data-home-logo={pathname === "/" ? "" : undefined}
+                src={pathname === "/" ? "/golden-leap/porunai.svg" : "/images/porunai-logo-en.png"}
+                style={pathname === "/" ? { aspectRatio: "5545 / 3024" } : undefined}
                 alt="Porunai Sports & Recreation Club"
                 className="h-14 sm:h-16 md:h-[68px] w-auto max-w-[185px] sm:max-w-[225px] object-contain transition-transform duration-300 group-hover:scale-[1.03]"
               />
@@ -255,7 +303,7 @@ export default function Navbar({ onOpenBooking }: NavbarProps) {
                 </button>
               ) : (
                 <Link
-                  href="/turf#book-slots"
+                  href="/book-now"
                   className="hidden sm:inline-flex items-center justify-center rounded-full bg-[#F5C724] hover:bg-[#ffd644] px-5 py-2.5 text-xs font-bold text-[#081116] shadow-[0_6px_20px_rgba(245,199,36,0.28)] transition"
                 >
                   Book Now
@@ -455,7 +503,7 @@ export default function Navbar({ onOpenBooking }: NavbarProps) {
                 </>
               ) : (
                 <Link
-                  href="/turf#book-slots"
+                  href="/book-now"
                   onClick={() => setMobileOpen(false)}
                   className="w-full text-center rounded-full bg-[#F5C724] px-4 py-2.5 text-xs font-bold text-[#081116]"
                 >

@@ -1,28 +1,41 @@
-import CafeExperience, {
-  CafeHeroData,
-  CafeOverviewData,
-} from "@/components/client/cafe/CafeExperience";
-import { fetchCmsSection } from "@/lib/cms";
+import type { Metadata } from "next";
+import CafeExperience from "@/components/client/cafe/CafeExperience";
+import { API_BASE_URL } from "@/lib/api";
+import { CafeSnapshot } from "@/types/cafeCms";
 
-const DEFAULT_HERO: CafeHeroData = {
-  eyebrow: "Artisan Club Cafe",
-  tamilTag: "பொருநை கஃபே",
-  title: "Post-Session Refuel & Artisan Coffee.",
-  subtitle:
-    "From single-origin filter brews and high-protein recovery bowls to team booths and match-day platters.",
-};
+export const dynamic = "force-dynamic";
 
-const DEFAULT_OVERVIEW: CafeOverviewData = {
-  heading: "Seating & Platter Experiences",
-  subheading:
-    "Switch between Table / Booth Booking and Team / Custom Catering Enquiry.",
-};
+async function loadCafeSnapshot(): Promise<{ snapshot: CafeSnapshot | null; loadFailed: boolean }> {
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 5000);
+    const res = await fetch(`${API_BASE_URL}/api/cms/cafe`, {
+      cache: "no-store",
+      signal: controller.signal,
+    });
+    clearTimeout(timeout);
+    if (!res.ok) {
+      return { snapshot: null, loadFailed: true };
+    }
+    const data = (await res.json()) as CafeSnapshot;
+    return { snapshot: data, loadFailed: false };
+  } catch {
+    return { snapshot: null, loadFailed: true };
+  }
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { snapshot } = await loadCafeSnapshot();
+  const seo = snapshot?.sections?.seo;
+  return {
+    title: seo?.title || "Porunai Café | Coffee, Fresh Bakes & Visit Info — Tirunelveli",
+    description:
+      seo?.description ||
+      "Explore the Porunai Café menu, view the space, and plan your visit in Tirunelveli.",
+  };
+}
 
 export default async function CafePage() {
-  const [hero, overview] = await Promise.all([
-    fetchCmsSection("cafe", "hero", DEFAULT_HERO),
-    fetchCmsSection("cafe", "overview", DEFAULT_OVERVIEW),
-  ]);
-
-  return <CafeExperience hero={hero} overview={overview} />;
+  const { snapshot, loadFailed } = await loadCafeSnapshot();
+  return <CafeExperience initialSnapshot={snapshot} loadFailed={loadFailed} />;
 }

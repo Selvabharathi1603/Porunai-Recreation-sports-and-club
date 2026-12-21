@@ -1,14 +1,14 @@
 import crypto from "node:crypto";
 import { Router } from "express";
 import { query } from "../db";
-import { uploadMediaFile } from "../services/storage";
+import { MediaValidationError, uploadMediaFile } from "../services/storage";
 
 export const homeCmsRouter = Router();
 
 // Admin: Direct file upload (videos & images) to Supabase Storage (or local fallback)
 homeCmsRouter.post("/admin/upload", async (req, res) => {
   try {
-    const { filename, dataBase64, base64Data } = req.body ?? {};
+    const { filename, dataBase64, base64Data, prefix, sectionTag, altText } = req.body ?? {};
     const rawBase64 = dataBase64 || base64Data;
     if (!filename || !rawBase64) {
       res.status(400).json({ error: "filename and dataBase64 are required." });
@@ -20,15 +20,24 @@ homeCmsRouter.post("/admin/upload", async (req, res) => {
       : String(rawBase64);
 
     const buffer = Buffer.from(base64Clean, "base64");
-    const uploaded = await uploadMediaFile(String(filename), buffer);
+    const uploaded = await uploadMediaFile(String(filename), buffer, {
+      prefix: typeof prefix === "string" ? prefix : undefined,
+      sectionTag: typeof sectionTag === "string" ? sectionTag : undefined,
+      altText: typeof altText === "string" ? altText : undefined,
+    });
 
     res.json({
       ok: true,
       url: uploaded.url,
       filename: uploaded.filename,
+      sha256: uploaded.sha256,
       sizeBytes: buffer.byteLength,
     });
   } catch (err) {
+    if (err instanceof MediaValidationError) {
+      res.status(err.status).json({ error: err.message });
+      return;
+    }
     console.error("POST /api/admin/upload failed:", err);
     res.status(500).json({ error: "File upload failed." });
   }
@@ -461,40 +470,7 @@ homeCmsRouter.get("/admin/subscribers", async (_req, res) => {
   }
 });
 
-// Cafe Full-Stack CMS & Seating/Platter Resources Bundle
-homeCmsRouter.get("/cms/cafe", async (_req, res) => {
-  try {
-    const [secRes, resRes, pricingRes] = await Promise.all([
-      query(
-        `SELECT section_key, content_json, is_visible
-         FROM cms_sections
-         WHERE page_key = 'cafe'`
-      ),
-      query(
-        `SELECT id, name, capacity, metadata_json, is_active
-         FROM service_resources
-         WHERE service_slug = 'cafe' AND is_active = TRUE
-         ORDER BY id ASC`
-      ),
-      query(`SELECT * FROM pricing_configs WHERE service_slug = 'cafe' LIMIT 1`),
-    ]);
-
-    const sections: Record<string, unknown> = {};
-    for (const row of secRes.rows) {
-      if (row.is_visible !== false) sections[row.section_key] = row.content_json;
-    }
-
-    res.setHeader("Cache-Control", "no-store, max-age=0");
-    res.json({
-      sections,
-      resources: resRes.rows,
-      pricing: pricingRes.rows[0] || null,
-    });
-  } catch (err) {
-    console.error("GET /api/cms/cafe failed:", err);
-    res.status(500).json({ error: "Failed to load Cafe CMS bundle." });
-  }
-});
+// (Canonical GET /api/cms/cafe lives in routes/cafeCms.ts)
 
 // Passes & Membership Plans API (PostgreSQL-backed /passes)
 homeCmsRouter.get("/passes", async (_req, res) => {

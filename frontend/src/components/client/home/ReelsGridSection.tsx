@@ -1,10 +1,9 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useScroll, useSpring } from "framer-motion";
 import {
-  ArrowRight,
   ExternalLink,
   Film,
   Play,
@@ -12,7 +11,12 @@ import {
   VolumeX,
   X,
 } from "lucide-react";
-import { ReelItem, ReelsGridCmsData } from "@/types/homeCms";
+import {
+  DEFAULT_HOME_MOTION_SETTINGS,
+  HomeMotionSettings,
+  ReelItem,
+  ReelsGridCmsData,
+} from "@/types/homeCms";
 import { useToast } from "@/components/shared/ToastContext";
 
 function getInstagramEmbedUrl(url?: string): string | null {
@@ -46,22 +50,213 @@ function isDirectVideoUrl(url?: string): boolean {
   );
 }
 
+function resolveReelPoster(reel: ReelItem): string {
+  if (reel.posterUrl?.trim()) return reel.posterUrl.trim();
+  const ytId = getYouTubeId(reel.videoUrl?.trim());
+  if (ytId) return `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`;
+  return "";
+}
+
+function ReelCardPlayer({
+  reel,
+  isCenter,
+  inView,
+  autoplayEnabled,
+}: {
+  reel: ReelItem;
+  isCenter: boolean;
+  inView: boolean;
+  autoplayEnabled: boolean;
+}) {
+  const [frameReady, setFrameReady] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
+
+  const cleanUrl = reel.videoUrl?.trim();
+  const ytId = getYouTubeId(cleanUrl);
+  const igEmbed = getInstagramEmbedUrl(cleanUrl);
+  const directVideo = isDirectVideoUrl(cleanUrl);
+  const poster = resolveReelPoster(reel);
+
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v || !directVideo) return;
+    if (isCenter && inView && autoplayEnabled && !document.hidden) {
+      v.play().catch(() => {});
+    } else {
+      v.pause();
+    }
+  }, [isCenter, inView, autoplayEnabled, directVideo]);
+
+  useEffect(() => {
+    const onVis = () => {
+      const v = videoRef.current;
+      if (!v || !directVideo) return;
+      if (document.hidden) v.pause();
+      else if (isCenter && inView && autoplayEnabled) v.play().catch(() => {});
+    };
+    document.addEventListener("visibilitychange", onVis);
+    return () => document.removeEventListener("visibilitychange", onVis);
+  }, [isCenter, inView, autoplayEnabled, directVideo]);
+
+  return (
+    <div className="relative h-full w-full overflow-hidden bg-[#0e221a]">
+      {/* Poster / Thumbnail layer stays visible until decoded video/iframe frame is ready */}
+      {poster ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={poster}
+          alt={reel.title}
+          className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-300 ${
+            isCenter && frameReady ? "opacity-0" : "opacity-100"
+          }`}
+          loading="eager"
+        />
+      ) : (
+        <div
+          className={`absolute inset-0 h-full w-full bg-gradient-to-b from-[#17362A] via-[#122B21] to-[#081116] flex flex-col items-center justify-center p-4 text-center gap-2 transition-opacity duration-300 ${
+            frameReady ? "opacity-0" : "opacity-100"
+          }`}
+        >
+          <Film className="h-8 w-8 text-[#F5C724]/55" />
+          <span className="text-[11px] font-medium text-[#B5C7BF]">
+            {reel.serviceTag || reel.title}
+          </span>
+        </div>
+      )}
+
+      {/* Active Center Player Only (never autoplay off-center cards) */}
+      {isCenter && inView && autoplayEnabled && ytId && (
+        <iframe
+          key={ytId}
+          src={`https://www.youtube.com/embed/${ytId}?autoplay=1&mute=1&loop=1&playlist=${ytId}&controls=0&modestbranding=1&playsinline=1`}
+          title={reel.title}
+          scrolling="no"
+          allow="autoplay; encrypted-media"
+          onLoad={() => setFrameReady(true)}
+          className={`absolute inset-0 h-full w-full scale-[1.22] border-0 overflow-hidden pointer-events-none transition-opacity duration-300 ${
+            frameReady ? "opacity-100" : "opacity-0"
+          }`}
+        />
+      )}
+
+      {isCenter && inView && autoplayEnabled && igEmbed && (
+        <iframe
+          key={igEmbed}
+          src={igEmbed}
+          title={reel.title}
+          scrolling="no"
+          allow="autoplay; encrypted-media"
+          onLoad={() => setFrameReady(true)}
+          className={`absolute -top-[58px] -left-[8%] h-[calc(100%+190px)] w-[116%] border-0 overflow-hidden pointer-events-none transition-opacity duration-300 ${
+            frameReady ? "opacity-100" : "opacity-0"
+          }`}
+        />
+      )}
+
+      {directVideo && cleanUrl && (isCenter || !poster) && (
+        <video
+          ref={videoRef}
+          key={cleanUrl}
+          src={poster ? cleanUrl : `${cleanUrl}#t=0.5`}
+          poster={poster || undefined}
+          muted
+          loop
+          playsInline
+          preload={isCenter ? "auto" : "metadata"}
+          onLoadedData={() => setFrameReady(true)}
+          className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-300 ${
+            frameReady ? "opacity-100" : "opacity-0"
+          }`}
+        />
+      )}
+    </div>
+  );
+}
+
 export default function ReelsGridSection({
   data,
   loading,
+  motionSettings = DEFAULT_HOME_MOTION_SETTINGS,
 }: {
   data?: ReelsGridCmsData;
   loading: boolean;
+  motionSettings?: HomeMotionSettings;
 }) {
   const { showToast } = useToast();
   const reels = (data?.items || [])
     .filter((r) => r.isVisible !== false)
     .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
 
+  const sectionRef = useRef<HTMLElement>(null);
+  const lastTriggerRef = useRef<HTMLDivElement | null>(null);
+  const closeBtnRef = useRef<HTMLButtonElement | null>(null);
   const lastWheelAtRef = useRef<number>(0);
+
   const [activeIndex, setActiveIndex] = useState(0);
   const [lightboxReel, setLightboxReel] = useState<ReelItem | null>(null);
   const [muted, setMuted] = useState(true);
+  const [inView, setInView] = useState(true);
+  const [fanSpread, setFanSpread] = useState(1);
+  const [isMobile, setIsMobile] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
+
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ["start 0.96", "start 0.42"],
+  });
+  const smoothScrollFan = useSpring(scrollYProgress, {
+    stiffness: 150,
+    damping: 24,
+  });
+
+  useEffect(() => {
+    const unsub = smoothScrollFan.on("change", (v) => {
+      setFanSpread(Math.max(0.15, Math.min(1, v)));
+    });
+    return () => unsub();
+  }, [smoothScrollFan]);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const check = () => {
+      setReducedMotion(mq.matches);
+      setIsMobile(window.innerWidth < 640);
+    };
+    const t = window.setTimeout(check, 0);
+    mq.addEventListener("change", check);
+    window.addEventListener("resize", check);
+    return () => {
+      window.clearTimeout(t);
+      mq.removeEventListener("change", check);
+      window.removeEventListener("resize", check);
+    };
+  }, []);
+
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        setInView(entries[0]?.isIntersecting ?? true);
+      },
+      { threshold: 0.1 }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!lightboxReel) return;
+    closeBtnRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setLightboxReel(null);
+        lastTriggerRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [lightboxReel]);
 
   const safeActive = reels.length > 0 ? Math.min(activeIndex, reels.length - 1) : 0;
 
@@ -77,7 +272,6 @@ export default function ReelsGridSection({
 
   const handleHorizontalWheel = (e: React.WheelEvent<HTMLDivElement>) => {
     if (reels.length <= 1) return;
-    // Only respond to horizontal swipe gestures so up/down page scrolling stays 100% smooth
     if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) || Math.abs(e.deltaX) < 18) return;
     const now = Date.now();
     if (now - lastWheelAtRef.current < 320) return;
@@ -86,186 +280,164 @@ export default function ReelsGridSection({
     else goPrev();
   };
 
-  const renderCardMedia = (reel: ReelItem, isCenter: boolean) => {
-    const cleanUrl = reel.videoUrl?.trim();
-    const ytId = getYouTubeId(cleanUrl);
-    const igEmbed = getInstagramEmbedUrl(cleanUrl);
-    const directVideo = isDirectVideoUrl(cleanUrl);
+  if (!loading && reels.length === 0) {
+    return null;
+  }
 
-    if (isCenter && ytId) {
-      return (
-        <div className="relative h-full w-full overflow-hidden bg-[#0b1b14]">
-          <iframe
-            key={ytId}
-            src={`https://www.youtube.com/embed/${ytId}?autoplay=1&mute=1&loop=1&playlist=${ytId}&controls=0&modestbranding=1&playsinline=1`}
-            title={reel.title}
-            scrolling="no"
-            allow="autoplay; encrypted-media"
-            className="absolute inset-0 h-full w-full scale-[1.22] border-0 overflow-hidden pointer-events-none"
-          />
-        </div>
-      );
-    }
-
-    if (igEmbed) {
-      return (
-        <div className="relative h-full w-full overflow-hidden bg-[#0b1b14]">
-          <iframe
-            key={`${igEmbed}-${isCenter ? "c" : "s"}`}
-            src={igEmbed}
-            title={reel.title}
-            scrolling="no"
-            allow="autoplay; encrypted-media"
-            className="absolute -top-[58px] -left-[8%] h-[calc(100%+190px)] w-[116%] border-0 overflow-hidden pointer-events-none"
-          />
-        </div>
-      );
-    }
-
-    if (isCenter && directVideo && cleanUrl) {
-      return (
-        <video
-          key={cleanUrl}
-          src={cleanUrl}
-          autoPlay
-          muted
-          loop
-          playsInline
-          className="h-full w-full object-cover"
-        />
-      );
-    }
-
-    if (directVideo && cleanUrl) {
-      const thumbSrc = cleanUrl.includes("#") ? cleanUrl : `${cleanUrl}#t=0.5`;
-      return (
-        <video
-          key={`thumb-${cleanUrl}`}
-          src={thumbSrc}
-          muted
-          playsInline
-          preload="metadata"
-          className="h-full w-full object-cover opacity-95"
-        />
-      );
-    }
-
-    return (
-      <div className="h-full w-full bg-gradient-to-b from-[#17362A] via-[#122B21] to-[#081116] flex flex-col items-center justify-center p-4 text-center gap-2">
-        <Film className="h-9 w-9 text-[#F5C724]/50" />
-        <span className="text-[11px] font-medium text-[#B5C7BF]">
-          {cleanUrl ? "Tap to Watch Reel" : "Upload video or paste reel link in Admin"}
-        </span>
-      </div>
-    );
-  };
+  const motionActive =
+    !reducedMotion &&
+    motionSettings.intensity !== "off" &&
+    motionSettings.reelsMotion !== false;
+  const autoplayEnabled = !reducedMotion && motionSettings.reelsAutoplay !== false;
+  const maxVisibleOffset = isMobile ? 1 : 2;
+  const spreadStepX = isMobile ? 132 : 215;
 
   return (
     <section
+      ref={sectionRef}
       id="reels"
+      aria-label="Life in Motion at Porunai"
       className="relative py-20 sm:py-28 bg-[#122B21] overflow-x-clip"
     >
-      <div>
-        <div className="mx-auto max-w-7xl w-full px-4 sm:px-8 space-y-12">
-          <div className="space-y-2.5 max-w-2xl">
-            <h2 className="font-editorial text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-tight text-white">
-              {data?.heading || "Life in Motion at Porunai"}
-            </h2>
-            {data?.subheading && (
-              <p className="text-sm sm:text-base text-[#B5C7BF]">{data.subheading}</p>
-            )}
+      <div className="mx-auto max-w-7xl w-full px-4 sm:px-8 space-y-12">
+        <div className="space-y-2.5 max-w-2xl">
+          <h2 className="font-editorial text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-tight text-white">
+            {data?.heading || "Life in Motion at Porunai"}
+          </h2>
+          {data?.subheading && (
+            <p className="text-sm sm:text-base text-[#B5C7BF]">{data.subheading}</p>
+          )}
+        </div>
+
+        {loading ? (
+          <div className="flex items-center justify-center gap-4 py-8">
+            {Array.from({ length: 3 }).map((_, i) => (
+              <div
+                key={i}
+                className="w-56 sm:w-64 aspect-[9/16] rounded-3xl bg-white/10 animate-pulse"
+              />
+            ))}
           </div>
+        ) : (
+          <motion.div
+            onWheel={handleHorizontalWheel}
+            drag={reels.length > 1 ? "x" : false}
+            dragConstraints={{ left: 0, right: 0 }}
+            dragElastic={0.2}
+            onDragEnd={(_e, info) => {
+              if (reels.length <= 1) return;
+              if (info.offset.x < -50) goNext();
+              else if (info.offset.x > 50) goPrev();
+            }}
+            style={{ touchAction: "pan-y" }}
+            className={`relative h-[420px] sm:h-[510px] flex items-center justify-center select-none ${
+              reels.length > 1 ? "cursor-grab active:cursor-grabbing" : ""
+            }`}
+          >
+            {reels.map((reel, index) => {
+              // Circular distance so first reel is always centered with neighbours on BOTH left & right
+              let offset = index - safeActive;
+              if (reels.length >= 3) {
+                const half = Math.floor(reels.length / 2);
+                if (offset > half) offset -= reels.length;
+                if (offset < -half) offset += reels.length;
+              }
 
-          {loading ? (
-            <div className="flex items-center justify-center gap-4 py-8">
-              {Array.from({ length: 3 }).map((_, i) => (
-                <div
-                  key={i}
-                  className="w-56 sm:w-64 aspect-[9/16] rounded-3xl bg-white/10 animate-pulse"
-                />
-              ))}
-            </div>
-          ) : reels.length === 0 ? (
-            <div className="rounded-3xl border border-[#F5C724]/20 bg-[#081116]/75 p-12 text-center text-sm text-[#B5C7BF]">
-              No reels are currently published. Upload videos or paste reel links in Super Admin Home Page Settings.
-            </div>
-          ) : (
-            <motion.div
-              onWheel={handleHorizontalWheel}
-              drag="x"
-              dragConstraints={{ left: 0, right: 0 }}
-              dragElastic={0.2}
-              onDragEnd={(_e, info) => {
-                if (info.offset.x < -50) goNext();
-                else if (info.offset.x > 50) goPrev();
-              }}
-              className="relative h-[440px] sm:h-[510px] flex items-center justify-center select-none cursor-grab active:cursor-grabbing"
-            >
-              {reels.map((reel, index) => {
-                const offset = index - safeActive;
-                const absOffset = Math.abs(offset);
-                const isCenter = offset === 0;
-                if (absOffset > 3) return null;
+              const absOffset = Math.abs(offset);
+              const isCenter = offset === 0;
+              if (absOffset > maxVisibleOffset) return null;
 
-                const rotate = offset * 7;
-                const translateX = offset * 215;
-                const translateY = absOffset * 18;
-                const scale = 1 - absOffset * 0.04;
-                const zIndex = 30 - absOffset * 5;
+              const spreadFactor = motionActive ? fanSpread : 1;
+              const rotate = (motionActive ? offset * (isMobile ? 5.5 : 7) : offset * 4) * spreadFactor;
+              const translateX = offset * spreadStepX * spreadFactor;
+              const translateY = absOffset * (isMobile ? 12 : 18) * spreadFactor;
+              const scale = 1 - absOffset * 0.05;
+              const zIndex = 30 - absOffset * 5;
 
-                return (
-                  <motion.div
-                    key={reel.id}
-                    animate={{
-                      x: translateX,
-                      y: translateY,
-                      rotate,
-                      scale,
-                      opacity: absOffset > 2 ? 0.35 : 1,
-                    }}
-                    transition={{ type: "spring", stiffness: 280, damping: 28 }}
-                    style={{ zIndex }}
-                    onClick={() => {
+              return (
+                <motion.div
+                  key={reel.id}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={isCenter ? `Play ${reel.title}` : `Center ${reel.title}`}
+                  initial={motionActive ? { x: 0, y: 18, scale: 0.9, opacity: 0 } : false}
+                  animate={{
+                    x: translateX,
+                    y: translateY,
+                    rotate,
+                    scale,
+                    opacity: absOffset > 1 ? 0.65 : isCenter ? 1 : 0.88,
+                  }}
+                  transition={
+                    motionActive
+                      ? { type: "spring", stiffness: 280, damping: 28 }
+                      : { duration: 0 }
+                  }
+                  style={{ zIndex }}
+                  onKeyDown={(e) => {
+                    if (e.key === "ArrowRight") {
+                      e.preventDefault();
+                      goNext();
+                    } else if (e.key === "ArrowLeft") {
+                      e.preventDefault();
+                      goPrev();
+                    } else if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
                       if (isCenter) {
+                        lastTriggerRef.current = e.currentTarget;
                         setMuted(false);
                         setLightboxReel(reel);
-                        showToast(`Playing ${reel.title}`, "info");
                       } else {
                         setActiveIndex(index);
                       }
-                    }}
-                    className={`absolute w-[220px] sm:w-[255px] aspect-[9/16] rounded-3xl overflow-hidden bg-[#0e221a] shadow-2xl cursor-pointer transition-colors ${
-                      isCenter
-                        ? "border-2 border-[#F5C724] shadow-[0_24px_60px_rgba(0,0,0,0.75)]"
-                        : "border border-white/20 opacity-85 hover:opacity-100"
-                    }`}
-                  >
-                    {renderCardMedia(reel, isCenter)}
+                    }
+                  }}
+                  onClick={(e) => {
+                    if (isCenter) {
+                      lastTriggerRef.current = e.currentTarget;
+                      setMuted(false);
+                      setLightboxReel(reel);
+                      showToast(`Playing ${reel.title}`, "info");
+                    } else {
+                      setActiveIndex(index);
+                    }
+                  }}
+                  className={`absolute w-[205px] sm:w-[255px] aspect-[9/16] rounded-3xl overflow-hidden bg-[#0e221a] shadow-2xl cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5C724] ${
+                    isCenter
+                      ? "border-2 border-[#F5C724] shadow-[0_24px_60px_rgba(0,0,0,0.75)]"
+                      : "border border-white/20 hover:opacity-100"
+                  }`}
+                >
+                  <ReelCardPlayer
+                    reel={reel}
+                    isCenter={isCenter}
+                    inView={inView}
+                    autoplayEnabled={autoplayEnabled}
+                  />
 
-                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#081116]/90 via-transparent to-black/25" />
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#081116]/90 via-transparent to-black/25" />
 
-                    <div className="pointer-events-none absolute top-3 left-3 right-3 flex items-center justify-between">
-                      <span className="rounded-full bg-[#081116]/85 border border-[#F5C724]/40 px-2.5 py-1 text-[10px] font-bold text-[#F5C724]">
-                        {reel.serviceTag}
+                  <div className="pointer-events-none absolute top-3 left-3 right-3 flex items-center justify-between">
+                    <span className="rounded-full bg-[#081116]/85 border border-[#F5C724]/40 px-2.5 py-1 text-[10px] font-bold text-[#F5C724]">
+                      {reel.serviceTag}
+                    </span>
+                    {isCenter && (
+                      <span className="h-7 w-7 rounded-full bg-[#F5C724] text-[#081116] inline-flex items-center justify-center shadow">
+                        <Play className="h-3.5 w-3.5 fill-current" />
                       </span>
-                      {isCenter && (
-                        <span className="h-7 w-7 rounded-full bg-[#F5C724] text-[#081116] inline-flex items-center justify-center shadow">
-                          <Play className="h-3.5 w-3.5 fill-current" />
-                        </span>
-                      )}
-                    </div>
+                    )}
+                  </div>
 
-                    <div className="pointer-events-none absolute bottom-4 left-4 right-4 space-y-1">
-                      <h3 className="text-sm sm:text-base font-bold text-white leading-snug">
-                        {reel.title}
-                      </h3>
-                    </div>
-                  </motion.div>
-                );
-              })}
-            </motion.div>
-          )}
-        </div>
+                  <div className="pointer-events-none absolute bottom-4 left-4 right-4 space-y-1">
+                    <h3 className="text-sm sm:text-base font-bold text-white leading-snug">
+                      {reel.title}
+                    </h3>
+                  </div>
+                </motion.div>
+              );
+            })}
+          </motion.div>
+        )}
       </div>
 
       {/* Vertical Lightbox Player */}
@@ -280,7 +452,10 @@ export default function ReelsGridSection({
             exit={{ opacity: 0 }}
             className="fixed inset-0 z-[95] flex items-center justify-center bg-black/85 backdrop-blur-md p-4"
             onClick={(e) => {
-              if (e.target === e.currentTarget) setLightboxReel(null);
+              if (e.target === e.currentTarget) {
+                setLightboxReel(null);
+                lastTriggerRef.current?.focus();
+              }
             }}
           >
             <motion.div
@@ -334,6 +509,7 @@ export default function ReelsGridSection({
                 }
                 if (lightboxReel.posterUrl) {
                   return (
+                    // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={lightboxReel.posterUrl}
                       alt={lightboxReel.title}
@@ -362,16 +538,20 @@ export default function ReelsGridSection({
                       showToast(muted ? "Sound unmuted" : "Sound muted", "info");
                     }}
                     aria-label={muted ? "Unmute" : "Mute"}
-                    className="h-9 w-9 rounded-full bg-black/60 border border-white/20 text-white inline-flex items-center justify-center cursor-pointer"
+                    className="h-10 w-10 rounded-full bg-black/60 border border-white/20 text-white inline-flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5C724]"
                   >
                     {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
                   </button>
                 )}
                 <button
+                  ref={closeBtnRef}
                   type="button"
-                  onClick={() => setLightboxReel(null)}
+                  onClick={() => {
+                    setLightboxReel(null);
+                    lastTriggerRef.current?.focus();
+                  }}
                   aria-label="Close player"
-                  className="h-9 w-9 rounded-full bg-black/60 border border-white/20 text-white inline-flex items-center justify-center cursor-pointer"
+                  className="h-10 w-10 rounded-full bg-black/60 border border-white/20 text-white inline-flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5C724]"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -386,10 +566,9 @@ export default function ReelsGridSection({
                   <Link
                     href={lightboxReel.ctaHref}
                     onClick={() => setLightboxReel(null)}
-                    className="flex-1 inline-flex items-center justify-center gap-2 rounded-full bg-[#F5C724] hover:bg-[#ffd644] px-5 py-3 text-xs font-bold text-[#081116] transition"
+                    className="flex-1 inline-flex items-center justify-center rounded-full bg-[#F5C724] hover:bg-[#ffd644] px-5 py-3 text-xs font-bold text-[#081116] transition"
                   >
-                    <span>Explore {lightboxReel.serviceTag}</span>
-                    <ArrowRight className="h-4 w-4" />
+                    Explore {lightboxReel.serviceTag}
                   </Link>
                   {lightboxReel.videoUrl && (
                     <a

@@ -265,7 +265,22 @@ export default function PassesExperience({ hero }: { hero: PassesHeroData }) {
           ) : (
             <>
               {tab === "tiers" && (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+                allInclusiveTiers.length === 0 ? (
+                  <div className="rounded-3xl border border-white/10 bg-[#122B21]/80 p-8 text-center text-sm text-[#B5C7BF]">
+                    No all-inclusive tiers are currently active.
+                  </div>
+                ) : (
+                <div
+                  className={`grid gap-5 ${
+                    allInclusiveTiers.length === 1
+                      ? "grid-cols-1 max-w-md mx-auto"
+                      : allInclusiveTiers.length === 2
+                      ? "grid-cols-1 md:grid-cols-2 max-w-3xl mx-auto"
+                      : allInclusiveTiers.length === 3
+                      ? "grid-cols-1 md:grid-cols-2 lg:grid-cols-3"
+                      : "grid-cols-1 md:grid-cols-2 lg:grid-cols-4"
+                  }`}
+                >
                   {allInclusiveTiers.map((tier) => {
                     const price = calcPrice(Number(tier.monthly_price));
                     return (
@@ -323,10 +338,26 @@ export default function PassesExperience({ hero }: { hero: PassesHeroData }) {
                     );
                   })}
                 </div>
+                )
               )}
 
               {tab === "service" && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                servicePasses.length === 0 ? (
+                  <div className="rounded-3xl border border-white/10 bg-[#122B21]/80 p-8 text-center text-sm text-[#B5C7BF]">
+                    No service passes are currently active.
+                  </div>
+                ) : (
+                <div
+                  className={`grid gap-5 ${
+                    servicePasses.length === 1
+                      ? "grid-cols-1 max-w-md mx-auto"
+                      : servicePasses.length === 2
+                      ? "grid-cols-1 sm:grid-cols-2 max-w-3xl mx-auto"
+                      : servicePasses.length === 3
+                      ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"
+                      : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-4"
+                  }`}
+                >
                   {servicePasses.map((sp) => {
                     const price = calcPrice(Number(sp.monthly_price));
                     return (
@@ -370,6 +401,7 @@ export default function PassesExperience({ hero }: { hero: PassesHeroData }) {
                     );
                   })}
                 </div>
+                )
               )}
 
               {tab === "bundle" && (

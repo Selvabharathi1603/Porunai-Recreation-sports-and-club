@@ -1,23 +1,25 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Activity,
   CheckCircle2,
-  Clock,
   Droplets,
   ExternalLink,
   Eye,
   EyeOff,
   Focus,
   IndianRupee,
-  Radio,
+  Loader2,
+  LogOut,
   RefreshCw,
   Sparkles,
   Users,
 } from "lucide-react";
+import { API_BASE_URL } from "@/lib/api";
 import AdminSidebar from "./AdminSidebar";
 import CmsStudioPanel from "../cms/CmsStudioPanel";
 import FinanceGstPanel from "../operations/FinanceGstPanel";
@@ -26,6 +28,9 @@ import TurfCmsStudio from "../cms/TurfCmsStudio";
 import TurfManagementStudio, { TurfAdminSection } from "../turf/TurfManagementStudio";
 import CoworkingCmsStudio from "../cms/CoworkingCmsStudio";
 import BanquetCmsStudio from "../cms/BanquetCmsStudio";
+import CafeCmsStudio from "../cms/CafeCmsStudio";
+import AboutCmsStudio from "../cms/AboutCmsStudio";
+import BookNowAdminStudio from "../bookings/BookNowAdminStudio";
 import PoolCmsStudio from "../cms/PoolCmsStudio";
 import PoolSlotsAcademyPanel from "../pool/PoolSlotsAcademyPanel";
 import PoolFinancePricingPanel from "../pool/PoolFinancePricingPanel";
@@ -90,14 +95,11 @@ const INITIAL_STAFF: StaffUser[] = [
   },
 ];
 
-const KDS_ORDERS = [
-  { id: "KDS-104", table: "Team Booth #2", items: "4× Recovery Bowls, 4× Filter Coffee", status: "Preparing" },
-  { id: "KDS-105", table: "Turf Deck #1", items: "2× Hydration Pitchers, 6× Sliders", status: "Queued" },
-  { id: "KDS-106", table: "Co-Work Pod A", items: "3× Cold Brew, 2× Protein Wraps", status: "Ready" },
-];
-
 export default function AdminCommandStudio() {
+  const router = useRouter();
   const { showToast } = useToast();
+  const [authChecking, setAuthChecking] = useState(true);
+  const [authenticated, setAuthenticated] = useState(false);
   const [activeModule, setActiveModule] = useState<AdminModuleId>("overview");
   const [searchQuery, setSearchQuery] = useState("");
   const [highContrast, setHighContrast] = useState(false);
@@ -105,6 +107,41 @@ export default function AdminCommandStudio() {
     useState<CmsSectionItem[]>(INITIAL_CMS_SECTIONS);
   const [staffList, setStaffList] = useState<StaffUser[]>(INITIAL_STAFF);
   const [currentUser, setCurrentUser] = useState<StaffUser>(INITIAL_STAFF[0]);
+
+  useEffect(() => {
+    let active = true;
+    fetch(`${API_BASE_URL}/api/staff/me`, {
+      credentials: "include",
+      cache: "no-store",
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active) return;
+        if (!data?.user) {
+          router.replace("/admin/login");
+          return;
+        }
+        setCurrentUser(data.user);
+        setAuthenticated(true);
+      })
+      .catch(() => {
+        if (active) router.replace("/admin/login");
+      })
+      .finally(() => {
+        if (active) setAuthChecking(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [router]);
+
+  const handleLogout = async () => {
+    await fetch(`${API_BASE_URL}/api/staff/logout`, {
+      method: "POST",
+      credentials: "include",
+    }).catch(() => {});
+    router.replace("/admin/login");
+  };
 
   const [facilityVisibility, setFacilityVisibility] = useState<
     Record<string, boolean>
@@ -124,6 +161,15 @@ export default function AdminCommandStudio() {
       return { ...prev, [key]: next };
     });
   };
+
+  if (authChecking || !authenticated) {
+    return (
+      <div className="min-h-screen bg-[#081116] text-white flex items-center justify-center gap-2 text-sm">
+        <Loader2 className="h-4 w-4 animate-spin text-[#F5C724]" />
+        <span>Verifying Staff Session...</span>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -208,6 +254,8 @@ export default function AdminCommandStudio() {
                     ? "Swimming Pool · Swimmers, WA & QR"
                     : activeModule === "cms"
                     ? "Global CMS Studio"
+                    : activeModule === "about-cms"
+                    ? "About Us · CMS Studio"
                     : activeModule}
                 </h1>
               </div>
@@ -231,12 +279,32 @@ export default function AdminCommandStudio() {
                 <span>Refresh</span>
               </button>
               <Link
-                href="/turf"
+                href={
+                  activeModule === "cafe"
+                    ? "/cafe"
+                    : activeModule === "about-cms"
+                    ? "/about"
+                    : "/turf"
+                }
                 className="inline-flex items-center gap-1.5 rounded-full bg-[#F5C724] hover:bg-[#ffd644] px-3.5 py-1.5 text-xs font-extrabold text-[#081116] transition"
               >
-                <span>View Live Turf Page</span>
+                <span>
+                  {activeModule === "cafe"
+                    ? "View Live Café Page"
+                    : activeModule === "about-cms"
+                    ? "View Live About Page"
+                    : "View Live Turf Page"}
+                </span>
                 <ExternalLink className="h-3.5 w-3.5" />
               </Link>
+              <button
+                type="button"
+                onClick={() => void handleLogout()}
+                className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.06] px-3 py-1.5 text-xs font-semibold text-white/80 hover:border-red-400 hover:text-red-200 cursor-pointer"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                <span>Sign Out</span>
+              </button>
             </div>
           </div>
 
@@ -316,6 +384,8 @@ export default function AdminCommandStudio() {
                   </div>
                 </div>
               )}
+
+              {activeModule === "bookings" && <BookNowAdminStudio />}
 
               {activeModule === "desk" && (
                 <UnifiedDeskPanel staffName={currentUser.full_name} />
@@ -401,34 +471,8 @@ export default function AdminCommandStudio() {
                 />
               )}
 
-              {activeModule === "cafe" && (
-                <div className="space-y-4">
-                  <h2 className="text-lg font-bold">
-                    Cafe &amp; Kitchen Display System (KDS)
-                  </h2>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    {KDS_ORDERS.map((ord) => (
-                      <div
-                        key={ord.id}
-                        className="rounded-2xl border border-[#F5C724]/30 bg-[#0f1e26]/80 p-5 space-y-2"
-                      >
-                        <div className="flex items-center justify-between">
-                          <span className="font-mono text-xs font-bold text-[#F5C724]">
-                            {ord.id}
-                          </span>
-                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300">
-                            <Clock className="h-3 w-3" /> {ord.status}
-                          </span>
-                        </div>
-                        <div className="text-sm font-bold text-[#F4F6F5]">
-                          {ord.table}
-                        </div>
-                        <div className="text-xs text-[#B5C7BF]">{ord.items}</div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
+              {activeModule === "cafe" && <CafeCmsStudio />}
+              {activeModule === "about-cms" && <AboutCmsStudio />}
 
               {activeModule === "cowork" && <CoworkingCmsStudio />}
               {activeModule === "banquet" && <BanquetCmsStudio />}

@@ -3,7 +3,7 @@
 import { API_BASE_URL } from "@/lib/api";
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ShieldCheck } from "lucide-react";
+import { Loader2, ShieldCheck } from "lucide-react";
 
 const API_BASE = API_BASE_URL;
 
@@ -11,24 +11,31 @@ export default function AdminLoginPage() {
   const router = useRouter();
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setSubmitting(true);
     try {
       const res = await fetch(`${API_BASE}/api/staff/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: "include",
         body: JSON.stringify({ identifier, password }),
       });
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError("Invalid Username / Staff ID or Password");
+        setError(data.error || "Invalid Username / Staff ID or Password");
         return;
       }
       router.push("/admin");
+      router.refresh();
     } catch {
-      router.push("/admin");
+      setError("Unable to reach authentication server. Please verify the backend is running.");
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -53,35 +60,43 @@ export default function AdminLoginPage() {
         </div>
 
         {error && (
-          <div className="rounded-xl border border-red-400/40 bg-red-500/10 p-3 text-xs text-red-300">
+          <div role="alert" className="rounded-xl border border-red-400/40 bg-red-500/10 p-3 text-xs text-red-300">
             {error}
           </div>
         )}
 
         <div className="space-y-3">
-          <input
-            type="text"
-            required
-            value={identifier}
-            onChange={(e) => setIdentifier(e.target.value)}
-            placeholder="Username or Staff ID (e.g. PSC-STF-014)"
-            className="w-full rounded-xl border border-white/15 bg-[#0f1e26] px-4 py-3 text-xs text-white focus:border-[#F5C724] focus:outline-none"
-          />
-          <input
-            type="password"
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="Password"
-            className="w-full rounded-xl border border-white/15 bg-[#0f1e26] px-4 py-3 text-xs text-white focus:border-[#F5C724] focus:outline-none"
-          />
+          <label className="block space-y-1">
+            <span className="text-[11px] font-semibold text-[#B5C7BF]">Username or Staff ID</span>
+            <input
+              type="text"
+              required
+              value={identifier}
+              onChange={(e) => setIdentifier(e.target.value)}
+              placeholder="e.g. selva.admin or PSC-ADM-001"
+              className="w-full rounded-xl border border-white/15 bg-[#0f1e26] px-4 py-3 text-xs text-white focus:border-[#F5C724] focus:outline-none"
+            />
+          </label>
+          <label className="block space-y-1">
+            <span className="text-[11px] font-semibold text-[#B5C7BF]">Password</span>
+            <input
+              type="password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Enter staff password"
+              className="w-full rounded-xl border border-white/15 bg-[#0f1e26] px-4 py-3 text-xs text-white focus:border-[#F5C724] focus:outline-none"
+            />
+          </label>
         </div>
 
         <button
           type="submit"
-          className="w-full rounded-full bg-[#F5C724] hover:bg-[#ffd644] py-3 text-xs font-bold text-[#081116] transition cursor-pointer"
+          disabled={submitting}
+          className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-[#F5C724] hover:bg-[#ffd644] disabled:opacity-60 py-3 text-xs font-bold text-[#081116] transition cursor-pointer"
         >
-          Sign In to Command Studio
+          {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+          <span>{submitting ? "Signing In..." : "Sign In to Command Studio"}</span>
         </button>
       </form>
     </main>

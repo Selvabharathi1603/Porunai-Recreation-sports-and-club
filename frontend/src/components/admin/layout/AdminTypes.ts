@@ -1,8 +1,10 @@
 export type AdminModuleId =
   | "overview"
+  | "bookings"
   | "desk"
   | "activity"
   | "cms"
+  | "about-cms"
   | "turf"
   | "turf-dashboard"
   | "turf-cms"
@@ -133,16 +135,6 @@ export const INITIAL_CMS_SECTIONS: CmsSectionItem[] = [
     content_json: {
       eyebrow: "Grand Banquet Hall",
       title: "Celebrate Milestones in Royal Forest & Gold.",
-    },
-  },
-  {
-    page_key: "cafe",
-    section_key: "hero",
-    label: "Cafe · Artisan Refuel Cafe Hero",
-    is_visible: true,
-    content_json: {
-      eyebrow: "Artisan Club Cafe",
-      title: "Post-Session Refuel & Artisan Coffee.",
     },
   },
   {
