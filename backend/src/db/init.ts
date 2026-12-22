@@ -728,7 +728,7 @@ export async function initDatabase(options?: { force?: boolean }) {
       hoursLocationText: "Open Daily 5:30 AM – 11:00 PM · Porunai Riverfront, Tirunelveli",
       wordmark: "Porunai",
       ctaLabel: "Book Your Visit",
-      ctaHref: "/turf#book-slots",
+      ctaHref: "/book-now",
       inputPlaceholder: "WhatsApp number or email",
       noSpamCaption: "Instant match alerts & club updates. Zero spam, ever.",
       mascotUrl: "/images/footer-mascot.png",

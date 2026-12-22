@@ -1429,6 +1429,15 @@ export default function HomePageSettingsPanel({initial="hero"}:{initial?:StepTab
                     />
                   </label>
                   <label className="space-y-1">
+                    <span className="text-[#B5C7BF]">Ivory Card CTA Link</span>
+                    <input
+                      value={footer.ctaHref || "/book-now"}
+                      onChange={(e) => setFooter({ ...footer, ctaHref: e.target.value })}
+                      placeholder="/book-now"
+                      className="w-full rounded-xl border border-white/15 bg-[#0f1e26] px-3 py-2 text-white"
+                    />
+                  </label>
+                  <label className="space-y-1">
                     <span className="text-[#B5C7BF]">Input Placeholder</span>
                     <input
                       value={footer.inputPlaceholder}
@@ -1510,6 +1519,180 @@ export default function HomePageSettingsPanel({initial="hero"}:{initial?:StepTab
                         </span>
                       )}
                     </div>
+                  </div>
+                </div>
+
+                {/* Address & Interactive Map Settings */}
+                <div className="rounded-2xl border border-white/15 bg-[#0f1e26]/70 p-4 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <div className="text-xs font-bold text-[#F5C724]">
+                        Footer Address &amp; Interactive Map
+                      </div>
+                      <div className="text-[11px] text-[#B5C7BF]">
+                        Embedded map, full club address, and Google Maps directions button in the footer.
+                      </div>
+                    </div>
+                    <label className="inline-flex items-center gap-2 text-xs text-white cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={footer.showMap !== false}
+                        onChange={(e) =>
+                          setFooter({ ...footer, showMap: e.target.checked })
+                        }
+                        className="accent-[#F5C724]"
+                      />
+                      <span>Show Map</span>
+                    </label>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <label className="space-y-1">
+                      <span className="text-[#B5C7BF]">Map Card Title</span>
+                      <input
+                        value={footer.mapTitle ?? "Porunai Sports Arena"}
+                        onChange={(e) => setFooter({ ...footer, mapTitle: e.target.value })}
+                        placeholder="Porunai Sports Arena"
+                        className="w-full rounded-xl border border-white/15 bg-[#081116] px-3 py-2 text-white"
+                      />
+                    </label>
+                    <label className="space-y-1">
+                      <span className="text-[#B5C7BF]">Directions URL (Google Maps Link)</span>
+                      <input
+                        value={footer.mapDirectionsUrl ?? ""}
+                        onChange={(e) =>
+                          setFooter({ ...footer, mapDirectionsUrl: e.target.value })
+                        }
+                        placeholder="https://maps.google.com/?q=Tirunelveli,+Tamil+Nadu"
+                        className="w-full rounded-xl border border-white/15 bg-[#081116] px-3 py-2 text-white"
+                      />
+                    </label>
+                    <label className="space-y-1 md:col-span-2">
+                      <span className="text-[#B5C7BF]">Full Club Address</span>
+                      <input
+                        value={footer.addressText ?? ""}
+                        onChange={(e) => setFooter({ ...footer, addressText: e.target.value })}
+                        placeholder="Porunai Riverfront, Tirunelveli, Tamil Nadu 627001"
+                        className="w-full rounded-xl border border-white/15 bg-[#081116] px-3 py-2 text-white"
+                      />
+                    </label>
+                    <label className="space-y-1 md:col-span-2">
+                      <span className="text-[#B5C7BF]">
+                        Google Maps Embed URL (https://...&amp;output=embed)
+                      </span>
+                      <input
+                        value={footer.mapEmbedUrl ?? ""}
+                        onChange={(e) => setFooter({ ...footer, mapEmbedUrl: e.target.value })}
+                        placeholder="https://www.google.com/maps?q=Tirunelveli,+Tamil+Nadu&output=embed"
+                        className="w-full rounded-xl border border-white/15 bg-[#081116] px-3 py-2 text-white"
+                      />
+                    </label>
+                  </div>
+                </div>
+
+                {/* Social Media Links (Displayed beside the mascot) */}
+                <div className="rounded-2xl border border-white/15 bg-[#0f1e26]/70 p-4 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <div className="text-xs font-bold text-[#F5C724]">
+                        Social Media Links (Near Mascot)
+                      </div>
+                      <div className="text-[11px] text-[#B5C7BF]">
+                        WhatsApp, Facebook, and Instagram brand icons appear right beside the footer mascot.
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setFooter({
+                          ...footer,
+                          socialLinks: [
+                            ...(footer.socialLinks || []),
+                            { label: "Instagram", href: "https://instagram.com", platform: "instagram" },
+                          ],
+                        })
+                      }
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[#F5C724]/40 px-3 py-1.5 text-[11px] font-bold text-[#F5C724] hover:bg-[#F5C724]/10 cursor-pointer"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      <span>Add Social Link</span>
+                    </button>
+                  </div>
+
+                  <div className="space-y-2.5">
+                    {(footer.socialLinks || []).map((social, idx) => (
+                      <div
+                        key={`${social.platform}-${idx}`}
+                        className="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center rounded-xl border border-white/10 bg-[#081116]/70 p-2.5"
+                      >
+                        <div className="md:col-span-3">
+                          <select
+                            value={social.platform}
+                            onChange={(e) => {
+                              const next = [...(footer.socialLinks || [])];
+                              const nextPlatform = e.target.value;
+                              const defaultLabels: Record<string, string> = {
+                                whatsapp: "WhatsApp",
+                                facebook: "Facebook",
+                                instagram: "Instagram",
+                                youtube: "YouTube",
+                                maps: "Google Maps",
+                              };
+                              next[idx] = {
+                                ...social,
+                                platform: nextPlatform,
+                                label: defaultLabels[nextPlatform] || social.label,
+                              };
+                              setFooter({ ...footer, socialLinks: next });
+                            }}
+                            className="w-full rounded-lg border border-white/15 bg-[#0f1e26] px-2.5 py-2 text-xs text-white"
+                          >
+                            <option value="whatsapp">WhatsApp</option>
+                            <option value="facebook">Facebook</option>
+                            <option value="instagram">Instagram</option>
+                            <option value="youtube">YouTube</option>
+                            <option value="maps">Google Maps</option>
+                          </select>
+                        </div>
+                        <div className="md:col-span-3">
+                          <input
+                            value={social.label}
+                            onChange={(e) => {
+                              const next = [...(footer.socialLinks || [])];
+                              next[idx] = { ...social, label: e.target.value };
+                              setFooter({ ...footer, socialLinks: next });
+                            }}
+                            placeholder="Label"
+                            className="w-full rounded-lg border border-white/15 bg-[#0f1e26] px-2.5 py-2 text-xs text-white"
+                          />
+                        </div>
+                        <div className="md:col-span-5">
+                          <input
+                            value={social.href}
+                            onChange={(e) => {
+                              const next = [...(footer.socialLinks || [])];
+                              next[idx] = { ...social, href: e.target.value };
+                              setFooter({ ...footer, socialLinks: next });
+                            }}
+                            placeholder="https://..."
+                            className="w-full rounded-lg border border-white/15 bg-[#0f1e26] px-2.5 py-2 text-xs text-white"
+                          />
+                        </div>
+                        <div className="md:col-span-1 flex justify-end">
+                          <button
+                            type="button"
+                            aria-label="Remove social link"
+                            onClick={() => {
+                              const next = (footer.socialLinks || []).filter((_, i) => i !== idx);
+                              setFooter({ ...footer, socialLinks: next });
+                            }}
+                            className="rounded-lg border border-rose-400/30 p-2 text-rose-300 hover:bg-rose-500/20 cursor-pointer"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 </div>
 

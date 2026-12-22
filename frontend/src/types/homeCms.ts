@@ -152,6 +152,11 @@ export interface FooterCmsData {
   noSpamCaption: string;
   mascotUrl?: string;
   mascotVisible?: boolean;
+  showMap?: boolean;
+  mapTitle?: string;
+  addressText?: string;
+  mapEmbedUrl?: string;
+  mapDirectionsUrl?: string;
   columns: FooterColumn[];
   socialLinks: FooterSocialLink[];
 }

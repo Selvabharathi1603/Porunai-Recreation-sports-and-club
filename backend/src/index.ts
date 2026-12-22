@@ -22,6 +22,7 @@ import { financeRouter } from "./routes/finance";
 import { homeCmsRouter } from "./routes/homeCms";
 import { poolRouter } from "./routes/pool";
 import { staffRouter } from "./routes/staff";
+import { eventRouter } from "./routes/eventBoard";
 import { turfAdminRouter } from "./routes/turfAdmin";
 
 const envFile = process.env.APP_ENV === "test" ? ".env.test" : ".env";
@@ -85,6 +86,7 @@ app.get("/api/health", async (_req, res) => {
 
 app.use("/api", adminAccess);
 app.use("/api/auth", authRouter);
+app.use("/api", eventRouter);
 app.use("/api", homeCmsRouter);
 app.use("/api", cafeCmsRouter);
 app.use("/api", aboutCmsRouter);

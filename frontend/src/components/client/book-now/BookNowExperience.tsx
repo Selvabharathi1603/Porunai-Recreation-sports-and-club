@@ -13,9 +13,35 @@ import {
   ItineraryDraftItem,
   formatPaise,
 } from "@/types/bookNow";
+import Announcements from "../Announcements";
 import DayPlanner, { artwork, minutes } from "./DayPlanner";
 import styles from "./Planner.module.css";
 import BookNowCheckoutDrawer from "./BookNowCheckoutDrawer";
+import { clearBookingDraft, loadBookingDraft, saveBookingDraft } from "@/lib/bookingDraftStorage";
+
+const BOOKNOW_DRAFT_KEY = "porunai_booknow_draft_v1";
+
+interface BookNowDraftState {
+  activeTab: "combos" | "choose" | "build";
+  itinerary: ItineraryDraftItem[];
+  activePackageId: string | null;
+  qIndex: number;
+  qGroupType: string;
+  qActivities: BookNowServiceSlug[];
+  qPeople: number;
+  qBudget: string;
+  qStayMins: number;
+  qDate: string;
+  svcDate: string;
+  svcSport: string;
+  svcResourceId: string;
+  svcCount: number;
+  svcOccasion: string;
+  checkoutOpen: boolean;
+  checkoutActivities: ItineraryDraftItem[];
+  checkoutQuote: BookNowQuote | null;
+  checkoutPkgId: string | null;
+}
 
 interface BookNowExperienceProps {
   initialSnapshot: BookNowSnapshot | null;
@@ -88,6 +114,89 @@ export default function BookNowExperience({ initialSnapshot }: BookNowExperience
   const [checkoutActivities, setCheckoutActivities] = useState<ItineraryDraftItem[]>([]);
   const [checkoutQuote, setCheckoutQuote] = useState<BookNowQuote | null>(null);
   const [checkoutPkgId, setCheckoutPkgId] = useState<string | null>(null);
+  const draftHydratedRef = useRef(false);
+
+  // Restore in-progress booking draft on accidental refresh
+  useEffect(() => {
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      const saved = loadBookingDraft<Partial<BookNowDraftState>>(BOOKNOW_DRAFT_KEY);
+      if (saved) {
+        if (saved.activeTab) setActiveTab(saved.activeTab);
+        if (Array.isArray(saved.itinerary)) setItinerary(saved.itinerary);
+        if (saved.activePackageId !== undefined) setActivePackageId(saved.activePackageId);
+        if (typeof saved.qIndex === "number") setQIndex(saved.qIndex);
+        if (saved.qGroupType) setQGroupType(saved.qGroupType);
+        if (Array.isArray(saved.qActivities)) setQActivities(saved.qActivities);
+        if (typeof saved.qPeople === "number") setQPeople(saved.qPeople);
+        if (typeof saved.qBudget === "string") setQBudget(saved.qBudget);
+        if (typeof saved.qStayMins === "number") setQStayMins(saved.qStayMins);
+        if (saved.qDate) setQDate(saved.qDate);
+        if (saved.svcDate) setSvcDate(saved.svcDate);
+        if (saved.svcSport) setSvcSport(saved.svcSport);
+        if (typeof saved.svcResourceId === "string") setSvcResourceId(saved.svcResourceId);
+        if (typeof saved.svcCount === "number") setSvcCount(saved.svcCount);
+        if (saved.svcOccasion) setSvcOccasion(saved.svcOccasion);
+        if (Array.isArray(saved.checkoutActivities) && saved.checkoutActivities.length > 0) {
+          setCheckoutActivities(saved.checkoutActivities);
+          if (saved.checkoutQuote) setCheckoutQuote(saved.checkoutQuote);
+          if (saved.checkoutPkgId !== undefined) setCheckoutPkgId(saved.checkoutPkgId);
+          if (saved.checkoutOpen) setCheckoutOpen(true);
+        }
+      }
+      draftHydratedRef.current = true;
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Persist in-progress booking draft
+  useEffect(() => {
+    if (!draftHydratedRef.current) return;
+    saveBookingDraft<BookNowDraftState>(BOOKNOW_DRAFT_KEY, {
+      activeTab,
+      itinerary,
+      activePackageId,
+      qIndex,
+      qGroupType,
+      qActivities,
+      qPeople,
+      qBudget,
+      qStayMins,
+      qDate,
+      svcDate,
+      svcSport,
+      svcResourceId,
+      svcCount,
+      svcOccasion,
+      checkoutOpen,
+      checkoutActivities,
+      checkoutQuote,
+      checkoutPkgId,
+    });
+  }, [
+    activeTab,
+    itinerary,
+    activePackageId,
+    qIndex,
+    qGroupType,
+    qActivities,
+    qPeople,
+    qBudget,
+    qStayMins,
+    qDate,
+    svcDate,
+    svcSport,
+    svcResourceId,
+    svcCount,
+    svcOccasion,
+    checkoutOpen,
+    checkoutActivities,
+    checkoutQuote,
+    checkoutPkgId,
+  ]);
 
   // Reconcile catalogue changes when returning from another tab.
   useEffect(() => {
@@ -367,6 +476,8 @@ export default function BookNowExperience({ initialSnapshot }: BookNowExperience
           </div>
         </div>
       </section>
+
+      <Announcements placement="booking" />
 
       {/* SECTION 02 — Choose Your Experience */}
       <section
@@ -940,6 +1051,14 @@ export default function BookNowExperience({ initialSnapshot }: BookNowExperience
         passSvgUrl={uiAssets.bookingPassSvgUrl}
         confirmedSvgUrl={uiAssets.confirmedSvgUrl}
         termsNote={snap.sections?.checkout?.termsNoteEn}
+        onSuccess={() => {
+          clearBookingDraft(BOOKNOW_DRAFT_KEY);
+          setItinerary([]);
+          setActivePackageId(null);
+          setCheckoutActivities([]);
+          setCheckoutQuote(null);
+          setCheckoutPkgId(null);
+        }}
       />
     </div>
   );

@@ -1,11 +1,31 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { QRCodeSVG } from "qrcode.react";
 import { API_BASE_URL } from "@/lib/api";
 import { useAuth } from "@/components/client/auth/AuthContext";
 import { BookNowQuote, ItineraryDraftItem, formatPaise } from "@/types/bookNow";
+import { clearBookingDraft, loadBookingDraft, saveBookingDraft } from "@/lib/bookingDraftStorage";
+
+const BOOKNOW_CHECKOUT_KEY = "porunai_booknow_checkout_v1";
+
+interface BookNowCheckoutDraft {
+  customerName: string;
+  customerPhone: string;
+  customerEmail: string;
+  couponCode: string;
+  notes: string;
+  step: "review" | "hold" | "confirmed";
+  heldGroup: {
+    id: string;
+    group_reference: string;
+    total_paise: number;
+    booking_status: string;
+    expires_at: string | null;
+  } | null;
+  confirmedActivities: ConfirmedActivity[];
+}
 
 interface ConfirmedActivity {
   id: string;
@@ -62,6 +82,55 @@ export default function BookNowCheckoutDrawer({
   } | null>(null);
   const [confirmedActivities, setConfirmedActivities] = useState<ConfirmedActivity[]>([]);
   const [secondsLeft, setSecondsLeft] = useState<number>(0);
+  const checkoutHydratedRef = useRef(false);
+
+  useEffect(() => {
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      const saved = loadBookingDraft<Partial<BookNowCheckoutDraft>>(BOOKNOW_CHECKOUT_KEY);
+      if (saved) {
+        if (saved.customerName) setCustomerName(saved.customerName);
+        if (saved.customerPhone) setCustomerPhone(saved.customerPhone);
+        if (saved.customerEmail) setCustomerEmail(saved.customerEmail);
+        if (saved.couponCode) setCouponCode(saved.couponCode);
+        if (saved.notes) setNotes(saved.notes);
+        if (saved.heldGroup) {
+          const exp = saved.heldGroup.expires_at ? new Date(saved.heldGroup.expires_at).getTime() : 0;
+          const stillValid = saved.step === "confirmed" || !exp || exp > Date.now();
+          if (stillValid) {
+            setHeldGroup(saved.heldGroup);
+            if (Array.isArray(saved.confirmedActivities)) {
+              setConfirmedActivities(saved.confirmedActivities);
+            }
+            if (saved.step) setStep(saved.step);
+          }
+        }
+      }
+      checkoutHydratedRef.current = true;
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!checkoutHydratedRef.current) return;
+    if (step === "confirmed") {
+      clearBookingDraft(BOOKNOW_CHECKOUT_KEY);
+      return;
+    }
+    saveBookingDraft<BookNowCheckoutDraft>(BOOKNOW_CHECKOUT_KEY, {
+      customerName,
+      customerPhone,
+      customerEmail,
+      couponCode,
+      notes,
+      step,
+      heldGroup,
+      confirmedActivities,
+    });
+  }, [customerName, customerPhone, customerEmail, couponCode, notes, step, heldGroup, confirmedActivities]);
 
   useEffect(() => {
     if (!open) return;

@@ -30,6 +30,26 @@ import { useAuth } from "@/components/client/auth/AuthContext";
 import TurfCalendarModal from "./TurfCalendarModal";
 import FlexibleTimeline from "./FlexibleTimeline";
 import EndTimeSheet from "./EndTimeSheet";
+import { clearBookingDraft, loadBookingDraft, saveBookingDraft } from "@/lib/bookingDraftStorage";
+
+const TURF_DRAFT_KEY = "porunai_turf_booking_draft_v1";
+
+interface TurfBookingDraftState {
+  stage: WizardStage;
+  selectedSport: SportId | null;
+  selectedDateIso: string;
+  selectedFixedIds: string[];
+  requestedStart: number | null;
+  requestedEnd: number | null;
+  nameInput?: string;
+  phoneInput?: string;
+  emailInput?: string;
+  teamName: string;
+  bookingNotes: string;
+  couponInput: string;
+  appliedCoupon: { code: string; discount: number } | null;
+  paymentMethod: "RAZORPAY" | "PAY_AT_VENUE";
+}
 import {
   BlockedIntervalItem,
   CalendarDaySummary,
@@ -203,6 +223,70 @@ export default function BookingSlotsSection({
   const [formError, setFormError] = useState<string | null>(null);
   const [confirmedRef, setConfirmedRef] = useState<string | null>(null);
   const [checkoutDraft, setCheckoutDraft] = useState<CheckoutBookingDraft | null>(null);
+  const turfHydratedRef = useRef(false);
+
+  useEffect(() => {
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      const saved = loadBookingDraft<Partial<TurfBookingDraftState>>(TURF_DRAFT_KEY);
+      if (saved) {
+        if (saved.stage) setStage(saved.stage);
+        if (saved.selectedSport !== undefined) setSelectedSport(saved.selectedSport);
+        if (saved.selectedDateIso) setSelectedDateIso(saved.selectedDateIso);
+        if (Array.isArray(saved.selectedFixedIds)) setSelectedFixedIds(saved.selectedFixedIds);
+        if (saved.requestedStart !== undefined) setFlexStartOffset(saved.requestedStart);
+        if (saved.requestedEnd !== undefined) setFlexEndOffset(saved.requestedEnd);
+        if (saved.nameInput !== undefined) setCustomerName(saved.nameInput);
+        if (saved.phoneInput !== undefined) setCustomerPhone(saved.phoneInput);
+        if (saved.emailInput !== undefined) setCustomerEmail(saved.emailInput);
+        if (typeof saved.teamName === "string") setTeamName(saved.teamName);
+        if (typeof saved.bookingNotes === "string") setBookingNotes(saved.bookingNotes);
+        if (typeof saved.couponInput === "string") setCouponInput(saved.couponInput);
+        if (saved.appliedCoupon !== undefined) setAppliedCoupon(saved.appliedCoupon);
+        if (saved.paymentMethod) setPaymentMethod(saved.paymentMethod);
+      }
+      turfHydratedRef.current = true;
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!turfHydratedRef.current) return;
+    saveBookingDraft<TurfBookingDraftState>(TURF_DRAFT_KEY, {
+      stage,
+      selectedSport,
+      selectedDateIso,
+      selectedFixedIds,
+      requestedStart,
+      requestedEnd,
+      nameInput,
+      phoneInput,
+      emailInput,
+      teamName,
+      bookingNotes,
+      couponInput,
+      appliedCoupon,
+      paymentMethod,
+    });
+  }, [
+    stage,
+    selectedSport,
+    selectedDateIso,
+    selectedFixedIds,
+    requestedStart,
+    requestedEnd,
+    nameInput,
+    phoneInput,
+    emailInput,
+    teamName,
+    bookingNotes,
+    couponInput,
+    appliedCoupon,
+    paymentMethod,
+  ]);
 
   const dayRequest = useRef<AbortController | null>(null);
   const fetchDayAvailability = useCallback(async (dateIso: string) => {
@@ -1798,6 +1882,7 @@ export default function BookingSlotsSection({
           void fetchDayAvailability(selectedDateIso);
         }}
         onConfirmed={({ refCode }) => {
+          clearBookingDraft(TURF_DRAFT_KEY);
           setConfirmedRef(refCode);
           void fetchDayAvailability(selectedDateIso);
           void fetchCalendarRange(todayIso, addDaysIso(todayIso, 35));

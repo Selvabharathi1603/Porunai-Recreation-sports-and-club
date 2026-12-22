@@ -47,7 +47,7 @@
 .turf .visual {background:repeating-linear-gradient(90deg,transparent 0 12.5%,#ffffff04 12.5% 25%);aspect-ratio:1.48}
 .turf .visual:before,.turf .visual:after{content:"";position:absolute;inset:12%;border:1px solid #fff5cf3d;border-radius:4px}
 .turf .visual:after{inset:24% auto 24% 50%;aspect-ratio:1;translate:-50% 0;border-radius:50%}
-.turf .visual img {object-fit:contain;padding:3%;filter:drop-shadow(0 14px 10px #0007);z-index:1}
+.turf .visual img {object-fit:cover;z-index:1}
 .turf .caption {border-top:1px dashed #f5d47f70}
 .turf .caption:before,.turf .caption:after{content:"";position:absolute;left:-1px;top:-10px;width:10px;height:20px;border-radius:0 10px 10px 0;background:#122b21}
 .turf .caption:after{left:auto;right:-1px;transform:rotate(180deg)}

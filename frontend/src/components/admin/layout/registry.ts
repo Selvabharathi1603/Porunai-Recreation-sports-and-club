@@ -125,7 +125,7 @@ export function selected() {
 }
 export function allowed(user: StaffUser) {
   return modules.filter(
-    (m) =>
+    (m) => m.id==="events-cms" ? /^super[\s_]*admin$/i.test(user.role || "") :
       user.role === "Super Admin" ||
       user.permissions_json?.[m.permission] === true ||
       (m.id === "cafe" && user.permissions_json?.cms === true),

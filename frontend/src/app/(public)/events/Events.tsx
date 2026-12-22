@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
-import {channels,readBoard,schedule,todayIST,type Notice} from "@/lib/eventBoard";
+import {artwork,channels,readBoard,schedule,todayIST,type Notice} from "@/lib/eventBoard";
 import styles from "./events.module.css";
 
 const venues=[
@@ -13,14 +13,15 @@ const venues=[
   ["cafe","Café","Café gatherings"]
 ];
 type Channel=typeof channels[number];
-function Photo({ src, eager = false }: { src: string; eager?: boolean }) {
-  return <Image src={src} alt="" fill loading={eager ? "eager" : "lazy"}
+function Photo({ src, alt="", eager = false }: { src: string; alt?:string; eager?: boolean }) {
+  return <Image src={src} alt={alt} unoptimized={/^https?:/.test(src)} fill loading={eager ? "eager" : "lazy"}
     sizes="(max-width: 700px) 92vw, (max-width: 1200px) 45vw, 650px" />;
 }
 
 export default function Events() {
   const root = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
+  const linked=useRef(false);
   const [active, setActive] = useState("turf");
   const [selection, select] = useState<{channel:Channel; notice?:Notice}>();
   const [items,setItems]=useState<Notice[]>([]);
@@ -32,6 +33,13 @@ export default function Events() {
       try{
         const rows=await readBoard();
         if(!alive)return;
+        if(!linked.current){
+          linked.current=true;
+          const id=new URLSearchParams(location.search).get("event");
+          const notice=rows.find(row=>row.id===id);
+          const channel=channels.find(c=>c[0]===notice?.channel);
+          if(notice && channel)select({channel,notice});
+        }
         const today=todayIST();
         setItems(rows.filter(n=>!n.date||n.date>=today).sort((a,b)=>
           ((a.date||"9999")+a.time).localeCompare((b.date||"9999")+b.time)));
@@ -39,7 +47,7 @@ export default function Events() {
       }catch{if(alive){setItems([]);setStatus("Updates unavailable")}}
     }
     void refresh();
-    const timer=setInterval(()=>{if(!document.hidden)void refresh()},60000);
+    const timer=setInterval(()=>{if(!document.hidden)void refresh()},30000);
     window.addEventListener("focus",refresh);
     return ()=>{alive=false;clearInterval(timer);window.removeEventListener("focus",refresh)};
   },[reload]);
@@ -92,13 +100,14 @@ export default function Events() {
     {venues.map(([id,,title]) => <section key={id} id={id} className={styles[id]}>
       <h2>{title}</h2>
       {(id==="coworking"||id==="cafe")&&
-        <div className={styles.cover}><Photo src={channels.find(c=>c[1]===id)![2]}/></div>}
+        <div className={styles.cover}><Photo src={artwork(items.find(row=>channels.find(c=>c[0]===row.channel)?.[1]===id) || {channel:channels.find(c=>c[1]===id)![0]})}/></div>}
       <div className={styles.cards}>
         {channels.filter(c=>c[1]===id).map(channel=>{
           const notices=items.filter(n=>n.channel===channel[0]);
           const list:(Notice|undefined)[]=notices.length?notices:[undefined];
           return list.map(n=><button key={n?.id||channel[0]} className={styles.card} onClick={()=>select({channel,notice:n})} aria-haspopup="dialog">
-            {id!=="coworking"&&id!=="cafe"&&<span className={styles.visual}><Photo src={channel[2]}/></span>}
+            {n?.image && (id==="coworking"||id==="cafe") && <span className={styles.visual}><Photo src={artwork(n)} alt={n.alt}/></span>}
+            {id!=="coworking"&&id!=="cafe"&&<span className={styles.visual}><Photo src={n?artwork(n):channel[2]} alt={n?.alt}/></span>}
             <span className={styles.caption}>
               <span>{n?channel[0]+" · "+n.status:status||"No dates announced"}</span>
               <strong>{n?.title||channel[0]}</strong>
@@ -110,9 +119,9 @@ export default function Events() {
         })}
       </div>
     </section>)}
-    <dialog ref={dialog} aria-labelledby="event-name" onClose={()=>select(undefined)} onClick={e=>{if(e.target===e.currentTarget)dialog.current?.close()}}>
+    <dialog ref={dialog} aria-labelledby="event-name" onClose={()=>{select(undefined);const url=new URL(location.href);if(url.searchParams.has("event")){url.searchParams.delete("event");history.replaceState(history.state,"",url)}}} onClick={e=>{if(e.target===e.currentTarget)dialog.current?.close()}}>
       {selection && <article>
-        <div className={styles.detailImage}><Photo src={selection.channel[2]}/></div>
+        <div className={styles.detailImage}><Photo src={current?artwork(current):selection.channel[2]} alt={current?.alt}/></div>
         <button className={styles.close} aria-label="Close event" onClick={()=>dialog.current?.close()}>×</button>
         <div className={styles.copy}>
           <h2 id="event-name">{current?.title||selection.channel[0]}</h2>

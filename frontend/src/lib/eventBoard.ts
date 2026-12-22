@@ -1,32 +1,29 @@
 import { apiUrl } from "./api";
 
 export const channels = [
-  ["Football", "turf", "/images/football.webp"],
-  ["Box cricket", "turf", "/images/cricket ball.webp"],
-  ["Volleyball", "turf", "/images/volley ball.webp"],
+  ["Football", "turf", "/images/announcements/football.webp"],
+  ["Box cricket", "turf", "/images/announcements/cricket.webp"],
+  ["Volleyball", "turf", "/images/announcements/volleyball.webp"],
   ["Swimming", "pool", "/images/weekend-surge.jpg"],
   ["Co-working", "coworking", "/coworking/7-meeting.png"],
   ["Banquet", "banquet", "/banquet/02-occasions/birthday-hall.png"],
   ["Café", "cafe", "/uploads/cafe/favourites/01-cappuccino-croissant-2c47e8b1.png"],
 ] as const;
 export const statuses = ["Announced", "Registration open", "Registration closed", "Postponed", "Cancelled"];
-export type Notice = { id:string; channel:string; title:string; date:string; time:string; status:string; details:string };
-export const endpoint = apiUrl("/api/cms/events/announcements");
-
-export async function readBoard(request: typeof fetch = fetch): Promise<Notice[]> {
-  const res = await request(endpoint, { cache:"no-store" });
-  if (res.status === 404) {
-    const body = await res.json();
-    if (body.error === "CMS section not found") return [];
-  }
-  if (!res.ok) throw Error("Cannot load events");
-  const {data} = await res.json();
-  if (!Array.isArray(data?.items) || !data.items.every((item:Notice) =>
-    item && channels.some(([name])=>name===item.channel) && statuses.includes(item.status) &&
-    ["id","title","date","time","details"].every(key=>typeof item[key as keyof Notice] === "string")
-  )) throw Error("Invalid event board");
-  return data.items;
+export type Notice = { id:string; channel:string; title:string; date:string; time:string; status:string; details:string; image?:string; alt?:string; visible?:boolean; home?:boolean; booking?:boolean };
+export type Board = {enabled:boolean;home:boolean;booking:boolean;heading:string;items:Notice[];revision:number};
+export const endpoint = apiUrl("/api/admin/cms/events");
+export function artwork(notice:Partial<Notice>) {
+  const src = notice.image || channels.find(c=>c[0]===notice.channel)?.[2] || channels[0][2];
+  return src.startsWith("/uploads/") ? apiUrl(src) : src;
 }
+export async function publicBoard(placement:"home"|"booking"|"events",signal?:AbortSignal){
+  const res=await fetch(apiUrl("/api/events/announcements?placement="+placement),{cache:"no-store",signal});
+  if(!res.ok) throw Error("Cannot load announcements");
+  const {data}=await res.json();
+  return data as Pick<Board,"heading"|"items">;
+}
+export async function readBoard(){return (await publicBoard("events")).items}
 export function todayIST() {
   return new Date(Date.now()+330*60000).toISOString().slice(0,10);
 }

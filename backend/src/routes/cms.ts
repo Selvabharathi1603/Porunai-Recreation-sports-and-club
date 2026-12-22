@@ -25,7 +25,7 @@ cmsRouter.get("/cms", async (_req, res) => {
   try {
     const { rows } = await query(
       `SELECT id, page_key, section_key, content_json, is_visible, updated_at
-       FROM cms_sections
+       FROM cms_sections WHERE NOT (page_key='events' AND section_key='announcements')
        ORDER BY page_key ASC, section_key ASC`
     );
     res.setHeader("Cache-Control", "no-store, max-age=0");
@@ -61,6 +61,47 @@ cmsRouter.get("/cms/:pageKey/:sectionKey", async (req, res) => {
   }
 });
 
+function isSafeFooterHref(raw: unknown, requireHttps = false): boolean {
+  if (typeof raw !== "string") return false;
+  const trimmed = raw.trim();
+  if (!trimmed) return true;
+  if (requireHttps) {
+    return /^https:\/\//i.test(trimmed);
+  }
+  return /^(https?:\/\/|\/(?!\/)|tel:|mailto:)/i.test(trimmed);
+}
+
+function footerValidationError(content: Record<string, unknown>): string | null {
+  if (content.mapEmbedUrl !== undefined && content.mapEmbedUrl !== null && String(content.mapEmbedUrl).trim() !== "") {
+    if (!isSafeFooterHref(content.mapEmbedUrl, true)) {
+      return "Map embed URL must start with https://";
+    }
+  }
+  if (content.mapDirectionsUrl !== undefined && content.mapDirectionsUrl !== null && String(content.mapDirectionsUrl).trim() !== "") {
+    if (!isSafeFooterHref(content.mapDirectionsUrl)) {
+      return "Map directions URL must be a valid https://, http://, or / link.";
+    }
+  }
+  if (content.ctaHref !== undefined && !isSafeFooterHref(content.ctaHref)) {
+    return "CTA link must be a valid https://, http://, or / path.";
+  }
+  if (content.mascotUrl !== undefined && content.mascotUrl !== null && String(content.mascotUrl).trim() !== "") {
+    if (!isSafeFooterHref(content.mascotUrl)) {
+      return "Mascot image URL must be a valid https://, http://, or / path.";
+    }
+  }
+  if (Array.isArray(content.socialLinks)) {
+    for (const item of content.socialLinks) {
+      if (!item || typeof item !== "object") continue;
+      const href = (item as Record<string, unknown>).href;
+      if (href !== undefined && String(href).trim() !== "" && !isSafeFooterHref(href)) {
+        return "All social media links must start with https://, http://, tel:, mailto:, or /.";
+      }
+    }
+  }
+  return null;
+}
+
 // CMS: Upsert section + visibility
 cmsRouter.put("/cms/:pageKey/:sectionKey", async (req, res) => {
   try {
@@ -76,6 +117,14 @@ cmsRouter.put("/cms/:pageKey/:sectionKey", async (req, res) => {
       const error=presentationError(content_json);
       if(error || typeof is_visible!=="boolean"){
         res.status(400).json({error:error || "Visibility must be a boolean."});
+        return;
+      }
+    }
+
+    if (pageKey === "global" && sectionKey === "footer") {
+      const error = footerValidationError(content_json as Record<string, unknown>);
+      if (error) {
+        res.status(400).json({ error });
         return;
       }
     }
