@@ -334,11 +334,34 @@ export default function CafeMenuEditor({
               onChange={(e) => onChangeMenuBook({ ...menuBook, pageTurnEnabled: e.target.checked })}
               className="accent-[#F5C724]"
             />
-            <span>Enable desktop scroll page turn</span>
+            <span>Animate page turns on phones and desktops</span>
           </label>
         </div>
       </div>
 
+      <div className="rounded-xl border border-white/15 p-4 space-y-4">
+        <h4 className="font-semibold">Book cover and page turns</h4>
+        <label className="text-sm"><input type="checkbox" checked={menuBook.coverEnabled!==false}
+          onChange={e=>onChangeMenuBook({...menuBook,coverEnabled:e.target.checked})}/> Start with the book closed</label>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {([["coverBrand","Café name","Porunai Café",28],["coverTitle","Cover title","Menu",14],["openLabel","Opening hint","Scroll or tap to open",42]] as const).map(([key,label,fallback,limit])=>
+            <label key={key} className="text-xs">{label}
+              <input className={INPUT_CLS} maxLength={limit} placeholder={fallback} value={menuBook[key]||""}
+                onChange={e=>onChangeMenuBook({...menuBook,[key]:e.target.value})}/>
+            </label>)}
+          <label className="text-xs grid gap-2">Scroll per turn · {menuBook.scrollDistance??340}px
+            <input type="range" min="200" max="550" step="10" value={menuBook.scrollDistance??340}
+              onChange={e=>onChangeMenuBook({...menuBook,scrollDistance:Number(e.target.value)})}/>
+          </label>
+        </div>
+        <p className="text-xs text-white/75">Leave an image empty to use the original café artwork.</p>
+        <div className="grid gap-3 md:grid-cols-2">
+          {([["coverImageUrl","Front cover"],["woodTableImageUrl","Tabletop"],["openBookImageUrl","Open book"],["pageTextureUrl","Mobile paper"]] as const).map(([key,label])=>
+            <CafeMediaPicker key={key} label={label} sectionTag="cafe/menu" value={menuBook[key]||""}
+              mediaLibrary={mediaLibrary} onMediaChanged={onRefreshMedia}
+              onChange={url=>onChangeMenuBook({...menuBook,[key]:url})}/>)}
+        </div>
+      </div>
       {/* Categories & Items */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">

@@ -3,7 +3,7 @@
 import { API_BASE_URL } from "@/lib/api";
 import React, { useMemo, useRef, useState } from "react";
 import { motion, useScroll, useSpring, useTransform } from "framer-motion";
-import { Calculator, Check, Copy, MessageCircle, Wallet } from "lucide-react";
+import { Check, Copy, MessageCircle, Wallet } from "lucide-react";
 
 interface SplitBillSectionProps {
   syncedFee?: number | null;
@@ -20,9 +20,9 @@ export default function SplitBillSection({ syncedFee }: SplitBillSectionProps) {
   const hangRotate = useTransform(smooth, [0, 1], [-3, 0]);
 
   const [sportPreset, setSportPreset] = useState<"football" | "volleyball" | "cricket">("football");
-  const [totalFeeInput, setTotalFeeInput] = useState<string>(
-    syncedFee ? String(syncedFee) : "999",
-  );
+  const [feeEdit, setFeeEdit] = useState<{source?:number|null;value:string}>();
+  const totalFeeInput = feeEdit && feeEdit.source === syncedFee ? feeEdit.value : String(syncedFee || 999);
+  const setTotalFeeInput = (value:string) => setFeeEdit({source:syncedFee,value});
   const [playerCountInput, setPlayerCountInput] = useState<string>("10");
 
   const applySportPreset = (sport: "football" | "volleyball" | "cricket") => {
@@ -50,11 +50,7 @@ export default function SplitBillSection({ syncedFee }: SplitBillSectionProps) {
 
   const apiBase = API_BASE_URL;
 
-  React.useEffect(() => {
-    if (syncedFee && syncedFee > 0) {
-      setTotalFeeInput(String(syncedFee));
-    }
-  }, [syncedFee]);
+
 
   const numericFee = Math.max(0, Number(totalFeeInput) || 0);
   const numericPlayers = Math.max(

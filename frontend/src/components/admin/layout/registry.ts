@@ -83,6 +83,7 @@ export const modules = [
     ["home-settings", "Homepage", "/"],
     ["turf-cms", "Turf page", "/turf"],
     ["pool-cms", "Pool page", "/pool"],
+    ["events-cms", "Event announcements", "/events"],
     ["about-cms", "About us", "/about"],
     ["book-cms", "Book now", "/book-now"],
     ["membership", "Membership page", "/membership"],

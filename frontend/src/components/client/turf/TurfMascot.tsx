@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 
 import React, { useEffect, useRef } from "react";
 import gsap from "gsap";
@@ -88,7 +89,7 @@ export default function TurfMascot({
       className="pointer-events-none hidden lg:flex items-end justify-start absolute inset-y-0 left-0 z-0 w-[300px] xl:w-[390px] 2xl:w-[460px] select-none"
     >
       <div className="absolute bottom-12 left-6 h-72 w-72 rounded-full bg-[#FED93C]/12 blur-3xl" />
-      <img
+      <Image width={384} height={384} unoptimized
         ref={imgRef}
         src={src}
         alt="Porunai Turf Mascot"

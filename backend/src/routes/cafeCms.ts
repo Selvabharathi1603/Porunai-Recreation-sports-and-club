@@ -552,7 +552,7 @@ cafeCmsRouter.get("/admin/cms/cafe", async (_req: Request, res: Response) => {
       query(`SELECT * FROM pricing_configs WHERE service_slug = 'cafe' LIMIT 1`),
       query(`SELECT * FROM facility_schedules WHERE service_slug = 'cafe' LIMIT 1`),
       query(
-        `SELECT id, booking_reference, item_title, customer_name, customer_phone, booking_date, start_time, end_time, total_amount, booking_status, payment_status, source, created_at
+        `SELECT id, booking_reference, (SELECT name FROM service_resources WHERE id = service_bookings.resource_id) AS item_title, customer_name, customer_phone, booking_date, start_time, end_time, total_amount, booking_status, payment_status, source, created_at
          FROM service_bookings
          WHERE service_slug = 'cafe'
          ORDER BY created_at DESC

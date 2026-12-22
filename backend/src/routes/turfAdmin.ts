@@ -245,6 +245,18 @@ turfAdminRouter.post("/turf/calculate-price", async (req: Request, res: Response
   }
 });
 
+// Public display settings only. Booking prices and availability stay in the booking engine.
+turfAdminRouter.get("/turf/presentation", async (_req, res) => {
+  const {rows}=await query(`SELECT section_key, content_json, is_visible
+    FROM cms_sections WHERE page_key='turf'
+    AND section_key IN ('hero','arena','facilities','booking_ui')`);
+  const sections=Object.fromEntries(rows.map(row=>[row.section_key,{
+    ...(row.section_key==="booking_ui" ? {} : row.content_json),is_visible:row.is_visible
+  }]));
+  res.setHeader("Cache-Control","no-store");
+  res.json({sections});
+});
+
 turfAdminRouter.get("/turf/cms", async (_req: Request, res: Response) => {
   try {
     const [cmsRows, sports, config] = await Promise.all([

@@ -1,14 +1,13 @@
 "use client";
 
 import React, { useState } from "react";
+import {usePresentation} from "./usePresentation";
 import TurfHeroSection from "./TurfHeroSection";
 import TurfArenaShowcase from "./TurfArenaShowcase";
 import BookingSlotsSection from "./BookingSlotsSection";
-import SplitBillSection from "./SplitBillSection";
-import TeammateMatchSection from "./TeammateMatchSection";
 
 export default function TurfPageClient() {
-  const [syncedFee, setSyncedFee] = useState<number | null>(null);
+  const sections=usePresentation();
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const showToast = (msg: string) => {
@@ -20,16 +19,13 @@ export default function TurfPageClient() {
 
   return (
     <div className="bg-[#122B21] text-[#F4F6F5]">
-      <TurfHeroSection />
-      <TurfArenaShowcase />
-      <BookingSlotsSection
-        onBookingComplete={(summaryText, fee) => {
-          setSyncedFee(fee);
+      {sections.hero?.is_visible !== false && <TurfHeroSection sections={sections} />}
+      {sections.arena?.is_visible !== false && <TurfArenaShowcase sections={sections} />}
+      {sections.booking_ui?.is_visible !== false && <BookingSlotsSection
+        onBookingComplete={(summaryText) => {
           showToast(`Reserved: ${summaryText}`);
         }}
-      />
-      <SplitBillSection syncedFee={syncedFee} />
-      <TeammateMatchSection onNotify={showToast} />
+      />}
 
       {toastMessage && (
         <div

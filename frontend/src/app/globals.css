@@ -192,3 +192,11 @@
       inset 0 1px 1px rgba(255, 255, 255, 0.65);
   }
 }
+/* Touch counterparts for the shared public card and button interactions. */
+@media (hover: none) and (prefers-reduced-motion: no-preference) {
+  .club-public :where(button,a[href]):not(:disabled):active {scale:.975;transition:scale .14s ease-out}
+  .club-public .group:active img[class*="group-hover:scale-"] {scale:1.05}
+  .club-public .group:active [class*="group-hover:opacity-100"] {opacity:1}
+  .club-public .group:active [class*="group-hover:translate-x-full"] {translate:100% 0}
+  .club-public .group:active [class*="group-hover:text-[#F5C724]"] {color:#f5c724}
+}

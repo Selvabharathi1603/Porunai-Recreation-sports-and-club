@@ -1,5 +1,7 @@
 "use client";
+import Image from "next/image";
 
+import { useReducedMotion } from "framer-motion";
 import React, { useEffect, useRef, useState } from "react";
 import {
   ArrowUpRight,
@@ -8,73 +10,26 @@ import {
   ChevronRight,
 } from "lucide-react";
 
-interface HeroSlide {
-  id: "football" | "volleyball" | "cricket";
-  shortLabel: string;
-  bgWord: string;
-  badgeEn: string;
-  badgeTa: string;
-  imageSrc: string;
-  imageAlt: string;
-}
+import { fields, slidesFor, type Sections } from "./presentation";
 
-const HERO_SLIDES: HeroSlide[] = [
-  {
-    id: "football",
-    shortLabel: "Football",
-    bgWord: "FOOTBALL",
-    badgeEn: "5v5 & 7v7 Floodlight Turf",
-    badgeTa: "ஃபுட்பால் களம்",
-    imageSrc: encodeURI("/images/football turf  3d.webp"),
-    imageAlt: "Football Court 3D Arena at Porunai Sports Club",
-  },
-  {
-    id: "volleyball",
-    shortLabel: "Volleyball",
-    bgWord: "VOLLEYBALL",
-    badgeEn: "18m × 9m Pro Court",
-    badgeTa: "வாலிபால் களம்",
-    imageSrc: encodeURI("/images/voley  ball tuf 3d.webp"),
-    imageAlt: "Volleyball Court 3D Arena at Porunai Sports Club",
-  },
-  {
-    id: "cricket",
-    shortLabel: "Cricket",
-    bgWord: "CRICKET",
-    badgeEn: "22-Yard Box Cricket",
-    badgeTa: "கிரிக்கெட் களம்",
-    imageSrc: encodeURI("/images/cricket turf 3d.webp"),
-    imageAlt: "Cricket Turf 3D Arena at Porunai Sports Club",
-  },
-];
-
-const ROTATION_INTERVAL_MS = 2800;
-
-export default function TurfHeroSection() {
+export default function TurfHeroSection({sections = {}}:{sections?:Sections}) {
+  const data = fields("hero",sections.hero);
+  const HERO_SLIDES = slidesFor(data);
+  const rotationMs = Math.max(1500, Number(data.rotationMs) || 2800);
+  const count = HERO_SLIDES.length;
   const [activeIndex, setActiveIndex] = useState<number>(0);
   const [isUserInteracting, setIsUserInteracting] = useState<boolean>(false);
-  const [prefersReducedMotion, setPrefersReducedMotion] =
-    useState<boolean>(false);
+  const prefersReducedMotion = useReducedMotion();
   const [pointerTilt, setPointerTilt] = useState({ rx: 0, ry: 0 });
   const stageRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setPrefersReducedMotion(media.matches);
-    const handler = (e: MediaQueryListEvent) =>
-      setPrefersReducedMotion(e.matches);
-    media.addEventListener("change", handler);
-    return () => media.removeEventListener("change", handler);
-  }, []);
-
-  useEffect(() => {
-    if (prefersReducedMotion || isUserInteracting) return;
+    if (data.autoRotate !== "true" || prefersReducedMotion || isUserInteracting) return;
     const interval = window.setInterval(() => {
-      setActiveIndex((prev) => (prev + 1) % HERO_SLIDES.length);
-    }, ROTATION_INTERVAL_MS);
+      setActiveIndex((prev) => (prev + 1) % count);
+    }, rotationMs);
     return () => window.clearInterval(interval);
-  }, [prefersReducedMotion, isUserInteracting]);
+  }, [prefersReducedMotion, isUserInteracting, data.autoRotate, count, rotationMs]);
 
   const handleSelectSport = (idx: number) => {
     setActiveIndex(idx);
@@ -93,7 +48,7 @@ export default function TurfHeroSection() {
   };
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (prefersReducedMotion) return;
+    if (prefersReducedMotion || data.tilt !== "true") return;
     const el = stageRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
@@ -133,13 +88,14 @@ export default function TurfHeroSection() {
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-0"
       >
-        <img
-          src={encodeURI("/images/turf bg.webp")}
+        {data.backgroundImage && <Image fill sizes="100vw" loading="eager"
+          src={data.backgroundImage} unoptimized={/^https?:/.test(data.backgroundImage)}
+          style={{opacity:Number(data.opacity)/100}}
+          fetchPriority="high"
           alt=""
-          className="h-full w-full object-cover object-center opacity-70 contrast-115"
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#091711]/90 via-[#122B21]/72 to-[#091711]/65" />
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_72%_50%,rgba(245,199,36,0.22),transparent_60%)]" />
+          className="h-full w-full object-cover object-[54%_center] lg:object-center"
+        />}
+        <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(5,23,16,.72),rgba(5,23,16,.52)_42%,rgba(5,23,16,.16)_80%)] lg:bg-[linear-gradient(90deg,rgba(5,23,16,.78),rgba(5,23,16,.58)_35%,rgba(5,23,16,.12)_70%)]" />
       </div>
 
       {/* Main Split Container */}
@@ -151,19 +107,14 @@ export default function TurfHeroSection() {
               id="turf-hero-heading"
               className="text-3xl sm:text-4xl lg:text-[43px] font-black tracking-tight text-[#F4F6F5] leading-[1.14]"
             >
-              Football, Volleyball &amp; Cricket{" "}
+              {data.headlineEn}{" "}
               <span className="text-[#F5C724] block mt-1">
-                ஒரே இடத்தில் — Book &amp; Play
+                {data.headlineTa}
               </span>
             </h1>
 
             <p className="mt-3.5 max-w-xl text-xs sm:text-sm lg:text-[15px] leading-relaxed text-[#d2e4dc]">
-              Play{" "}
-              <strong className="text-[#F4F6F5] font-bold">Football</strong>,{" "}
-              <strong className="text-[#F4F6F5] font-bold">Volleyball</strong>,
-              and <strong className="text-[#F4F6F5] font-bold">Cricket</strong>{" "}
-              under bright floodlights in Tirunelveli. உங்க டீமுடன் எளிதாக
-              ஸ்லாட் புக் செய்து, கட்டணத்தை பகிர்ந்து விளையாடுங்கள்.
+              {data.descriptionEn} {data.descriptionTa}
             </p>
 
             {/* Interactive All-3-Sports Selector Pills */}
@@ -195,21 +146,21 @@ export default function TurfHeroSection() {
 
             {/* Primary Action Buttons */}
             <div className="mt-6 flex flex-wrap items-center gap-3">
-              <a
+              {sections.booking_ui?.is_visible !== false && data.primaryCta && <a
                 href="#book-slots"
                 className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#F5C724] via-[#ffe066] to-[#d4a10b] px-5 py-2.5 text-xs sm:text-sm font-black uppercase tracking-wider text-[#122B21] shadow-[0_12px_26px_-6px_rgba(245,199,36,0.5)] hover:brightness-105 active:scale-[0.98] transition-all"
               >
                 <CalendarCheck className="h-4 w-4" />
-                <span>Book Slots</span>
-              </a>
+                <span>{data.primaryCta}</span>
+              </a>}
 
-              <a
+              {sections.arena?.is_visible !== false && data.secondaryCta && <a
                 href="#about-turf"
                 className="inline-flex items-center gap-1.5 rounded-xl border border-[#F5C724]/40 bg-[#142f24]/90 px-5 py-2.5 text-xs sm:text-sm font-bold text-[#F4F6F5] hover:border-[#F5C724] hover:text-[#F5C724] transition-all"
               >
-                <span>About the Turf</span>
+                <span>{data.secondaryCta}</span>
                 <ArrowUpRight className="h-3.5 w-3.5 text-[#F5C724]" />
-              </a>
+              </a>}
             </div>
           </div>
 
@@ -276,7 +227,7 @@ export default function TurfHeroSection() {
                       }`}
                     />
 
-                    <img
+                    {slide.imageSrc && <Image unoptimized={/^https?:/.test(slide.imageSrc)} width={800} height={600} sizes="(max-width: 700px) 96vw, 660px"
                       src={slide.imageSrc}
                       alt={slide.imageAlt}
                       className={`relative w-full h-[235px] sm:h-[290px] lg:h-[330px] object-contain ${
@@ -284,7 +235,7 @@ export default function TurfHeroSection() {
                           ? "brightness-95 contrast-115 drop-shadow-[0_24px_34px_rgba(0,0,0,0.92)]"
                           : "brightness-75 contrast-110 drop-shadow-[0_12px_20px_rgba(0,0,0,0.75)]"
                       }`}
-                    />
+                    />}
                   </button>
                 );
               })}

@@ -4,7 +4,6 @@ import {staffFetch} from '../staffFetch';
 import { API_BASE_URL } from "@/lib/api";
 import React, { useCallback, useEffect, useState } from "react";
 import {
-  CheckCircle2,
   Eye,
   EyeOff,
   ExternalLink,
@@ -15,17 +14,17 @@ import {
   RefreshCw,
   Save,
   Shield,
-  Sparkles,
   Trash2,
   Upload,
 } from "lucide-react";
-import { TurfConfigData } from "@/components/client/turf/turfData";
+import Image from "next/image";
+import {defaults,fields,type Panel,type Fields} from "@/components/client/turf/presentation";
 import { useToast } from "@/components/shared/ToastContext";
 import { formatBytes, prepareUploadPayload } from "@/lib/mediaCompress";
 
 const API_BASE = API_BASE_URL;
 
-type CmsStudioTab = "booking_ui" | "mascot" | "hero" | "whatsapp" | "media" | "split_footer";
+type CmsStudioTab = "booking_ui" | Panel | "whatsapp" | "media" | "footer";
 
 interface MediaAssetRow {
   id: string;
@@ -128,7 +127,7 @@ const BILINGUAL_FIELD_GROUPS: {
 
 export default function TurfCmsStudio() {
   const { showToast } = useToast();
-  const [activeTab, setActiveTab] = useState<CmsStudioTab>("booking_ui");
+  const [activeTab, setActiveTab] = useState<CmsStudioTab>("hero");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -136,35 +135,16 @@ export default function TurfCmsStudio() {
   const [bookingUi, setBookingUi] = useState<Record<string, string>>(DEFAULT_BOOKING_UI);
   const [bookingUiVisible, setBookingUiVisible] = useState(true);
 
-  const [heroFields, setHeroFields] = useState<Record<string, string>>({
-    heroTitle: "ONE TURF. THREE SPORTS.",
-    heroTamil: "பொருநை விளையாட்டு மைதானம்",
-    heroSubcopy:
-      "FIFA-grade shock-pad turf shared seamlessly across Football, Cricket & Volleyball from 6 AM to 2 AM.",
-    heroPrimaryCta: "Book Porunai Turf",
-    heroSecondaryCta: "Explore Turf Layers",
-  });
-  const [heroVisible, setHeroVisible] = useState(true);
-
-  const [splitFields, setSplitFields] = useState<Record<string, string>>({
-    splitEyebrow: "Squad Bill Splitter",
-    splitTitle: "Split the session fairly across players",
-    mateEyebrow: "Find Teammates",
-    mateTitle: "Fill your squad before kick-off",
-  });
+  const [content,setContent]=useState(defaults);
+  const [shown,setShown]=useState({hero:true,arena:true,facilities:true});
+  const [ready,setReady]=useState(false);
+  const [busyImage,setBusyImage]=useState("");
   const [footerFields, setFooterFields] = useState<Record<string, string>>({
     footAddress: "Porunai Sports & Recreation Club, Tirunelveli",
     footPhone: "+91 98421 00000",
     footHours: "06:00 AM – 02:00 AM Next Day",
     footCopyright: "© Porunai Sports & Recreation Club",
   });
-
-  // Mascot (stored cleanly inside turf_config)
-  const [publishedConfig, setPublishedConfig] = useState<TurfConfigData | null>(null);
-  const [mascotVisible, setMascotVisible] = useState(true);
-  const [mascotAnim, setMascotAnim] = useState(true);
-  const [mascotUrl, setMascotUrl] = useState("/images/mascot/turf-mascot.png");
-  const [uploadingMascot, setUploadingMascot] = useState(false);
 
   // WhatsApp Template
   const [waBody, setWaBody] = useState(
@@ -179,15 +159,16 @@ export default function TurfCmsStudio() {
 
   const loadAll = useCallback(async () => {
     setLoading(true);
+    setReady(false);
     try {
-      const [cmsRes, cfgRes, intRes, mediaRes] = await Promise.all([
+      const [cmsRes, intRes, mediaRes] = await Promise.all([
         staffFetch(`${API_BASE}/api/turf/cms`),
-        staffFetch(`${API_BASE}/api/admin/turf/config`),
         staffFetch(`${API_BASE}/api/admin/integrations`),
         staffFetch(`${API_BASE}/api/admin/turf/media`),
       ]);
 
-      if (cmsRes.ok) {
+      if (!cmsRes.ok) throw new Error("Could not load the saved Turf settings.");
+      {
         const cmsData = await cmsRes.json();
         const secs = cmsData.sections || {};
         if (secs.booking_ui) {
@@ -196,48 +177,21 @@ export default function TurfCmsStudio() {
           setBookingUi({
             ...DEFAULT_BOOKING_UI,
             ...(Object.fromEntries(
-              Object.entries(rest).map(([k, v]) => [k, String(v ?? "")])
+              Object.entries(rest).filter(([key])=>key!=="is_visible").map(([k, v]) => [k, String(v ?? "")])
             )),
           });
         }
-        if (secs.hero) {
-          const { is_visible, ...rest } = secs.hero as Record<string, unknown>;
-          setHeroVisible(is_visible !== false);
-          setHeroFields((prev) => ({
-            ...prev,
-            ...(Object.fromEntries(
-              Object.entries(rest).map(([k, v]) => [k, String(v ?? "")])
-            )),
-          }));
-        }
-        if (secs.split) {
-          const { is_visible: _v, ...rest } = secs.split as Record<string, unknown>;
-          setSplitFields((prev) => ({
-            ...prev,
-            ...(Object.fromEntries(
-              Object.entries(rest).map(([k, v]) => [k, String(v ?? "")])
-            )),
-          }));
-        }
+        setContent({hero:fields("hero",secs.hero),arena:fields("arena",secs.arena),facilities:fields("facilities",secs.facilities)});
+        setShown({hero:secs.hero?.is_visible!==false,arena:secs.arena?.is_visible!==false,facilities:secs.facilities?.is_visible!==false});
+        setReady(true);
         if (secs.footer) {
-          const { is_visible: _v, ...rest } = secs.footer as Record<string, unknown>;
+          const rest = secs.footer as Record<string, unknown>;
           setFooterFields((prev) => ({
             ...prev,
             ...(Object.fromEntries(
-              Object.entries(rest).map(([k, v]) => [k, String(v ?? "")])
+              Object.entries(rest).filter(([key])=>key!=="is_visible").map(([k, v]) => [k, String(v ?? "")])
             )),
           }));
-        }
-      }
-
-      if (cfgRes.ok) {
-        const cfgData = await cfgRes.json();
-        const pub = cfgData.published as TurfConfigData | undefined;
-        if (pub) {
-          setPublishedConfig(pub);
-          setMascotVisible(pub.mascot_visible);
-          setMascotAnim(pub.mascot_animation_enabled);
-          setMascotUrl(pub.mascot_image_url || "/images/mascot/turf-mascot.png");
         }
       }
 
@@ -283,7 +237,12 @@ export default function TurfCmsStudio() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ content_json: contentJson, is_visible: isVisible }),
       });
-      if (!res.ok) throw new Error("Save failed");
+      if (!res.ok) {
+        const error=await res.json().catch(()=>({}));
+        showToast(error.error || "Save failed", "error");
+        return;
+      }
+      try {localStorage.setItem("porunai-presentation",String(Date.now()))} catch { /* Storage may be disabled. */ }
       showToast(`${sectionKey.toUpperCase()} copy saved live to database.`, "success");
     } catch {
       showToast(`Failed to save ${sectionKey} CMS section.`, "error");
@@ -320,37 +279,6 @@ export default function TurfCmsStudio() {
       );
     }
     return fullUrl;
-  };
-
-  const saveMascotConfig = async () => {
-    if (!publishedConfig) return;
-    setSaving(true);
-    try {
-      const updated = {
-        ...publishedConfig,
-        mascot_visible: mascotVisible,
-        mascot_animation_enabled: mascotAnim,
-        mascot_image_url: mascotUrl,
-      };
-      const draftRes = await staffFetch(`${API_BASE}/api/admin/turf/config/draft`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(updated),
-      });
-      if (!draftRes.ok) throw new Error("Draft update failed");
-      const pubRes = await staffFetch(`${API_BASE}/api/admin/turf/config/publish`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ effectiveStrategy: "IMMEDIATE" }),
-      });
-      if (!pubRes.ok) throw new Error("Publish failed");
-      showToast("Mascot settings published live to /turf.", "success");
-      await loadAll();
-    } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : "Failed to save mascot config.", "error");
-    } finally {
-      setSaving(false);
-    }
   };
 
   const saveWhatsAppTemplate = async () => {
@@ -403,9 +331,9 @@ export default function TurfCmsStudio() {
           <div className="inline-flex items-center gap-2 rounded-full bg-[#FED93C]/15 border border-[#FED93C]/35 px-3 py-1 text-[11px] font-bold text-[#FED93C]">
             <Languages className="w-3.5 h-3.5" /> Bilingual Turf CMS Studio (EN & TA)
           </div>
-          <h2 className="text-xl font-bold mt-2">Customer Copy, Mascot, WhatsApp & Media</h2>
+          <h2 className="text-xl font-bold mt-2">Turf page, Facilities menu & booking content</h2>
           <p className="text-xs text-[#ADC6BC] mt-0.5">
-            Operational pricing, session duration, and operating hours live inside Booking Settings & Pricing — zero duplicate prices stored here.
+            Manage prices, session lengths and opening hours in Booking Settings & Pricing.
           </p>
         </div>
 
@@ -432,12 +360,13 @@ export default function TurfCmsStudio() {
       <div className="flex flex-wrap gap-1.5 rounded-2xl border border-white/10 bg-[#0B1F19]/85 p-1.5">
         {(
           [
-            ["booking_ui", "Booking Flow Copy (EN & TA)"],
-            ["mascot", "Mascot & Animations"],
-            ["hero", "Turf Hero Copy"],
+            ["hero", "Turf Hero"],
+            ["arena", "Layers & Sports"],
+            ["booking_ui", "Booking Flow (EN & TA)"],
+            ["facilities", "Facilities Menu · Sitewide"],
             ["whatsapp", "WhatsApp Templates"],
             ["media", "Media Library"],
-            ["split_footer", "Split-Bill & Footer"],
+            ["footer", "Footer"],
           ] as [CmsStudioTab, string][]
         ).map(([id, label]) => (
           <button
@@ -569,185 +498,22 @@ export default function TurfCmsStudio() {
           )}
 
           {/* MASCOT CONTROLS */}
-          {activeTab === "mascot" && (
-            <div className="rounded-3xl border border-white/15 bg-[#142D27]/70 backdrop-blur-xl p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-              <div className="lg:col-span-5 rounded-2xl border border-white/10 bg-[#0B1F19]/80 p-6 flex flex-col items-center justify-center gap-4">
-                {mascotUrl ? (
-                  <img
-                    src={mascotUrl}
-                    alt="Porunai Turf Mascot"
-                    className={`h-48 w-auto object-contain transition-transform ${
-                      mascotAnim && mascotVisible ? "animate-pulse" : ""
-                    }`}
-                  />
-                ) : (
-                  <div className="h-48 flex items-center justify-center text-xs text-[#ADC6BC]">
-                    No mascot asset selected
-                  </div>
-                )}
-                <div className="flex flex-wrap gap-2 justify-center">
-                  <label className="inline-flex items-center gap-1.5 rounded-xl bg-[#FED93C] text-[#0B1F19] px-4 py-2 text-xs font-extrabold cursor-pointer hover:brightness-105">
-                    <Upload className="w-3.5 h-3.5" />
-                    {uploadingMascot ? "Uploading..." : "Upload / Replace"}
-                    <input
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      onChange={async (e) => {
-                        const file = e.target.files?.[0];
-                        if (!file) return;
-                        setUploadingMascot(true);
-                        try {
-                          const url = await uploadFileToServer(file, "mascot", "Porunai Turf Mascot");
-                          setMascotUrl(url);
-                          showToast("Mascot uploaded. Click Save & Publish Mascot.", "success");
-                        } catch {
-                          showToast("Mascot upload failed.", "error");
-                        } finally {
-                          setUploadingMascot(false);
-                        }
-                      }}
-                    />
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => setMascotUrl("/images/mascot/turf-mascot.png")}
-                    className="rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-semibold text-[#ADC6BC] hover:text-white"
-                  >
-                    Restore Default
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMascotVisible(false);
-                      setMascotUrl("");
-                    }}
-                    className="rounded-xl border border-rose-400/30 bg-rose-500/15 px-3 py-2 text-xs font-semibold text-rose-200 hover:bg-rose-500/25"
-                  >
-                    Remove
-                  </button>
-                </div>
-              </div>
-
-              <div className="lg:col-span-7 space-y-4">
-                <h3 className="text-lg font-bold text-white flex items-center gap-2">
-                  <Sparkles className="w-5 h-5 text-[#FED93C]" /> Mascot Visibility & Micro-Interactions
-                </h3>
-                <p className="text-xs text-[#ADC6BC]">
-                  Positioned cleanly along the booking panel edge without obstructing inputs, slot cards, or mobile navigation. Respects user `prefers-reduced-motion`.
-                </p>
-
-                <div className="space-y-3 rounded-2xl border border-white/10 bg-[#0B1F19]/65 p-4">
-                  <label className="flex items-center justify-between cursor-pointer">
-                    <div>
-                      <div className="text-sm font-bold text-white">Show Mascot on Turf Page</div>
-                      <div className="text-[11px] text-[#ADC6BC]">
-                        Toggle visibility on customer `/turf` booking flow
-                      </div>
-                    </div>
-                    <input
-                      type="checkbox"
-                      checked={mascotVisible}
-                      onChange={(e) => setMascotVisible(e.target.checked)}
-                      className="accent-[#FED93C] w-5 h-5"
-                    />
-                  </label>
-
-                  <label className="flex items-center justify-between cursor-pointer border-t border-white/10 pt-3">
-                    <div>
-                      <div className="text-sm font-bold text-white">Interactive Animations Enabled</div>
-                      <div className="text-[11px] text-[#ADC6BC]">
-                        Gentle float + reactive bounce on sport selection, timing selection, and confirmation
-                      </div>
-                    </div>
-                    <input
-                      type="checkbox"
-                      checked={mascotAnim}
-                      onChange={(e) => setMascotAnim(e.target.checked)}
-                      className="accent-[#FED93C] w-5 h-5"
-                    />
-                  </label>
-
-                  <div className="border-t border-white/10 pt-3">
-                    <label className="text-[11px] font-semibold text-[#ADC6BC]">
-                      Mascot Image URL
-                    </label>
-                    <input
-                      type="text"
-                      value={mascotUrl}
-                      onChange={(e) => setMascotUrl(e.target.value)}
-                      className="mt-1 w-full rounded-xl border border-white/15 bg-[#142D27]/75 px-3 py-2 text-xs text-white focus:border-[#FED93C] outline-none"
-                    />
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  disabled={saving}
-                  onClick={() => void saveMascotConfig()}
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#FED93C] text-[#0B1F19] px-5 py-2.5 text-xs font-extrabold hover:brightness-105 disabled:opacity-60"
-                >
-                  {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
-                  Save & Publish Mascot Settings
-                </button>
-              </div>
-            </div>
+          {(activeTab==="hero" || activeTab==="arena" || activeTab==="facilities") && (
+            <DisplayEditor key={activeTab} panel={activeTab} value={content[activeTab]} visible={shown[activeTab]}
+              toggle={()=>setShown(prev=>({...prev,[activeTab]:!prev[activeTab]}))}
+              busy={busyImage} disabled={saving || !ready}
+              update={(key,text)=>setContent(prev=>({...prev,[activeTab]:{...prev[activeTab],[key]:text}}))}
+              save={()=>void saveCmsSection(activeTab,content[activeTab],shown[activeTab])}
+              upload={async(key,file)=>{
+                setBusyImage(key);
+                try{
+                  const url=await uploadFileToServer(file,activeTab,key);
+                  setContent(prev=>({...prev,[activeTab]:{...prev[activeTab],[key]:url}}));
+                }catch{showToast("Image upload failed. Please retry.","error")}
+                finally{setBusyImage("")}
+              }} />
           )}
 
-          {/* HERO COPY */}
-          {activeTab === "hero" && (
-            <div className="rounded-3xl border border-white/15 bg-[#142D27]/70 backdrop-blur-xl p-6 space-y-5">
-              <div className="flex items-center justify-between border-b border-white/10 pb-4">
-                <div>
-                  <h3 className="text-base font-bold">Turf Hero Section Copy</h3>
-                  <p className="text-xs text-[#ADC6BC]">
-                    Keep copy aligned with Porunai&apos;s single unified Turf arena.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setHeroVisible((v) => !v)}
-                  className="rounded-xl border border-white/15 bg-[#0B1F19]/80 px-3 py-1.5 text-xs font-semibold text-[#ADC6BC]"
-                >
-                  {heroVisible ? "Visible" : "Hidden"}
-                </button>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {Object.entries(heroFields).map(([k, v]) => (
-                  <div key={k} className={k === "heroSubcopy" ? "md:col-span-2" : ""}>
-                    <label className="text-[11px] font-semibold text-[#ADC6BC]">{k}</label>
-                    {k === "heroSubcopy" ? (
-                      <textarea
-                        rows={2}
-                        value={v}
-                        onChange={(e) => setHeroFields((p) => ({ ...p, [k]: e.target.value }))}
-                        className="mt-1 w-full rounded-xl border border-white/15 bg-[#0B1F19]/75 px-3 py-2 text-xs text-white focus:border-[#FED93C] outline-none"
-                      />
-                    ) : (
-                      <input
-                        type="text"
-                        value={v}
-                        onChange={(e) => setHeroFields((p) => ({ ...p, [k]: e.target.value }))}
-                        className="mt-1 w-full rounded-xl border border-white/15 bg-[#0B1F19]/75 px-3 py-2 text-xs text-white focus:border-[#FED93C] outline-none"
-                      />
-                    )}
-                  </div>
-                ))}
-              </div>
-
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() => void saveCmsSection("hero", heroFields, heroVisible)}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#FED93C] text-[#0B1F19] px-5 py-2.5 text-xs font-extrabold hover:brightness-105"
-              >
-                <Save className="w-4 h-4" /> Save Hero Copy
-              </button>
-            </div>
-          )}
-
-          {/* WHATSAPP TEMPLATES */}
           {activeTab === "whatsapp" && (
             <div className="rounded-3xl border border-white/15 bg-[#142D27]/70 backdrop-blur-xl p-6 space-y-5">
               <div className="flex items-center justify-between border-b border-white/10 pb-4">
@@ -868,7 +634,7 @@ export default function TurfCmsStudio() {
                       className="rounded-2xl border border-white/15 bg-[#0B1F19]/75 overflow-hidden flex flex-col"
                     >
                       <div className="h-36 bg-[#06130F] relative">
-                        <img src={a.url} alt={a.alt_text || a.filename} className="w-full h-full object-cover" />
+                        <Image unoptimized fill src={a.url} alt={a.alt_text || a.filename} className="w-full h-full object-cover" />
                         {a.is_protected && (
                           <span className="absolute top-2 left-2 inline-flex items-center gap-1 rounded-full bg-[#0B1F19]/90 border border-[#FED93C]/40 px-2 py-0.5 text-[10px] font-bold text-[#FED93C]">
                             <Shield className="w-3 h-3" /> Protected
@@ -910,32 +676,8 @@ export default function TurfCmsStudio() {
             </div>
           )}
 
-          {/* SPLIT BILL & FOOTER */}
-          {activeTab === "split_footer" && (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-              <div className="rounded-3xl border border-white/15 bg-[#142D27]/70 p-6 space-y-4">
-                <h3 className="text-base font-bold">Split-Bill & Teammate Finder Copy</h3>
-                {Object.entries(splitFields).map(([k, v]) => (
-                  <div key={k}>
-                    <label className="text-[11px] font-semibold text-[#ADC6BC]">{k}</label>
-                    <input
-                      type="text"
-                      value={v}
-                      onChange={(e) => setSplitFields((p) => ({ ...p, [k]: e.target.value }))}
-                      className="mt-1 w-full rounded-xl border border-white/15 bg-[#0B1F19]/80 px-3 py-2 text-xs text-white"
-                    />
-                  </div>
-                ))}
-                <button
-                  type="button"
-                  disabled={saving}
-                  onClick={() => void saveCmsSection("split", splitFields, true)}
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#FED93C] text-[#0B1F19] px-4 py-2 text-xs font-extrabold"
-                >
-                  <Save className="w-3.5 h-3.5" /> Save Split Copy
-                </button>
-              </div>
-
+          {activeTab === "footer" && (
+            <div>
               <div className="rounded-3xl border border-white/15 bg-[#142D27]/70 p-6 space-y-4">
                 <h3 className="text-base font-bold">Turf Footer Copy</h3>
                 {Object.entries(footerFields).map(([k, v]) => (
@@ -964,4 +706,59 @@ export default function TurfCmsStudio() {
       )}
     </div>
   );
+}
+
+const labels:Fields={
+  headlineEn:"Heading",headlineTa:"Tamil heading",descriptionEn:"Description",descriptionTa:"Tamil description",
+  primaryCta:"Booking button",secondaryCta:"About button",rotationMs:"Time between slides (ms)",
+  blur:"Glass blur (px)",opacity:"Opacity (%)",transitionMs:"Menu transition (ms)",img:"Layer image",
+  spec:"Specification",gear:"Gear tip",bookLabel:"Booking button · use {sport} for the sport name",
+  tilt:"Pointer tilt",scrollLayers:"Change layers on scroll",autoRotate:"Automatic rotation",
+  badgeEn:"English caption",badgeTa:"Tamil caption",imageSrc:"Court image",bgWord:"Background word",
+  imageAlt:"Image description",ballImg:"Ball image",visible:"Show in menu"
+};
+function DisplayEditor({panel,value,visible,toggle,update,save,busy,disabled,upload}:{
+  panel:Panel; value:Fields; visible:boolean; toggle:()=>void; update:(key:string,text:string)=>void;
+  save:()=>void; busy:string; disabled:boolean; upload:(key:string,file:File)=>Promise<void>;
+}){
+  const groups=new Map<string,string[]>();
+  for(const key of Object.keys(value)){
+    const group=key.includes("_")?key.split("_")[0].replace("layer","Layer "):"General";
+    groups.set(group,[...(groups.get(group)||[]),key]);
+  }
+  return <form className="space-y-3" onSubmit={e=>{e.preventDefault();save()}}>
+    <div className="flex items-center justify-between flex-wrap gap-3">
+      <label className="flex gap-2 items-center"><input type="checkbox" checked={visible} onChange={toggle}/>
+        {panel==="facilities"?"Show Facilities on all pages":"Show section on Turf"}</label>
+      <button disabled={disabled||!!busy} className="rounded-xl bg-[#fed93c] px-5 py-3 text-sm font-bold text-[#122b21] disabled:opacity-50">Save &amp; Publish</button>
+    </div>
+    {Array.from(groups,([group,keys])=><details key={group} open={group==="General"} className="rounded-2xl border border-white/15 bg-white/5 p-4">
+      <summary className="cursor-pointer font-bold capitalize text-[#fed93c]">{group}</summary>
+      <div className="mt-4 grid gap-4 md:grid-cols-2">
+        {keys.map(key=>{
+          const field=key.split("_").pop()!;
+          const label=labels[field] || field.replace(/([A-Z])/g," $1").replace(/^./,c=>c.toUpperCase());
+          const v=value[key],input="w-full min-w-0 rounded-xl bg-[#0b2119] px-3 py-2.5 text-white border border-white/20";
+          if(["autoRotate","scrollLayers","tilt","glass","visible"].includes(field))return <label key={key} className="flex gap-2 items-center text-sm"><input type="checkbox" checked={v==="true"} onChange={e=>update(key,String(e.target.checked))}/>{label}</label>;
+          if(["backgroundImage","imageSrc","ballImg","img"].includes(field))return <div key={key} className="space-y-2 md:col-span-2 text-sm">
+            <div>{label}</div>
+            {v && <Image alt={label} unoptimized width={240} height={130} src={v} className="h-32 rounded-xl bg-black/20 object-contain"/>}
+            <div className="flex flex-wrap gap-3 items-center">
+              <label className="cursor-pointer rounded-xl bg-white/10 px-4 py-3 focus-within:ring-2">{busy===key?"Uploading…":v?"Replace image":"Upload image"}
+                <input type="file" className="sr-only" accept="image/png,image/jpeg,image/webp" disabled={!!busy||disabled} onChange={e=>{const f=e.target.files?.[0];if(f)void upload(key,f);e.target.value=""}}/>
+              </label>
+              {v && <button type="button" onClick={()=>update(key,"")}>Remove image</button>}
+              <button type="button" onClick={()=>update(key,defaults[panel][key])}>Restore original</button>
+            </div>
+          </div>;
+          const range:Record<string,[number,number]>={opacity:[0,100],blur:[0,40],transitionMs:[0,1200],rotationMs:[1500,30000]};
+          const limits=range[field];
+          return <label key={key} className="grid gap-2 text-sm min-w-0">{label}
+            {field.startsWith("description")||field==="spec" ? <textarea rows={3} className={input} value={v} onChange={e=>update(key,e.target.value)}/>:
+              <input className={input} type={limits?"number":["accent","tint"].includes(field)?"color":"text"} min={limits?.[0]} max={limits?.[1]} required={!!limits||["label","heading","title","shortLabel"].includes(field)} value={v} onChange={e=>update(key,e.target.value)}/>}
+          </label>
+        })}
+      </div>
+    </details>)}
+  </form>
 }

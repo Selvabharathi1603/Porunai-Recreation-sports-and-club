@@ -79,6 +79,7 @@ export default function BookNowAdminStudio({initial="today"}:{initial?:BookingAd
   const [combos, setCombos] = useState<ComboRow[]>([]);
   const [rules, setRules] = useState<Record<string, unknown> | null>(null);
   const [cmsSections, setCmsSections] = useState<Record<string, Record<string, unknown>>>({});
+  const hiddenServices: string[] = Array.isArray(cmsSections.hero?.hiddenServices) ? cmsSections.hero.hiddenServices : [];
   const [auditLogs, setAuditLogs] = useState<Array<Record<string, unknown>>>([]);
 
   const fetchAll = useCallback(async () => {
@@ -450,6 +451,20 @@ export default function BookNowAdminStudio({initial="today"}:{initial?:BookingAd
       {/* 06 · BOOK NOW CMS */}
       {tab === "cms" && cmsSections.hero && (
         <div className="rounded-2xl border border-white/12 bg-[#0B1B14]/80 p-5 space-y-4">
+          <fieldset>
+            <legend className="font-semibold text-[#F5C724]">Show on Book Now</legend>
+            <p className="my-2 text-sm text-white/75">Only services with active resources appear. Hiding a service also hides its combos. Existing bookings stay intact.</p>
+            <div className="flex flex-wrap gap-3">
+              {Object.entries({turf:"Turf",pool:"Swimming",coworking:"Co-work",banquet:"Banquet"}).map(([slug,label]) => (
+                <label key={slug} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-white/20 px-3">
+                  <input type="checkbox" checked={!hiddenServices.includes(slug)}
+                    onChange={e=>setCmsSections({...cmsSections,hero:{...cmsSections.hero,
+                      hiddenServices:e.target.checked ? hiddenServices.filter(id=>id!==slug) : [...hiddenServices,slug]}})} />
+                  {label}
+                </label>
+              ))}
+            </div>
+          </fieldset>
           <h3 className="text-sm font-bold text-[#F5C724]">Book Now Page Copy</h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="space-y-1">
@@ -482,17 +497,17 @@ export default function BookNowAdminStudio({initial="today"}:{initial?:BookingAd
           <button
             type="button"
             onClick={async () => {
-              await staffFetch(`${API_BASE_URL}/api/admin/cms/book-now/draft/section/hero`, {
+              const saved = await staffFetch(`${API_BASE_URL}/api/admin/cms/book-now/draft/section/hero`, {
                 method: "PUT",
                 credentials: "include",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ content_json: cmsSections.hero }),
+                body: JSON.stringify({ content_json: cmsSections.hero, is_visible: cmsSections.hero.is_visible }),
               });
-              showToast("Book Now CMS saved and revalidated.");
+              showToast(saved.ok ? "Book Now published." : "Could not publish Book Now. Try again.");
             }}
             className="rounded-xl bg-[#F5C724] px-4 py-2 text-xs font-bold text-[#122B21] cursor-pointer"
           >
-            Save &amp; Publish Copy
+            Save &amp; Publish Book Now
           </button>
         </div>
       )}

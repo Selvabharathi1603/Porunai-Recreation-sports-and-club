@@ -121,11 +121,13 @@ export default function CafeExperience({
   const handleExploreMenu = (menuItemId?: string) => {
     if (menuItemId) setSelectedItemId(menuItemId);
     setMenuViewMode("book");
-    const target = document.getElementById("menu-book-heading") || document.getElementById("menu-book");
-    target?.scrollIntoView({ behavior: prefersReducedMotion ? "auto" : "smooth", block: "start" });
-    if (target instanceof HTMLElement) {
-      window.setTimeout(() => target.focus({ preventScroll: true }), 180);
-    }
+    requestAnimationFrame(()=>{
+      const target=(menuItemId && document.getElementById("cafe-item-"+menuItemId)) || document.getElementById("menu-book-heading");
+      if(target?.dispatchEvent(new Event("cafe-reveal",{bubbles:true,cancelable:true}))){
+        target.scrollIntoView({behavior:prefersReducedMotion?"instant":"smooth",block:"start"});
+      }
+      target?.focus({preventScroll:true});
+    });
   };
 
   const handleVisitUs = () => {
@@ -146,15 +148,7 @@ export default function CafeExperience({
       (fav.combo_item_id && allItems.some((it) => it.id === fav.combo_item_id) && fav.combo_item_id) ||
       (fav.linked_item_ids || []).find((id) => allItems.some((it) => it.id === id));
 
-    if (targetId) {
-      setSelectedItemId(targetId);
-    }
-
-    const heading = document.getElementById("menu-book-heading") || document.getElementById("menu-book");
-    heading?.scrollIntoView({ behavior: prefersReducedMotion ? "auto" : "smooth", block: "start" });
-    if (heading instanceof HTMLElement) {
-      window.setTimeout(() => heading.focus({ preventScroll: true }), 180);
-    }
+    handleExploreMenu(targetId || undefined);
   };
 
   const handleBackToFavourite = () => {
@@ -291,6 +285,7 @@ export default function CafeExperience({
             <CafeVisitUsSection
               key="visit_us"
               data={sections.visit_us}
+              gallery={isSectionVisible("gallery") ? activeSnapshot.gallery || [] : []}
               hours={activeSnapshot.hours || []}
               closedDates={activeSnapshot.closedDates || []}
               motionPreset={getEffectivePreset(

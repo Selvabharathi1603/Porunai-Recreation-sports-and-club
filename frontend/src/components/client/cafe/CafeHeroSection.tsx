@@ -141,14 +141,14 @@ export default function CafeHeroSection({
       ref={rootRef}
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
-      className="relative overflow-hidden bg-[#122B21] text-white pt-[96px] pb-12 sm:pb-16"
+      className="relative overflow-hidden bg-[#122B21] text-white pt-12 pb-10 sm:pt-16 sm:pb-12"
     >
       {/* Desktop backdrop */}
       {data.desktopImageUrl && (
         <div
           ref={bgDesktopRef}
           aria-hidden="true"
-          className="hidden md:block pointer-events-none absolute -top-4 -bottom-4 inset-x-0 opacity-90"
+          className="hidden md:block pointer-events-none absolute -top-4 -bottom-4 inset-x-0 opacity-95"
         >
           <img
             src={data.desktopImageUrl}
@@ -158,8 +158,9 @@ export default function CafeHeroSection({
           <div
             className="absolute inset-0"
             style={{
+              opacity: Math.min(1,(data.overlayPercent??100)/100),
               background:
-                "linear-gradient(90deg, #122B21 0%, rgba(18,43,33,0.95) 38%, rgba(18,43,33,0.68) 62%, rgba(18,43,33,0.22) 100%)",
+                "linear-gradient(90deg, #122B21 0%, rgba(18,43,33,0.87) 38%, rgba(18,43,33,0.55) 62%, rgba(18,43,33,0.14) 100%)",
             }}
           />
         </div>

@@ -20,6 +20,7 @@ export default function CafeGallerySection({
   const fadeContentRef = useRef<HTMLDivElement>(null);
   const lightboxTriggerRef = useRef<HTMLButtonElement>(null);
   const closeLightboxRef = useRef<HTMLButtonElement>(null);
+  const stripRef = useRef<HTMLDivElement>(null);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
   const [selectedId, setSelectedId] = useState<string>(
@@ -67,6 +68,16 @@ export default function CafeGallerySection({
     return () => mm.revert();
   }, [isMotionOn, isSubtle, items.length]);
 
+  useEffect(() => {
+    const row = stripRef.current;
+    const thumb = row?.children[activeIndex] as HTMLElement | undefined;
+    if (!row || !thumb) return;
+    const left = thumb.offsetLeft;
+    const right = left + thumb.offsetWidth;
+    if (left < row.scrollLeft) row.scrollLeft = left;
+    else if (right > row.scrollLeft + row.clientWidth) row.scrollLeft = right - row.clientWidth;
+  }, [activeIndex, items.length]);
+
   // Crossfade on thumbnail selection
   useEffect(() => {
     if (!isMotionOn || !fadeContentRef.current) return;
@@ -109,9 +120,9 @@ export default function CafeGallerySection({
       id="gallery"
       ref={sectionRef}
       tabIndex={-1}
-      className="bg-[#122B21] text-white py-12 sm:py-16 px-4 sm:px-6 lg:px-8 border-t border-white/10 focus:outline-none"
+      className="bg-[#122B21] text-white py-7 sm:py-9 px-4 sm:px-6 lg:px-8 border-t border-white/10 focus:outline-none"
     >
-      <div className="mx-auto max-w-[1200px] space-y-6">
+      <div className="mx-auto max-w-[880px] space-y-3 sm:space-y-4">
         <div className="max-w-2xl space-y-2">
           <h2 className="font-editorial text-3xl sm:text-4xl font-semibold text-white">
             {data.heading}
@@ -141,7 +152,7 @@ export default function CafeGallerySection({
             }
           }}
         >
-          <div ref={cropLayerRef} className="relative aspect-[16/10] sm:aspect-[16/8.5] w-full overflow-hidden">
+          <div ref={cropLayerRef} className="relative w-full overflow-hidden" style={{height:"clamp(150px,46vw,"+Math.min(480,Math.max(200,data.photoHeight??320))+"px)"}}>
             <div ref={fadeContentRef} className="h-full w-full">
               <img
                 src={activeItem.image_url}
@@ -152,10 +163,10 @@ export default function CafeGallerySection({
                 className="h-full w-full object-cover"
               />
             </div>
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#0B1B14]/90 to-transparent" />
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#0B1B14]/90 to-transparent" />
           </div>
 
-          <div className="flex flex-wrap items-end justify-between gap-4 p-4 sm:p-5 bg-[#0B1B14]/95 border-t border-white/10">
+          <div className="flex flex-wrap items-end justify-between gap-2 px-4 py-3 bg-[#0B1B14]/95 border-t border-white/10">
             <div className="space-y-1 max-w-2xl">
               <h3 className="font-editorial text-xl sm:text-2xl font-semibold text-white">
                 {activeItem.title_en}
@@ -177,7 +188,7 @@ export default function CafeGallerySection({
 
         {/* Thumbnails (hidden if only 1 photo) */}
         {items.length > 1 && (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+          <div ref={stripRef} className="relative flex overflow-x-auto gap-2 pb-1 snap-x snap-proximity">
             {items.map((item) => {
               const selected = item.id === activeItem.id;
               return (
@@ -186,20 +197,20 @@ export default function CafeGallerySection({
                   type="button"
                   onClick={() => setSelectedId(item.id)}
                   aria-pressed={selected}
-                  className={`group overflow-hidden rounded-xl border text-left transition cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F5C724] ${
+                  className={`group shrink-0 w-[30%] sm:w-36 snap-start overflow-hidden rounded-xl border text-left transition cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F5C724] ${
                     selected
                       ? "border-[#F5C724] bg-[#0B1B14]"
                       : "border-white/12 bg-[#0B1B14]/60 hover:border-[#F5C724]/50"
                   }`}
                 >
-                  <div className="aspect-[16/10] w-full overflow-hidden">
+                  <div className="aspect-[2/1] w-full overflow-hidden">
                     <img
                       src={item.image_url}
                       alt={item.alt_text_en || item.title_en}
                       className="h-full w-full object-cover"
                     />
                   </div>
-                  <div className="px-3 py-2.5 text-sm font-medium text-white truncate">
+                  <div className="px-2 py-1.5 text-xs font-medium text-white truncate">
                     {item.title_en}
                   </div>
                 </button>

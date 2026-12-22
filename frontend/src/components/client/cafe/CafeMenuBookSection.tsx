@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { getGsap } from "@/lib/gsap";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import styles from "./Cafe.module.css";
 import {
   CafeCategory,
   CafeItem,
@@ -56,19 +56,11 @@ export default function CafeMenuBookSection({
 }: CafeMenuBookSectionProps) {
   const sectionRef = useRef<HTMLElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
-  const stageRef = useRef<HTMLDivElement>(null);
-  const leafRef = useRef<HTMLDivElement>(null);
-
+  const bar = useRef<HTMLDivElement>(null);
+  const [isMobile,setMobile]=useState(false);
   const [selectedVariantByItem, setSelectedVariantByItem] = useState<Record<string, string>>({});
   const [activePageIndex, setActivePageIndex] = useState(0);
-  const [layoutMode, setLayoutMode] = useState<{ isMobile: boolean; canPin: boolean }>({
-    isMobile: false,
-    canPin: false,
-  });
-
   const isMotionOn = motionPreset !== "off" && data.pageTurnEnabled !== false;
-  const isSubtle = motionPreset === "subtle";
-
   // Group visible items by category
   const itemsByCategory = useMemo(() => {
     const map = new Map<string, CafeItem[]>();
@@ -87,7 +79,7 @@ export default function CafeMenuBookSection({
 
   // Build dynamic pages keeping category heading with its first item
   const pages = useMemo<MenuPageEntry[]>(() => {
-    const budgetPerPage = layoutMode.isMobile ? 2.6 : 4.0;
+    const budgetPerPage = isMobile ? 3.6 : 4.0;
     const result: MenuPageEntry[] = [];
     for (const cat of activeCategories) {
       const catItems = itemsByCategory.get(cat.id) || [];
@@ -123,135 +115,144 @@ export default function CafeMenuBookSection({
       }
     }
     return result;
-  }, [activeCategories, itemsByCategory, layoutMode.isMobile]);
+  }, [activeCategories, itemsByCategory, isMobile]);
 
-  // Measure viewport + fonts once and on resize/orientation
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const updateMetrics = () => {
-      const w = window.innerWidth;
-      const h = window.innerHeight;
-      const rm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      setLayoutMode({
-        isMobile: w < 768,
-        canPin: !rm && w >= 768 && h >= 660,
-      });
-    };
-    const timer = window.setTimeout(updateMetrics, 0);
-    if (document.fonts?.ready) {
-      void document.fonts.ready.then(updateMetrics);
+
+  useEffect(()=>{
+
+    const update=()=>setMobile((sectionRef.current?.clientWidth||innerWidth)<768);
+    const frame=requestAnimationFrame(update);
+    const observer=new ResizeObserver(update);
+    if(sectionRef.current)observer.observe(sectionRef.current);
+    return ()=>{cancelAnimationFrame(frame);observer.disconnect()};
+  },[]);
+
+  const coverEnabled = data.coverEnabled !== false;
+  const turnStep = Math.min(550,Math.max(200,Number(data.scrollDistance)||340));
+  const jump = useRef<(index:number, smooth?:boolean)=>void>(()=>{});
+  useEffect(()=>{
+    const container=trackRef.current;
+    const toolbar=bar.current;
+    if(!container||!toolbar||viewMode!=="book")return;
+    const sheets=Array.from(container.querySelectorAll<HTMLElement>("[data-sheet]"));
+    if(!sheets.length)return;
+    const reduce=matchMedia("(prefers-reduced-motion: reduce)");
+    const cover=container.querySelector<HTMLButtonElement>("[data-cover]");
+    const deck=container.querySelector<HTMLElement>("[data-deck]")!;
+    let scroller:HTMLElement|null=container.parentElement;
+    while(scroller&&!/^(auto|scroll)$/.test(getComputedStyle(scroller).overflowY))scroller=scroller.parentElement;
+    const viewport=scroller||window;
+    const offset=()=>scroller?.getBoundingClientRect().top??0;
+    const stops:number[]=[];
+    const overflow:number[]=[];
+    let frame=0, top=0, previous=-1;
+    const leaf=container.querySelector<HTMLElement>("[data-leaf]")!;
+    let animation:Animation|undefined;
+    function update(){
+      frame=0;
+      const distance=top+offset()-container!.getBoundingClientRect().top;
+      if(cover){
+        const fraction=Math.max(0,Math.min(1,distance/stops[0]));
+        const progress=distance>=stops[0]-1?1:reduce.matches||!isMotionOn?0:fraction*fraction*(3-2*fraction);
+        cover.parentElement!.style.setProperty("--open",String(progress));
+        cover.hidden=progress>=.999;
+        deck.inert=progress<.999;
+      }
+      let index=0;
+      while(index+1<stops.length&&distance>=stops[index+1]-1)index++;
+      const page=sheets[index];
+      const shift=Math.min(overflow[index],Math.max(0,distance-stops[index]));
+      page.style.marginTop=-shift+"px";
+      if(index===previous)return;
+      animation?.cancel();
+      if(previous>=0){
+        const old=sheets[previous];
+        old.removeAttribute("data-open");
+        old.style.marginTop="";
+        old.inert=true;
+      }
+      page.inert=false;
+      page.dataset.open="true";
+      if(previous>=0&&isMotionOn&&!reduce.matches&&Math.abs(index-previous)===1){
+        const forward=index>previous;
+        const single=container!.clientWidth<768;
+        leaf.style.transformOrigin=forward?"left center":"right center";
+        leaf.style.left=forward&&!single?"50%":"0";
+        leaf.style.width=single?"100%":"50%";
+        const sign=forward?-1:1;
+        animation=leaf.animate([
+          {transform:"perspective(1400px) rotateY(0deg)",opacity:.96},
+          {transform:"perspective(1400px) rotateY("+sign*87+"deg)",opacity:.84,offset:.5},
+          {transform:"perspective(1400px) rotateY("+sign*173+"deg)",opacity:0}
+        ],{duration:motionPreset==="subtle"?245:460,easing:"cubic-bezier(.25,.12,.25,1)"});
+      }
+      previous=index;
+      setActivePageIndex(index);
     }
-    window.addEventListener("resize", updateMetrics);
-    window.addEventListener("orientationchange", updateMetrics);
-    return () => {
-      window.clearTimeout(timer);
-      window.removeEventListener("resize", updateMetrics);
-      window.removeEventListener("orientationchange", updateMetrics);
+    function measure(){
+      top=parseFloat(getComputedStyle(container!).getPropertyValue("--nav"));
+      const header=toolbar!.offsetHeight+14;
+      const available=Math.max(140,(scroller?.clientHeight||window.innerHeight)-top-header-16);
+      const step=turnStep;
+      let distance=cover?step:0;
+      sheets.forEach((sheet,i)=>{
+        stops[i]=distance;
+        const last=i===sheets.length-1;
+        overflow[i]=last?0:Math.max(0,sheet.offsetHeight-available);
+        distance+=last?sheet.offsetHeight:overflow[i]+step;
+      });
+      container!.style.height=header+distance+"px";
+      update();
+    }
+    function queue(){if(!frame)frame=requestAnimationFrame(update)}
+    container.dataset.ready="true";
+    sheets.forEach(sheet=>{sheet.inert=true});
+    measure();
+    jump.current=(index,smooth)=>{
+      if(stops[index]===undefined)return;
+      const y=(scroller?.scrollTop??window.scrollY)+container.getBoundingClientRect().top-offset()-top+stops[index];
+      viewport.scrollTo({top:y,behavior:smooth&&isMotionOn&&!reduce.matches?"smooth":"instant"});
+      update();
     };
-  }, []);
+    function jumpToItem(e:Event){
+      const index=sheets.findIndex(sheet=>sheet.contains(e.target as Node));
+      if(index<0)return;
+      jump.current(index);
+      const item=(e.target as HTMLElement).getBoundingClientRect();
+      const extra=Math.min(overflow[index],Math.max(0,item.top-toolbar!.getBoundingClientRect().bottom-24));
+      if(extra){viewport.scrollBy({top:extra,behavior:"instant"});update()}
+      e.preventDefault();
+    }
+    const resize=new ResizeObserver(measure);
+    sheets.forEach(sheet=>resize.observe(sheet));
+    resize.observe(toolbar);
+    container.addEventListener("cafe-reveal",jumpToItem);
+    window.addEventListener("resize",measure);
+    viewport.addEventListener("scroll",queue,{passive:true});
+    return ()=>{
+      cancelAnimationFrame(frame);animation?.cancel();resize.disconnect();
+      container.removeEventListener("cafe-reveal",jumpToItem);
+      window.removeEventListener("resize",measure);
+      viewport.removeEventListener("scroll",queue);
+      delete container.dataset.ready;
+      deck.inert=false;
+      container.style.height="";
+      sheets.forEach(sheet=>{sheet.inert=false;delete sheet.dataset.open;sheet.style.marginTop=""});
+    };
+  },[pages,viewMode,isMotionOn,motionPreset,coverEnabled,turnStep]);
 
   const effectivePageIndex = Math.min(activePageIndex, Math.max(0, pages.length - 1));
   const currentPage = pages[effectivePageIndex] || null;
-
-  const selectedItem = useMemo(() => {
-    const exact = items.find((it) => it.id === selectedItemId);
-    if (exact) return exact;
-    return currentPage?.items[0] || items[0] || null;
-  }, [items, selectedItemId, currentPage]);
-
-  // Sync page flip leaf animation when activePageIndex changes
-  const prevPageRef = useRef(effectivePageIndex);
-  useEffect(() => {
-    if (prevPageRef.current === effectivePageIndex) return;
-    const dir = effectivePageIndex > prevPageRef.current ? "next" : "prev";
-    prevPageRef.current = effectivePageIndex;
-    if (!isMotionOn || !leafRef.current || layoutMode.isMobile) return;
-    const { gsap } = getGsap();
-    gsap.killTweensOf(leafRef.current);
-    gsap.fromTo(
-      leafRef.current,
-      {
-        autoAlpha: 0.92,
-        rotateY: dir === "next" ? 0 : -165,
-        transformOrigin: "left center",
-      },
-      {
-        autoAlpha: 0,
-        rotateY: dir === "next" ? -165 : 0,
-        duration: isSubtle ? 0.24 : 0.34,
-        ease: "power2.inOut",
-      }
-    );
-  }, [effectivePageIndex, isMotionOn, isSubtle, layoutMode.isMobile]);
-
-  // Desktop sticky scroll stage (pure CSS sticky + ScrollTrigger progress — zero DOM reparenting)
-  const travelDistance = Math.max(0, (pages.length - 1) * 240);
-  const useStickyBookStage =
-    viewMode === "book" && isMotionOn && layoutMode.canPin && pages.length > 1;
-
-  useEffect(() => {
-    if (!useStickyBookStage || !trackRef.current) {
-      return;
+  useEffect(()=>{
+    const active=bar.current?.querySelector<HTMLElement>("[aria-current]");
+    if(active?.parentElement){
+      const row=active.parentElement;
+      row.scrollTo({left:active.offsetLeft-(row.clientWidth-active.offsetWidth)/2,
+        behavior:isMotionOn&&!matchMedia("(prefers-reduced-motion: reduce)").matches?"smooth":"instant"});
     }
+  },[currentPage?.category.id,viewMode,isMotionOn]);
 
-    const { ScrollTrigger } = getGsap();
-    const triggerEl = trackRef.current;
-
-    const st = ScrollTrigger.create({
-      trigger: triggerEl,
-      start: "top 92px",
-      end: `+=${travelDistance}`,
-      invalidateOnRefresh: true,
-      onUpdate: (self) => {
-        const nextIdx = Math.min(
-          pages.length - 1,
-          Math.max(0, Math.floor(self.progress * pages.length * 0.9999))
-        );
-        setActivePageIndex((prev) => (prev === nextIdx ? prev : nextIdx));
-      },
-    });
-
-    const refreshId = window.setTimeout(() => {
-      ScrollTrigger.refresh();
-    }, 120);
-
-    return () => {
-      window.clearTimeout(refreshId);
-      st.kill();
-    };
-  }, [useStickyBookStage, pages.length, travelDistance]);
-
-  const scrollToPageStop = useCallback(
-    (pageIdx: number) => {
-      const clamped = Math.max(0, Math.min(pages.length - 1, pageIdx));
-      setActivePageIndex(clamped);
-      const firstItem = pages[clamped]?.items[0];
-      if (firstItem) onSelectItemId(firstItem.id);
-
-      if (layoutMode.canPin && isMotionOn && pages.length > 1 && trackRef.current) {
-        const rect = trackRef.current.getBoundingClientRect();
-        const trackTop = window.scrollY + rect.top - 88;
-        const progress = pages.length <= 1 ? 0 : clamped / (pages.length - 1);
-        const targetY = trackTop + progress * travelDistance;
-        const rm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        window.scrollTo({ top: targetY, behavior: rm ? "auto" : "smooth" });
-      }
-    },
-    [pages, onSelectItemId, layoutMode.canPin, isMotionOn, travelDistance]
-  );
-
-  // If external selection (Hero Explore Menu or Favourite link) picks an item, jump to its page
-  useEffect(() => {
-    if (!selectedItemId || pages.length === 0) return;
-    const ownerPage = pages.find((p) => p.items.some((it) => it.id === selectedItemId));
-    if (ownerPage && ownerPage.pageIndex !== activePageIndex) {
-      const timer = window.setTimeout(() => {
-        setActivePageIndex(ownerPage.pageIndex);
-      }, 0);
-      return () => window.clearTimeout(timer);
-    }
-  }, [selectedItemId, pages, activePageIndex]);
-
+  function scrollToPageStop(index:number){jump.current(index,true)}
   const renderItemPrice = (item: CafeItem) => {
     const variants = item.variants || [];
     if (variants.length === 0) {
@@ -267,8 +268,11 @@ export default function CafeMenuBookSection({
       id="menu-book"
       ref={sectionRef}
       tabIndex={-1}
-      className="bg-[#0B1B14] text-white py-12 sm:py-16 px-4 sm:px-6 lg:px-8 border-t border-white/10 focus:outline-none"
+      className={`${styles.table} bg-[#0B1B14] text-white pt-10 pb-5 sm:pt-12 sm:pb-6 px-4 sm:px-6 lg:px-8 border-t border-white/10 focus:outline-none`}
     >
+      <div aria-hidden="true" className={styles.wood} style={{
+        "--tabletop":"url("+JSON.stringify(data.woodTableImageUrl||"/uploads/cafe/menu/table-5d3dcca9.png")+")"
+      } as React.CSSProperties} />
       <div className="mx-auto max-w-[1200px] space-y-6">
         {/* Section Header + View Controls */}
         <div className="flex flex-wrap items-end justify-between gap-4">
@@ -380,71 +384,40 @@ export default function CafeMenuBookSection({
             })}
           </div>
         ) : (
-          /* ======================== COMPACT OPEN MENU BOOK ======================== */
-          <div
-            ref={trackRef}
-            className="relative"
-            style={useStickyBookStage ? { paddingBottom: `${travelDistance}px` } : undefined}
-          >
-            <div ref={stageRef} className={`space-y-4 ${useStickyBookStage ? "md:sticky md:top-[92px]" : ""}`}>
-              {/* Category Jumps & Page Counter */}
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Menu categories">
-                  {activeCategories.map((cat) => {
-                    const catFirstPage = pages.find((p) => p.category.id === cat.id);
-                    const isCatActive = currentPage?.category.id === cat.id;
-                    return (
-                      <button
-                        key={cat.id}
-                        type="button"
-                        role="tab"
-                        aria-selected={isCatActive}
-                        onClick={() => catFirstPage && scrollToPageStop(catFirstPage.pageIndex)}
-                        className={`rounded-full px-4 py-2 min-h-[42px] text-xs font-semibold transition cursor-pointer ${
-                          isCatActive
-                            ? "bg-[#F5C724] text-[#122B21]"
-                            : "border border-white/20 bg-[#122B21] text-white/85 hover:border-[#F5C724]"
-                        }`}
-                      >
-                        {cat.name_en}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-xs font-medium text-white/75 tabular-nums">
-                    Page {effectivePageIndex + 1} of {pages.length}
-                  </span>
-                  {pages.length > 1 && (
-                    <div className="flex flex-wrap items-center gap-1">
-                      {pages.map((p) => (
-                        <button
-                          key={p.pageIndex}
-                          type="button"
-                          onClick={() => scrollToPageStop(p.pageIndex)}
-                          aria-label={`Go to page ${p.pageIndex + 1}`}
-                          aria-current={p.pageIndex === effectivePageIndex ? "page" : undefined}
-                          className={`min-w-[36px] min-h-[36px] rounded-full px-2.5 text-xs font-semibold tabular-nums transition cursor-pointer ${
-                            p.pageIndex === effectivePageIndex
-                              ? "bg-[#F5C724] text-[#122B21]"
-                              : "border border-white/20 text-white/80 hover:border-[#F5C724]"
-                          }`}
-                        >
-                          {p.pageIndex + 1}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
+          <div ref={trackRef} className={styles.book} data-motion={isMotionOn}>
+            <div className={styles.stage}>
+            <div className={styles.bar} ref={bar}>
+              <div role="group" aria-label="Menu categories">
+                {activeCategories.map(cat=><button key={cat.id} type="button"
+                  aria-current={cat.id===currentPage?.category.id?"true":undefined}
+                  onClick={()=>scrollToPageStop(pages.findIndex(pg=>pg.category.id===cat.id))}>{cat.name_en}</button>)}
               </div>
+              {pages.length>1&&<select aria-label="Menu page" value={effectivePageIndex}
+                onChange={e=>scrollToPageStop(Number(e.target.value))}>
+                {pages.map(pg=><option key={pg.pageIndex} value={pg.pageIndex}>Page {pg.pageIndex+1} / {pages.length}</option>)}
+              </select>}
+            </div>
 
               {/* Desktop / Tablet Centered Spread (natural single-page flow on phones) */}
-              {layoutMode.isMobile ? (
-                <div className="space-y-5">
+              <div className={styles.binding} data-mobile={isMobile} style={{
+                "--open":coverEnabled?0:1,
+                "--paper":"url("+JSON.stringify(data.pageTextureUrl||"/uploads/cafe/menu/page-b43d0878.png")+")",
+                "--spread":"url("+JSON.stringify(data.openBookImageUrl||"/uploads/cafe/menu/open-book-3dc09288.png")+")",
+              } as React.CSSProperties}>
+                {coverEnabled&&<button type="button" className={styles.cover} data-cover=""
+                  onClick={()=>jump.current(0,true)} aria-label={data.openLabel||"Open menu"}
+                  style={{backgroundImage:"url("+JSON.stringify(data.coverImageUrl||"/uploads/cafe/menu/cover-f7c94221.png")+")"}}>
+                  <span>{data.coverBrand||"Porunai Café"}</span>
+                  <strong>{data.coverTitle||"Menu"}</strong>
+                  <span>{data.openLabel||"Scroll or tap to open"}</span>
+                </button>}
+              <div className={styles.deck} data-deck="">
+                <div className={styles.leaves} aria-hidden="true"><div className={styles.leaf} data-leaf=""/></div>
+              {isMobile ? (
+                <>
                   {pages.map((pg) => (
                     <div
-                      key={pg.pageIndex}
+                      key={pg.pageIndex} data-sheet={pg.pageIndex}
                       className="rounded-2xl border border-[#122B21]/15 bg-[#F8F3E6] text-[#122B21] p-5 space-y-4 shadow-xl"
                     >
                       <div className="border-b border-[#122B21]/15 pb-2.5 flex items-baseline justify-between gap-2">
@@ -459,7 +432,7 @@ export default function CafeMenuBookSection({
                       <div className="space-y-3.5">
                         {pg.items.map((item) => (
                           <div
-                            key={item.id}
+                            key={item.id} id={"cafe-item-"+item.id} tabIndex={-1}
                             className="rounded-xl border border-[#122B21]/12 bg-white/60 p-3.5 space-y-2"
                           >
                             <div className="flex items-start gap-3">
@@ -471,7 +444,7 @@ export default function CafeMenuBookSection({
                                 />
                               )}
                               <div className="min-w-0 flex-1 space-y-1">
-                                <div className="grid grid-cols-[minmax(0,1fr)_max-content] gap-x-3 items-baseline">
+                                <div className="flex flex-wrap justify-between gap-x-3 items-baseline">
                                   <span className="min-w-0 text-base font-semibold text-[#122B21] break-words">
                                     {item.title_en}
                                   </span>
@@ -486,27 +459,27 @@ export default function CafeMenuBookSection({
                                 )}
                               </div>
                             </div>
+                            {item.variants?.length>1&&<div className={styles.variants}>{item.variants.map(v=>
+                              <button key={v.id} type="button" aria-pressed={(selectedVariantByItem[item.id]||item.variants[0].id)===v.id}
+                                onClick={()=>setSelectedVariantByItem(prev=>({...prev,[item.id]:v.id}))}>{v.label_en} · {formatPaiseInr(v.price_paise,v.is_free,data.unpricedLabel,data.freeLabel)}</button>)}</div>}
+                            {!item.is_available&&<p>Currently unavailable</p>}
+                            {!!item.dietary_tags?.length&&<p>Dietary: {item.dietary_tags.join(", ")}</p>}
+                            {!!item.allergens?.length&&<p>Allergens: {item.allergens.join(", ")}</p>}
                           </div>
                         ))}
                       </div>
                     </div>
                   ))}
-                </div>
-              ) : (
-                <div className="mx-auto w-full max-w-[900px]">
+                </>
+              ) : pages.map(currentPage=>{
+                const selectedItem=currentPage.items.find(item=>item.id===selectedItemId)??currentPage.items[0];
+                return (
+                <div key={currentPage.pageIndex} data-sheet={currentPage.pageIndex} className="mx-auto w-full max-w-[900px]">
                   <div
                     className="relative rounded-2xl border border-[#F5C724]/30 bg-[#122B21] p-2.5 sm:p-3 shadow-2xl"
                     style={{ perspective: "1400px" }}
                   >
-                    <div className="relative grid grid-cols-12 rounded-xl bg-[#F8F3E6] text-[#122B21] overflow-hidden min-h-[440px]">
-                      {/* Decorative page leaf for scroll flip */}
-                      <div
-                        ref={leafRef}
-                        aria-hidden="true"
-                        className="pointer-events-none opacity-0 absolute inset-y-0 right-0 w-1/2 bg-[#F1E8D3] border-l border-[#122B21]/15 shadow-2xl z-20"
-                        style={{ backfaceVisibility: "hidden" }}
-                      />
-
+                    <div className="relative grid grid-cols-12 rounded-xl bg-[#F8F3E6] text-[#122B21] overflow-hidden ">
                       {/* Narrow center seam */}
                       <div
                         aria-hidden="true"
@@ -537,6 +510,7 @@ export default function CafeMenuBookSection({
                                 <li key={item.id}>
                                   <button
                                     type="button"
+                                    id={"cafe-item-"+item.id}
                                     onClick={() => onSelectItemId(item.id)}
                                     aria-pressed={isSelected}
                                     className={`w-full text-left rounded-xl px-3.5 py-2.5 transition cursor-pointer focus-visible:outline-2 focus-visible:outline-[#122B21] ${
@@ -673,7 +647,10 @@ export default function CafeMenuBookSection({
                     </div>
                   </div>
                 </div>
-              )}
+                );
+              })}
+              </div>
+              </div>
             </div>
           </div>
         )}

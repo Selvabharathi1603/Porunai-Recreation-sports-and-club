@@ -70,6 +70,7 @@ export default function CafeCmsStudio() {
   const [conflictBanner, setConflictBanner] = useState<string | null>(null);
   const [hasUnsavedLocal, setHasUnsavedLocal] = useState(false);
   const [hasServerDraft, setHasServerDraft] = useState(false);
+  const savedRevision = React.useRef(1);
   const [currentRevision, setCurrentRevision] = useState(1);
   const [publishedRevision, setPublishedRevision] = useState(1);
 
@@ -125,7 +126,8 @@ export default function CafeCmsStudio() {
       setClosedDates(Array.isArray(data.draft?.closedDates) ? data.draft.closedDates : []);
 
       setHasServerDraft(Boolean(data.hasDraftChanges));
-      setCurrentRevision(Number(data.currentRevision || 1));
+      savedRevision.current=Number(data.currentRevision || 1);
+      setCurrentRevision(savedRevision.current);
       setPublishedRevision(Number(data.publishedRevision || 1));
       setRevisions(Array.isArray(data.revisions) ? data.revisions : []);
       setAuditLogs(Array.isArray(data.auditLogs) ? data.auditLogs : []);
@@ -169,7 +171,7 @@ export default function CafeCmsStudio() {
         method: "PUT",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ content_json: payload, expectedRevision: currentRevision }),
+        body: JSON.stringify({ content_json: payload, expectedRevision: savedRevision.current }),
       });
       const json = await res.json().catch(() => ({}));
       if (res.status === 409) {
@@ -179,7 +181,8 @@ export default function CafeCmsStudio() {
       if (!res.ok) {
         throw new Error(json.error || "Failed to save draft");
       }
-      setCurrentRevision(Number(json.revision || currentRevision + 1));
+      savedRevision.current=Number(json.currentRevision ?? json.revision ?? savedRevision.current + 1);
+      setCurrentRevision(savedRevision.current);
       setHasServerDraft(true);
       setHasUnsavedLocal(false);
       showToast("Draft saved.");
@@ -192,24 +195,33 @@ export default function CafeCmsStudio() {
     }
   };
 
-  const handleSaveActiveTab = async () => {
-    if (activeTab === "hero" && hero) await saveSection("hero", hero);
-    else if (activeTab === "menu_book" && menuBook) await saveSection("menu_book", menuBook);
-    else if (activeTab === "gallery" && gallerySec) await saveSection("gallery", gallerySec);
-    else if (activeTab === "favourites" && favouritesSec) await saveSection("favourites", favouritesSec);
-    else if (activeTab === "visit_us" && visitUs) {
-      await saveSection("visit_us", visitUs);
-      await staffFetch(`${API_BASE_URL}/api/admin/cafe/hours`, {
-        method: "PUT",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ hours }),
-      });
-    } else if (activeTab === "settings") {
-      if (seo) await saveSection("seo", seo);
-      if (motionSettings) await saveSection("motion_settings", motionSettings);
-      if (sectionOrder) await saveSection("section_order", sectionOrder);
+  const handleSaveActiveTab = async (): Promise<boolean> => {
+    if (activeTab === "hero" && hero) return saveSection("hero", hero);
+    if (activeTab === "menu_book" && menuBook) return saveSection("menu_book", menuBook);
+    if (activeTab === "gallery" && gallerySec) return saveSection("gallery", gallerySec);
+    if (activeTab === "favourites" && favouritesSec) return saveSection("favourites", favouritesSec);
+    if (activeTab === "visit_us" && visitUs) {
+      if (!await saveSection("visit_us", visitUs)) return false;
+      try {
+        const res=await staffFetch(`${API_BASE_URL}/api/admin/cafe/hours`, {
+          method:"PUT",credentials:"include",headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({hours})
+        });
+        if(!res.ok) throw new Error((await res.json()).error || "Check opening hours.");
+      } catch(err) {
+        setHasUnsavedLocal(true);
+        showToast(err instanceof Error ? err.message : "Hours could not be saved.", "error");
+        return false;
+      }
+    } else if(activeTab==="settings"){
+      for(const [key,section] of Object.entries({seo,motion_settings:motionSettings,section_order:sectionOrder})){
+        if(section && !await saveSection(key,section)){
+          setHasUnsavedLocal(true);
+          return false;
+        }
+      }
     }
+    return true;
   };
 
   const handlePublish = async () => {
@@ -227,12 +239,12 @@ export default function CafeCmsStudio() {
 
     setPublishing(true);
     try {
-      await handleSaveActiveTab();
+      if(!await handleSaveActiveTab()) return;
       const res = await staffFetch(`${API_BASE_URL}/api/admin/cms/cafe/publish`, {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ summary: "Published via Café CMS Studio" }),
+        body: JSON.stringify({ summary: "Published via Café CMS Studio", expectedRevision:savedRevision.current }),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -391,7 +403,7 @@ export default function CafeCmsStudio() {
             <button
               type="button"
               onClick={() => void handleSaveActiveTab()}
-              disabled={saving}
+              disabled={saving||publishing}
               className="rounded-full border border-[#F5C724]/50 bg-[#122B21] hover:bg-[#17362A] px-4 py-1.5 text-xs font-bold text-[#F5C724] cursor-pointer"
             >
               {saving ? "Saving..." : "Save Draft"}
@@ -400,7 +412,7 @@ export default function CafeCmsStudio() {
             <button
               type="button"
               onClick={() => void handlePublish()}
-              disabled={publishing}
+              disabled={publishing||saving}
               className="rounded-full bg-[#F5C724] hover:bg-[#fed93c] px-4 py-1.5 text-xs font-bold text-[#122B21] cursor-pointer"
             >
               {publishing ? "Publishing..." : "Publish Live"}
@@ -424,9 +436,9 @@ export default function CafeCmsStudio() {
 
       {/* Live Preview */}
       {previewMode !== "off" ? (
-        <div className="rounded-2xl border border-[#F5C724]/30 bg-[#081510] p-4 flex justify-center overflow-x-auto">
+        <div className="rounded-2xl border border-[#F5C724]/30 bg-[#081510] p-4 flex justify-center overflow-clip">
           <div
-            className={`border border-white/20 rounded-2xl overflow-hidden shadow-2xl ${
+            className={`border border-white/20 rounded-2xl overflow-clip shadow-2xl ${
               previewMode === "mobile" ? "w-[390px]" : "w-full max-w-[1280px]"
             }`}
           >
@@ -441,7 +453,10 @@ export default function CafeCmsStudio() {
               <button
                 key={t.id}
                 type="button"
-                onClick={() => setActiveTab(t.id)}
+                disabled={saving||publishing}
+                onClick={async () => {
+                  if(t.id!==activeTab && (!hasUnsavedLocal || await handleSaveActiveTab()))setActiveTab(t.id);
+                }}
                 className={`w-full text-left rounded-xl px-3.5 py-2.5 text-xs font-semibold transition cursor-pointer ${
                   activeTab === t.id
                     ? "bg-[#F5C724] text-[#122B21] font-bold"
@@ -505,6 +520,10 @@ export default function CafeCmsStudio() {
                     />
                   </label>
                 </div>
+
+                <label className="grid gap-2 text-sm">Desktop backdrop shade · {hero.overlayPercent ?? 100}% of default
+                  <input type="range" min="60" max="100" value={hero.overlayPercent??100} onChange={e=>{setHasUnsavedLocal(true);setHero({...hero,overlayPercent:Number(e.target.value)})}}/>
+                </label>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <CafeMediaPicker
@@ -752,6 +771,10 @@ export default function CafeCmsStudio() {
                   </label>
                 </div>
 
+                <label className="grid gap-2 text-sm">Maximum photo height · {gallerySec.photoHeight??320}px
+                  <input type="range" min="200" max="480" step="10" value={gallerySec.photoHeight??320}
+                    onChange={e=>{setHasUnsavedLocal(true);setGallerySec({...gallerySec,photoHeight:Number(e.target.value)})}}/>
+                </label>
                 <div className="space-y-3">
                   {galleryItems
                     .filter((g) => !g.is_archived)
@@ -1284,6 +1307,18 @@ export default function CafeCmsStudio() {
                   </label>
                 </div>
 
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {([["animationEnabled","Replay printer on each visit"],["postcardsEnabled","Show postcards from the café gallery"]] as const).map(([key,label])=>
+                    <label key={key} className="text-sm"><input type="checkbox" checked={visitUs[key]!==false}
+                      onChange={e=>{setHasUnsavedLocal(true);setVisitUs({...visitUs,[key]:e.target.checked})}}/> {label}</label>)}
+                  {([["stampLabel","Receipt stamp"],["hoursHeading","Hours heading"],["openNowLabel","Open badge"],["closedNowLabel","Closed badge"],["closedLabel","Closed day label"]] as const).map(([key,label])=>
+                    <label key={key} className="text-xs">{label}<input className={INPUT_CLS} value={visitUs[key]??""}
+                      onChange={e=>{setHasUnsavedLocal(true);setVisitUs({...visitUs,[key]:e.target.value})}}/></label>)}
+                  {([["printerImageUrl","Receipt printer"],["paperImageUrl","Paper texture"]] as const).map(([key,label])=>
+                    <CafeMediaPicker key={key} label={label} sectionTag="cafe/visit" value={visitUs[key]||""}
+                      mediaLibrary={mediaLibrary} onMediaChanged={refreshMedia}
+                      onChange={url=>{setHasUnsavedLocal(true);setVisitUs({...visitUs,[key]:url})}}/>)}
+                </div>
                 {/* Weekly Hours */}
                 <div className="space-y-2 border-t border-white/10 pt-4">
                   <h4 className="text-xs font-bold text-white">Weekly Operating Hours</h4>

@@ -18,6 +18,7 @@ export interface CafeHeroCms {
   description: string;
   exploreLabel: string;
   visitLabel: string;
+  overlayPercent?: number;
   desktopImageUrl: string;
   mobileImageUrl: string;
   steamSvgUrl?: string;
@@ -32,6 +33,12 @@ export interface CafeMenuBookCms {
   bookViewLabel: string;
   listViewLabel: string;
   pageTurnEnabled?: boolean;
+  coverEnabled?: boolean;
+  coverBrand?: string;
+  coverTitle?: string;
+  openLabel?: string;
+  coverImageUrl?: string;
+  scrollDistance?: number;
   paperStyle?: string;
   woodTableImageUrl?: string;
   openBookImageUrl?: string;
@@ -46,6 +53,7 @@ export interface CafeGalleryCms {
   is_visible?: boolean;
   heading: string;
   intro: string;
+  photoHeight?: number;
 }
 
 export interface CafeFavouritesCms {
@@ -70,6 +78,8 @@ export interface CafeVisitUsCms {
   timezone: string;
   paperImageUrl?: string;
   printerImageUrl?: string;
+  postcardsEnabled?: boolean;
+  stampLabel?: string;
   animationEnabled?: boolean;
 }
 

@@ -3,7 +3,7 @@
 import { API_BASE_URL } from "@/lib/api";
 import React, { useRef, useState } from "react";
 import { motion, useScroll, useSpring, useTransform } from "framer-motion";
-import { AlertTriangle, Plus, UserPlus, Users, X } from "lucide-react";
+import { AlertTriangle, Plus, UserPlus, X } from "lucide-react";
 import { INITIAL_OPEN_SPOTS, OpenSpotListing, SportId } from "./turfData";
 
 interface TeammateMatchSectionProps {

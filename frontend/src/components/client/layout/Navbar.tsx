@@ -1,19 +1,16 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import styles from "./Navbar.module.css";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown, LogOut, Menu, Ticket, X } from "lucide-react";
 import { useAuth } from "@/components/client/auth/AuthContext";
 
-const FACILITY_ITEMS = [
-  { label: "Turf", desc: "7s Football, Box Cricket & Volleyball", href: "/turf" },
-  { label: "Swimming Pool", desc: "25m Saltwater 6-Lane Pool & Academy", href: "/pool" },
-  { label: "Co-Work", desc: "1 Gbps Desks & 4K Meeting Pods", href: "/coworking" },
-  { label: "Banquet", desc: "Grand Reception & Corporate Events", href: "/banquet" },
-  { label: "Cafe", desc: "Artisan Coffee, Fresh Bakes & Visit Info", href: "/cafe" },
-];
+import Image from "next/image";
+import {FACILITY_ITEMS,fields} from "../turf/presentation";
+import {usePresentation} from "../turf/usePresentation";
 
 const FACILITY_PATHS = new Set([...FACILITY_ITEMS.map((f) => f.href), "/cowork"]);
 
@@ -31,12 +28,26 @@ interface NavbarProps {
 }
 
 export default function Navbar({ onOpenBooking }: NavbarProps) {
+  const sections = usePresentation();
+  const menu = fields("facilities",sections.facilities);
+  const links = FACILITY_ITEMS.flatMap(item=>{
+    const prefix=item.href.slice(1)+"_";
+    return menu[prefix+"visible"]==="true" ? [{href:item.href,label:menu[prefix+"label"],desc:menu[prefix+"description"]}] : [];
+  });
+  const showMenu=sections.facilities?.is_visible!==false && links.length>0;
+  const glassStyle={
+    "--menu-tint":menu.tint, "--menu-accent":menu.accent,
+    "--menu-blur":menu.blur+"px", "--menu-duration":menu.transitionMs+"ms",
+    "--menu-opacity":menu.glass==="true"?menu.opacity+"%":"100%"
+  } as React.CSSProperties;
   const pathname = usePathname();
   const router = useRouter();
   const navRef = useRef<HTMLDivElement>(null);
+  const facilitiesButton = useRef<HTMLButtonElement>(null);
   const facilitiesRef = useRef<HTMLDivElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
+  const menuButton = useRef<HTMLButtonElement>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mobileFacilitiesOpen, setMobileFacilitiesOpen] = useState(true);
   const [facilitiesOpen, setFacilitiesOpen] = useState(false);
@@ -86,10 +97,11 @@ export default function Navbar({ onOpenBooking }: NavbarProps) {
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
+      if (!headerRef.current?.contains(e.target as Node)) setMobileOpen(false);
       if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
         setProfileMenuOpen(false);
       }
-      if (facilitiesRef.current && !facilitiesRef.current.contains(e.target as Node)) {
+      if (facilitiesRef.current && !facilitiesRef.current.contains(e.target as Node) && !facilitiesButton.current?.contains(e.target as Node)) {
         setFacilitiesOpen(false);
       }
     };
@@ -97,6 +109,7 @@ export default function Navbar({ onOpenBooking }: NavbarProps) {
       if (e.key === "Escape") {
         setFacilitiesOpen(false);
         setProfileMenuOpen(false);
+        if(menuButton.current?.getAttribute("aria-expanded")==="true")menuButton.current.focus();
         setMobileOpen(false);
       }
     };
@@ -132,7 +145,6 @@ export default function Navbar({ onOpenBooking }: NavbarProps) {
     }
   };
 
-  const isBanquet = pathname === "/banquet" || pathname === "/banquet-hall";
   const isMergedHeroTop = pathname === "/" && !scrolled;
 
   const activeNavKey: NavKey =
@@ -142,16 +154,18 @@ export default function Navbar({ onOpenBooking }: NavbarProps) {
       ? "facilities"
       : pathname === "/membership" || pathname === "/passes"
       ? "membership"
+      : pathname === "/events"
+      ? "events"
       : pathname === "/about"
       ? "about"
       : "home";
 
-  const pillTarget = hoveredNav ?? activeNavKey;
+  const pillTarget = hoveredNav ?? (pathname === "/book-now" ? null : activeNavKey);
 
   return (
     <>
       <header
-        ref={headerRef}
+        ref={headerRef} style={glassStyle}
         className={`transition-all duration-300 ${
           isMergedHeroTop
             ? "pt-2 sm:pt-3 px-3 sm:px-8"
@@ -165,7 +179,7 @@ export default function Navbar({ onOpenBooking }: NavbarProps) {
             ref={navRef}
             onPointerMove={handlePointerMove}
             onPointerLeave={handlePointerLeave}
-            className={`flex items-center justify-between gap-3 sm:gap-5 transition-all duration-300 ${
+            className={`${styles.bar} flex items-center justify-between gap-3 sm:gap-5 transition-all duration-300 ${
               compact ? "h-[64px] sm:h-[72px]" : "h-[72px] sm:h-[84px]"
             } ${
               isMergedHeroTop
@@ -179,7 +193,7 @@ export default function Navbar({ onOpenBooking }: NavbarProps) {
               onClick={() => setMobileOpen(false)}
               className="relative z-10 flex items-center shrink-0 group py-1"
             >
-              <img
+              <Image width={240} height={130} loading="eager"
                 data-home-logo={pathname === "/" ? "" : undefined}
                 src={pathname === "/" ? "/golden-leap/porunai.svg" : "/images/porunai-logo-en.png"}
                 style={pathname === "/" ? { aspectRatio: "5545 / 3024" } : undefined}
@@ -201,14 +215,15 @@ export default function Navbar({ onOpenBooking }: NavbarProps) {
               {(
                 [
                   { key: "home", label: "Home", href: "/" },
-                  { key: "facilities", label: "Facilities", isDropdown: true },
+                  { key: "facilities", label: menu.label, isDropdown: true },
                   { key: "membership", label: "Membership", href: "/membership" },
-                  { key: "events", label: "Events", href: "/banquet" },
+                  { key: "events", label: "Events", href: "/events" },
                   { key: "about", label: "About Us", href: "/about" },
                 ] as Array<{ key: NavKey; label: string; href?: string; isDropdown?: boolean }>
               ).map((item) => {
                 const isPillActive = pillTarget === item.key;
 
+                if (item.isDropdown && !showMenu) return null;
                 if (item.isDropdown) {
                   return (
                     <button
@@ -216,6 +231,7 @@ export default function Navbar({ onOpenBooking }: NavbarProps) {
                       type="button"
                       onMouseEnter={() => setHoveredNav(item.key)}
                       onClick={() => setFacilitiesOpen((v) => !v)}
+                      ref={facilitiesButton}
                       aria-expanded={facilitiesOpen}
                       aria-haspopup="menu"
                       className={`relative inline-flex items-center gap-1.5 px-4 py-2 rounded-full transition-colors duration-150 whitespace-nowrap cursor-pointer ${
@@ -262,11 +278,11 @@ export default function Navbar({ onOpenBooking }: NavbarProps) {
             </nav>
 
             {/* Right Actions: Login (no icon) & Book Now (no icon) */}
-            <div className="relative z-10 flex items-center gap-2.5 shrink-0">
+            <div className={`${styles.actions} relative z-10 flex items-center gap-2.5 shrink-0`}>
               {!loading && user ? (
                 <button
                   type="button"
-                  onClick={() => setProfileMenuOpen((v) => !v)}
+                  onClick={() => {setMobileOpen(false);setProfileMenuOpen((v) => !v)}}
                   aria-expanded={profileMenuOpen}
                   aria-haspopup="menu"
                   className="inline-flex items-center gap-2 rounded-full border border-[#F5C724]/45 bg-[#081116]/85 hover:bg-[#0b1b14] pl-1.5 pr-3.5 py-1.5 text-xs font-semibold text-[#F4F6F5] shadow-[0_6px_20px_rgba(0,0,0,0.35)] transition cursor-pointer"
@@ -287,7 +303,7 @@ export default function Navbar({ onOpenBooking }: NavbarProps) {
                 <button
                   type="button"
                   onClick={() => openAuthModal({ ctaLabel: "Continue" })}
-                  className="inline-flex items-center justify-center rounded-full border border-[#F5C724]/60 bg-[#081116]/65 hover:bg-[#122B21] hover:border-[#F5C724] px-4 sm:px-5 py-2.5 text-xs font-bold text-[#F5C724] backdrop-blur-md transition cursor-pointer"
+                  className="hidden sm:inline-flex items-center justify-center rounded-full border border-[#F5C724]/60 bg-[#081116]/65 hover:bg-[#122B21] hover:border-[#F5C724] px-4 sm:px-5 py-2.5 text-xs font-bold text-[#F5C724] backdrop-blur-md transition cursor-pointer"
                 >
                   Login
                 </button>
@@ -296,15 +312,16 @@ export default function Navbar({ onOpenBooking }: NavbarProps) {
               {onOpenBooking ? (
                 <button
                   type="button"
-                  onClick={onOpenBooking}
-                  className="hidden sm:inline-flex items-center justify-center rounded-full bg-[#F5C724] hover:bg-[#ffd644] px-5 py-2.5 text-xs font-bold text-[#081116] shadow-[0_6px_20px_rgba(245,199,36,0.28)] transition cursor-pointer"
+                  onClick={()=>{setMobileOpen(false);onOpenBooking()}}
+                  className="inline-flex items-center justify-center rounded-full bg-[#F5C724] hover:bg-[#ffd644] px-5 py-2.5 text-xs font-bold text-[#081116] shadow-[0_6px_20px_rgba(245,199,36,0.28)] transition cursor-pointer"
                 >
                   Book Now
                 </button>
               ) : (
                 <Link
                   href="/book-now"
-                  className="hidden sm:inline-flex items-center justify-center rounded-full bg-[#F5C724] hover:bg-[#ffd644] px-5 py-2.5 text-xs font-bold text-[#081116] shadow-[0_6px_20px_rgba(245,199,36,0.28)] transition"
+                  onClick={()=>setMobileOpen(false)}
+                  className="inline-flex items-center justify-center rounded-full bg-[#F5C724] hover:bg-[#ffd644] px-5 py-2.5 text-xs font-bold text-[#081116] shadow-[0_6px_20px_rgba(245,199,36,0.28)] transition"
                 >
                   Book Now
                 </Link>
@@ -312,9 +329,12 @@ export default function Navbar({ onOpenBooking }: NavbarProps) {
 
               <button
                 type="button"
-                onClick={() => setMobileOpen((v) => !v)}
+                ref={menuButton}
+                aria-expanded={mobileOpen}
+                aria-controls="phone-navigation"
+                onClick={() => {setProfileMenuOpen(false);setMobileOpen((v) => !v)}}
                 className="lg:hidden inline-flex items-center justify-center rounded-full border border-[#F5C724]/30 bg-[#122B21]/80 p-2.5 text-[#F4F6F5] hover:text-[#F5C724] cursor-pointer"
-                aria-label="Toggle Menu"
+                aria-label={mobileOpen?"Close menu":"Open menu"}
               >
                 {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
               </button>
@@ -323,19 +343,19 @@ export default function Navbar({ onOpenBooking }: NavbarProps) {
 
           {/* Facilities Dropdown (5 Services) */}
           <AnimatePresence>
-            {facilitiesOpen && (
+            {showMenu && facilitiesOpen && (
               <motion.div
                 ref={facilitiesRef}
                 role="menu"
                 initial={{ opacity: 0, y: -8, scale: 0.96 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -8, scale: 0.96 }}
-                transition={{ duration: 0.16, ease: "easeOut" }}
+                transition={{ duration: Number(menu.transitionMs)/1000, ease: "easeOut" }}
                 style={{ transformOrigin: "top center" }}
-                className="hidden lg:block absolute left-1/2 -translate-x-1/2 top-[calc(100%+10px)] z-50 w-[340px] rounded-3xl border border-[#F5C724]/35 bg-[#081116]/95 p-2.5 shadow-[0_24px_70px_rgba(0,0,0,0.8)] backdrop-blur-2xl"
+                className={`${styles.glass} hidden lg:block absolute left-1/2 -translate-x-1/2 top-[calc(100%+10px)] z-50 w-[340px] rounded-3xl p-2.5`}
               >
                 <div className="space-y-1">
-                  {FACILITY_ITEMS.map((item) => {
+                  {links.map((item) => {
                     const active = pathname === item.href;
                     return (
                       <Link
@@ -343,14 +363,11 @@ export default function Navbar({ onOpenBooking }: NavbarProps) {
                         href={item.href}
                         role="menuitem"
                         onClick={() => setFacilitiesOpen(false)}
-                        className={`block rounded-2xl px-4 py-2.5 transition ${
-                          active
-                            ? "bg-[#122B21] border border-[#F5C724]/40 text-[#F5C724]"
-                            : "text-[#F4F6F5] hover:bg-[#122B21]/80 hover:text-[#F5C724]"
-                        }`}
+                        aria-current={active ? "page" : undefined}
+                        className={`${styles.facility} block rounded-2xl px-4 py-2.5`}
                       >
                         <div className="text-xs font-bold">{item.label}</div>
-                        <div className="text-[11px] text-[#B5C7BF]">{item.desc}</div>
+                        <div className="text-[11px] text-white/80">{item.desc}</div>
                       </Link>
                     );
                   })}
@@ -410,7 +427,7 @@ export default function Navbar({ onOpenBooking }: NavbarProps) {
 
         {/* Mobile Drawer */}
         {mobileOpen && (
-          <div className="lg:hidden mx-auto mt-2 max-w-7xl rounded-3xl border border-[#F5C724]/30 bg-[#081116]/95 p-4 backdrop-blur-xl shadow-2xl space-y-2.5">
+          <nav id="phone-navigation" aria-label="Mobile navigation" className={`${styles.drawer} ${styles.glass} lg:hidden rounded-3xl p-3 space-y-2`}>
             <Link
               href="/"
               onClick={() => setMobileOpen(false)}
@@ -423,13 +440,14 @@ export default function Navbar({ onOpenBooking }: NavbarProps) {
               Home
             </Link>
 
-            <div className="rounded-2xl bg-[#0f1e26] overflow-hidden">
+            {showMenu && <div className="rounded-2xl border border-white/15 bg-white/5 overflow-hidden">
               <button
                 type="button"
+                aria-expanded={mobileFacilitiesOpen}
                 onClick={() => setMobileFacilitiesOpen((v) => !v)}
                 className="w-full flex items-center justify-between px-4 py-2.5 text-xs font-semibold text-[#F4F6F5] cursor-pointer"
               >
-                <span>Facilities</span>
+                <span>{menu.label}</span>
                 <ChevronDown
                   className={`h-3.5 w-3.5 text-[#F5C724] transition-transform ${
                     mobileFacilitiesOpen ? "rotate-180" : ""
@@ -438,25 +456,22 @@ export default function Navbar({ onOpenBooking }: NavbarProps) {
               </button>
               {mobileFacilitiesOpen && (
                 <div className="grid grid-cols-2 gap-1.5 px-3 pb-3">
-                  {FACILITY_ITEMS.map((item) => (
+                  {links.map((item) => (
                     <Link
                       key={item.href}
                       href={item.href}
                       onClick={() => setMobileOpen(false)}
-                      className={`rounded-xl px-3 py-2 text-xs font-semibold transition ${
-                        pathname === item.href
-                          ? "bg-[#F5C724] text-[#081116]"
-                          : "bg-[#122B21]/70 text-[#F4F6F5] hover:text-[#F5C724]"
-                      }`}
+                      aria-current={pathname === item.href ? "page" : undefined}
+                      className={`${styles.facility} rounded-xl px-3 py-2 font-semibold`}
                     >
                       {item.label}
                     </Link>
                   ))}
                 </div>
               )}
-            </div>
+            </div>}
 
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-1">
               <Link
                 href="/membership"
                 onClick={() => setMobileOpen(false)}
@@ -465,7 +480,7 @@ export default function Navbar({ onOpenBooking }: NavbarProps) {
                 Membership
               </Link>
               <Link
-                href="/banquet"
+                href="/events"
                 onClick={() => setMobileOpen(false)}
                 className="rounded-2xl bg-[#0f1e26] px-3 py-2.5 text-center text-xs font-semibold text-[#F4F6F5] hover:text-[#F5C724]"
               >
@@ -502,16 +517,11 @@ export default function Navbar({ onOpenBooking }: NavbarProps) {
                   </button>
                 </>
               ) : (
-                <Link
-                  href="/book-now"
-                  onClick={() => setMobileOpen(false)}
-                  className="w-full text-center rounded-full bg-[#F5C724] px-4 py-2.5 text-xs font-bold text-[#081116]"
-                >
-                  Book Now
-                </Link>
+                <button type="button" className="w-full rounded-full bg-[#F5C724] text-sm font-bold text-[#081116]"
+                  onClick={()=>{setMobileOpen(false);openAuthModal({ctaLabel:"Continue"})}}>Login</button>
               )}
             </div>
-          </div>
+          </nav>
         )}
       </header>
 

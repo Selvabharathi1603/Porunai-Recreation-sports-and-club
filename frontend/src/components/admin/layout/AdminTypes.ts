@@ -4,6 +4,7 @@ export type AdminModuleId =
   | "desk"
   | "activity"
   | "cms"
+  | "events-cms"
   | "about-cms"
   | "turf"
   | "turf-dashboard"

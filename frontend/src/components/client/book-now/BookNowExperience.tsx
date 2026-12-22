@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { getGsap } from "@/lib/gsap";
 import { API_BASE_URL } from "@/lib/api";
@@ -13,6 +13,8 @@ import {
   ItineraryDraftItem,
   formatPaise,
 } from "@/types/bookNow";
+import DayPlanner, { artwork, minutes } from "./DayPlanner";
+import styles from "./Planner.module.css";
 import BookNowCheckoutDrawer from "./BookNowCheckoutDrawer";
 
 interface BookNowExperienceProps {
@@ -43,11 +45,12 @@ export default function BookNowExperience({ initialSnapshot }: BookNowExperience
   const heroBgRef = useRef<HTMLDivElement>(null);
   const heroH1Ref = useRef<HTMLHeadingElement>(null);
 
-  const [activeTab, setActiveTab] = useState<"combos" | "choose" | "build">("combos");
+  const [activeTab, setActiveTab] = useState<"combos" | "choose" | "build">("build");
   const [selectedServiceDrawer, setSelectedServiceDrawer] = useState<BookNowServiceInfo | null>(null);
 
   // Single-service drawer state
   const [svcDate, setSvcDate] = useState<string>(getTodayIso);
+  const [svcError,setSvcError] = useState("");
   const [svcSport, setSvcSport] = useState<string>("football");
   const [svcResourceId, setSvcResourceId] = useState<string>("");
   const [svcCount, setSvcCount] = useState<number>(1);
@@ -80,28 +83,42 @@ export default function BookNowExperience({ initialSnapshot }: BookNowExperience
   // Build Your Own Itinerary state
   const [itinerary, setItinerary] = useState<ItineraryDraftItem[]>([]);
   const [activePackageId, setActivePackageId] = useState<string | null>(null);
-  const [quote, setQuote] = useState<BookNowQuote | null>(null);
-  const [quoteLoading, setQuoteLoading] = useState(false);
-
-  // Builder add-activity form
-  const [addSlug, setAddSlug] = useState<BookNowServiceSlug>("turf");
-  const [addDate, setAddDate] = useState<string>(getTodayIso);
-  const [addTime, setAddTime] = useState<string>("09:00");
-  const [addCount, setAddCount] = useState<number>(2);
-
   // Checkout drawer state
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [checkoutActivities, setCheckoutActivities] = useState<ItineraryDraftItem[]>([]);
   const [checkoutQuote, setCheckoutQuote] = useState<BookNowQuote | null>(null);
   const [checkoutPkgId, setCheckoutPkgId] = useState<string | null>(null);
 
+  // Reconcile catalogue changes when returning from another tab.
+  useEffect(() => {
+    const controller = new AbortController();
+    async function refresh() {
+      if (checkoutOpen || selectedServiceDrawer) return;
+      try {
+        const response = await fetch(API_BASE_URL+"/api/book-now", {cache:"no-store",signal:controller.signal});
+        if (!response.ok) return;
+        const next: BookNowSnapshot = await response.json();
+        if (!Array.isArray(next.services) || controller.signal.aborted) return;
+        const visible = new Set(next.services.map(s=>s.slug));
+        setSnap(next);
+        setQActivities(ids=>ids.filter(id=>visible.has(id)));
+        setRecMatches(matches=>matches.filter(m=>m.activities.every(a=>visible.has(a.service_slug))));
+        if (itinerary.some(item=>!visible.has(item.service_slug))) {
+          setItinerary(items=>items.filter(item=>visible.has(item.service_slug)));
+          setActivePackageId(null);
+        }
+      } catch { /* Keep the last usable catalogue while offline. */ }
+    }
+    window.addEventListener("focus",refresh);
+    return () => { controller.abort(); window.removeEventListener("focus",refresh); };
+  }, [checkoutOpen,selectedServiceDrawer,itinerary]);
+
   // GSAP subtle hero reveal & parallax (respecting reduced motion)
   useEffect(() => {
     if (!heroRef.current) return;
     const { gsap } = getGsap();
     const mm = gsap.matchMedia();
-    mm.add({ reduceMotion: "(prefers-reduced-motion: reduce)" }, (ctx) => {
-      if ((ctx.conditions as { reduceMotion: boolean }).reduceMotion) return;
+    mm.add("(prefers-reduced-motion: no-preference)", () => {
       if (heroH1Ref.current) {
         gsap.fromTo(
           heroH1Ref.current,
@@ -118,14 +135,26 @@ export default function BookNowExperience({ initialSnapshot }: BookNowExperience
       }
     }, heroRef);
     return () => mm.revert();
-  }, []);
+  }, [snap]);
+
+  useEffect(() => {
+    const touch = window.matchMedia("(hover: none), (pointer: coarse)");
+    if (!touch.matches || !("IntersectionObserver" in window)) return;
+    const focus = new IntersectionObserver(entries => {
+      for (const entry of entries) entry.target.toggleAttribute("data-lit", entry.isIntersecting);
+    }, {rootMargin: "-28% 0px -28% 0px"});
+    document.querySelectorAll("."+styles.ticket).forEach(card => focus.observe(card));
+    return () => focus.disconnect();
+  }, [snap]);
 
   // Load real availability when service drawer opens or inputs change
-  const fetchServiceAvailability = useCallback(async (svc: BookNowServiceInfo, date: string, resId: string, count: number) => {
+  const fetchServiceAvailability = useCallback(async (svc: BookNowServiceInfo, date: string, resId: string, count: number, signal: AbortSignal) => {
+    setSvcSelectedSlot(null);
+    setSvcError("");
     setSvcLoadingSlots(true);
     try {
       const res = await fetch(`${API_BASE_URL}/api/book-now/availability`, {
-        method: "POST",
+        method: "POST", signal,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           service_slug: svc.slug,
@@ -135,53 +164,26 @@ export default function BookNowExperience({ initialSnapshot }: BookNowExperience
         }),
       });
       const json = await res.json().catch(() => ({}));
-      setSvcSlots(Array.isArray(json.slots) ? json.slots : []);
+      if (!signal.aborted) setSvcSlots(Array.isArray(json.slots) ? json.slots : []);
     } catch {
-      setSvcSlots([]);
+      if (!signal.aborted) setSvcSlots([]);
     } finally {
-      setSvcLoadingSlots(false);
+      if (!signal.aborted) setSvcLoadingSlots(false);
     }
   }, []);
 
   useEffect(() => {
     if (!selectedServiceDrawer) return;
+    const controller = new AbortController();
     const timer = window.setTimeout(() => {
-      void fetchServiceAvailability(selectedServiceDrawer, svcDate, svcResourceId, svcCount);
+      void fetchServiceAvailability(selectedServiceDrawer, svcDate, svcResourceId, svcCount, controller.signal);
     }, 0);
-    return () => window.clearTimeout(timer);
+    return () => { controller.abort(); window.clearTimeout(timer); };
   }, [selectedServiceDrawer, svcDate, svcResourceId, svcCount, fetchServiceAvailability]);
-
-  // Recompute server quote whenever Build Your Own itinerary changes
-  useEffect(() => {
-    if (itinerary.length === 0) return;
-    let active = true;
-    const timer = window.setTimeout(() => {
-      setQuoteLoading(true);
-      fetch(`${API_BASE_URL}/api/book-now/quote`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ activities: itinerary, package_id: activePackageId }),
-      })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((data) => {
-          if (active && data) setQuote(data);
-        })
-        .catch(() => {})
-        .finally(() => {
-          if (active) setQuoteLoading(false);
-        });
-    }, 0);
-    return () => {
-      active = false;
-      window.clearTimeout(timer);
-    };
-  }, [itinerary, activePackageId]);
-
-  const effectiveQuote = itinerary.length === 0 ? null : quote;
 
   const scrollToSection = (sectionId: string, focusId: string) => {
     const el = document.getElementById(sectionId);
-    el?.scrollIntoView({ behavior: "smooth", block: "start" });
+    el?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "start" });
     window.setTimeout(() => {
       document.getElementById(focusId)?.focus({ preventScroll: true });
     }, 220);
@@ -198,7 +200,7 @@ export default function BookNowExperience({ initialSnapshot }: BookNowExperience
       booking_date: svcDate,
       start_time: svcSelectedSlot.start_time,
       end_time: svcSelectedSlot.end_time,
-      duration_mins: selectedServiceDrawer.slug === "turf" ? 75 : 60,
+      duration_mins: (minutes(svcSelectedSlot.end_time) - minutes(svcSelectedSlot.start_time) + 1440) % 1440,
       participant_count: svcCount,
       occasion: selectedServiceDrawer.slug === "banquet" ? svcOccasion : undefined,
     };
@@ -208,6 +210,7 @@ export default function BookNowExperience({ initialSnapshot }: BookNowExperience
       body: JSON.stringify({ activities: [item] }),
     });
     const q = await res.json();
+    if (!res.ok || q.hasConflict) { setSvcError(q.error || "Please choose another slot."); return; }
     setCheckoutActivities([item]);
     setCheckoutQuote(q);
     setCheckoutPkgId(null);
@@ -255,7 +258,7 @@ export default function BookNowExperience({ initialSnapshot }: BookNowExperience
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           groupType: qGroupType,
-          activities: qActivities,
+          activities: qActivities.filter(id => snap?.services.some(s=>s.slug===id)),
           peopleCount: qPeople,
           budgetInr: qBudget ? Number(qBudget) : null,
           stayMinutes: qStayMins,
@@ -269,27 +272,6 @@ export default function BookNowExperience({ initialSnapshot }: BookNowExperience
       setRecLoading(false);
     }
   };
-
-  const handleSuggestTimings = async () => {
-    if (itinerary.length === 0) return;
-    const res = await fetch(`${API_BASE_URL}/api/book-now/suggest-timings`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ activities: itinerary, startFrom: itinerary[0].start_time || "09:00" }),
-    });
-    const json = await res.json();
-    if (Array.isArray(json.activities)) {
-      setItinerary(json.activities);
-    }
-  };
-
-  const sortedItinerary = useMemo(
-    () =>
-      [...itinerary].sort((a, b) =>
-        `${a.booking_date}:${a.start_time}`.localeCompare(`${b.booking_date}:${b.start_time}`)
-      ),
-    [itinerary]
-  );
 
   if (!snap) {
     return (
@@ -323,14 +305,14 @@ export default function BookNowExperience({ initialSnapshot }: BookNowExperience
   const uiAssets = snap.sections?.ui_assets || {};
 
   return (
-    <div className="bg-[#0B1B14] text-white">
+    <div className={styles.booking+" bg-[#0B1B14] text-white"}>
       {/* SECTION 01 — Your Day. Your Way. */}
       <section
         ref={heroRef}
         className="relative overflow-hidden bg-[#122B21] pt-[96px] pb-12 sm:pb-14 border-b border-white/10"
       >
         {hero.heroImageUrl && (
-          <div ref={heroBgRef} className="hidden md:block pointer-events-none absolute -top-4 -bottom-4 inset-x-0">
+          <div ref={heroBgRef} className="pointer-events-none absolute -top-4 -bottom-4 inset-x-0">
             <img
               src={hero.heroImageUrl}
               alt="Porunai Sports Club sunrise"
@@ -349,16 +331,7 @@ export default function BookNowExperience({ initialSnapshot }: BookNowExperience
 
         <div className="relative z-10 mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl space-y-5">
-            {hero.heroImageUrl && (
-              <div className="md:hidden overflow-hidden rounded-2xl border border-white/15 aspect-[16/9]">
-                <img
-                  src={hero.heroImageUrl}
-                  alt="Porunai Club"
-                  style={{ objectPosition: `${hero.focalX ?? 65}% ${hero.focalY ?? 60}%` }}
-                  className="h-full w-full object-cover"
-                />
-              </div>
-            )}
+
 
             <div className="space-y-2.5">
               <h1
@@ -383,13 +356,13 @@ export default function BookNowExperience({ initialSnapshot }: BookNowExperience
               >
                 {hero.singleCtaEn || "Single Service"}
               </button>
-              <button
+              {snap.services.length > 0 && <button
                 type="button"
                 onClick={() => scrollToSection("better-together", "better-together-heading")}
                 className="rounded-full border border-[#F5C724]/60 bg-[#0B1B14]/70 hover:bg-[#17362A] px-6 py-3 min-h-[46px] text-sm font-semibold text-white transition cursor-pointer"
               >
                 {hero.comboCtaEn || "Combo Experiences"}
-              </button>
+              </button>}
             </div>
           </div>
         </div>
@@ -411,7 +384,7 @@ export default function BookNowExperience({ initialSnapshot }: BookNowExperience
                 {svcSec.headingEn || "Choose Your Experience"}
               </h2>
               <p className="text-base text-white/80">
-                {svcSec.subheadingEn || "Book a pitch, swim session, workspace, or enquire about the hall."}
+                {svcSec.subheadingEn || "Choose a service to see dates, timings and prices."}
               </p>
             </div>
 
@@ -425,63 +398,46 @@ export default function BookNowExperience({ initialSnapshot }: BookNowExperience
             )}
           </div>
 
-          {/* Horizontal swipeable row on phones, balanced grid on desktop */}
-          <div className="flex md:grid md:grid-cols-2 lg:grid-cols-4 gap-4 overflow-x-auto md:overflow-visible pb-2 md:pb-0 snap-x snap-mandatory">
+          <div className={styles.deck}>
             {snap.services.map((svc) => (
-              <article
-                key={svc.slug}
-                className="group shrink-0 w-[82%] sm:w-[48%] md:w-auto snap-start rounded-2xl border border-white/12 bg-[#122B21]/80 overflow-hidden flex flex-col justify-between"
-              >
-                <div>
-                  {svc.imageUrl && (
-                    <div className="aspect-[16/10] overflow-hidden bg-[#0B1B14]">
-                      <img
-                        src={svc.imageUrl}
-                        alt={svc.name}
-                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.035]"
-                      />
-                    </div>
-                  )}
-                  <div className="p-4 sm:p-5 space-y-2">
-                    <div className="flex items-baseline justify-between gap-2">
-                      <h3 className="font-editorial text-xl font-semibold text-white">{svc.name}</h3>
-                      <span className="text-[11px] font-semibold text-[#F5C724]">
-                        {svc.capability === "ENQUIRY_ONLY" ? "Enquiry" : `${svc.horizonDays}d window`}
-                      </span>
-                    </div>
-                    <p className="text-sm text-white/80 leading-snug">{svc.description}</p>
-                    <div className="pt-1 text-sm font-bold text-[#F5C724] tabular-nums">
-                      {svc.startingPricePaise !== null
-                        ? `From ${formatPaise(svc.startingPricePaise)} / ${svc.priceUnit}`
-                        : "Custom Hall Quote"}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="px-4 sm:px-5 pb-4 sm:pb-5">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedServiceDrawer(svc);
-                      setSvcSelectedSlot(null);
-                      setSvcResourceId(svc.resources?.[0]?.id || "");
-                      setSvcCount(1);
-                    }}
-                    className="w-full rounded-full bg-[#F5C724] hover:bg-[#fed93c] py-2.5 min-h-[44px] text-xs font-bold text-[#122B21] transition cursor-pointer"
-                  >
-                    {svc.actionLabel}
-                  </button>
-                </div>
-              </article>
+              <button key={svc.slug} type="button" data-kind={svc.slug}
+                className={styles.ticket}
+                onPointerEnter={e=>{if(e.pointerType==="mouse") e.currentTarget.toggleAttribute("data-lit",true)}}
+                onPointerLeave={e=>{if(e.pointerType==="mouse") e.currentTarget.removeAttribute("data-lit")}}
+                onClick={() => {
+                  setSelectedServiceDrawer(svc);
+                  setSvcSelectedSlot(null);
+                  setSvcSlots([]);
+                  setSvcSport(svc.sports?.[0]?.slug || "football");
+                  setSvcResourceId(svc.resources?.[0]?.id || "");
+                  setSvcCount(1);
+                  setSvcError("");
+                }}>
+                <span className={styles.passImage}>
+                  <img src={svc.imageUrl || "/uploads/book-now/services/"+artwork[svc.slug]+".png"} alt="" />
+                  <span className={styles.window}>{svc.capability === "ENQUIRY_ONLY" ? "By enquiry" : "Book up to "+svc.horizonDays+" days ahead"}</span>
+                </span>
+                <span className={styles.copy}>
+                  <span className={styles.title+" font-editorial"}>{svc.name}</span>
+                  <span>{svc.description}</span>
+                </span>
+                <span className={styles.stub}>
+                  <span>{svc.startingPricePaise !== null
+                    ? <>From <strong>{formatPaise(svc.startingPricePaise)}</strong> {svc.priceUnit.startsWith("per ") ? "" : "/ "}{svc.priceUnit}</>
+                    : "Custom quote"}</span>
+                  <span className={styles.action}>{svc.actionLabel}</span>
+                </span>
+              </button>
             ))}
           </div>
+          {!snap.services.length && <p role="status">No services are available for booking right now.</p>}
         </div>
       </section>
 
       {/* SECTION 03 — Better Together */}
-      <section
+      {snap.services.length > 0 && <section
         id="better-together"
-        className="bg-[#122B21] py-12 sm:py-16 px-4 sm:px-6 lg:px-8"
+        className={`${styles.multi} bg-[#122B21] py-12 sm:py-16 px-4 sm:px-6 lg:px-8`}
       >
         <div className="mx-auto max-w-[1200px] space-y-6">
           <div className="max-w-2xl space-y-2">
@@ -501,13 +457,13 @@ export default function BookNowExperience({ initialSnapshot }: BookNowExperience
           <div
             role="tablist"
             aria-label="Multi-activity booking options"
-            className="flex overflow-x-auto border-b border-white/15 gap-6"
+            className={styles.tabs}
           >
             {(
               [
+                ["build", btSec.tabBuildEn || "Build Your Own"],
                 ["combos", btSec.tabCombosEn || "Curated Combos"],
                 ["choose", btSec.tabChooseEn || "Help Me Choose"],
-                ["build", btSec.tabBuildEn || "Build Your Own"],
               ] as const
             ).map(([key, label]) => {
               const active = activeTab === key;
@@ -547,7 +503,7 @@ export default function BookNowExperience({ initialSnapshot }: BookNowExperience
                   </button>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,310px),1fr))] gap-5">
                   {snap.combos.map((combo) => (
                     <article
                       key={combo.id}
@@ -651,7 +607,7 @@ export default function BookNowExperience({ initialSnapshot }: BookNowExperience
 
                 {qIndex === 1 && (
                   <div className="flex flex-wrap gap-2.5">
-                    {(["turf", "pool", "coworking", "banquet"] as const).map((slug) => {
+                    {snap.services.map(({slug,name}) => {
                       const active = qActivities.includes(slug);
                       return (
                         <button
@@ -668,7 +624,7 @@ export default function BookNowExperience({ initialSnapshot }: BookNowExperience
                               : "border border-white/20 text-white/85"
                           }`}
                         >
-                          {slug}
+                          {name}
                         </button>
                       );
                     })}
@@ -773,7 +729,7 @@ export default function BookNowExperience({ initialSnapshot }: BookNowExperience
               )}
 
               {recMatches.length > 0 && (
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+                <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,280px),1fr))] gap-4 pt-2">
                   {recMatches.map((m) => (
                     <div key={m.id} className="rounded-2xl border border-[#F5C724]/35 bg-[#122B21] p-4 flex flex-col justify-between gap-3">
                       <div className="space-y-1.5">
@@ -807,191 +763,23 @@ export default function BookNowExperience({ initialSnapshot }: BookNowExperience
             </div>
           )}
 
-          {/* PANEL C — Build Your Own */}
           {activeTab === "build" && (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              {/* Left: Activity Adder */}
-              <div className="lg:col-span-7 rounded-2xl border border-white/15 bg-[#0B1B14]/85 p-5 sm:p-6 space-y-5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="font-editorial text-2xl font-semibold text-white">
-                    Add Activity to Your Day
-                  </h3>
-                  {itinerary.length >= 2 && (
-                    <button
-                      type="button"
-                      onClick={() => void handleSuggestTimings()}
-                      className="rounded-full border border-[#F5C724]/50 px-4 py-2 min-h-[40px] text-xs font-semibold text-[#F5C724] cursor-pointer"
-                    >
-                      Suggest Timings
-                    </button>
-                  )}
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <label className="space-y-1">
-                    <span className="text-[11px] text-white/75">Facility</span>
-                    <select
-                      value={addSlug}
-                      onChange={(e) => setAddSlug(e.target.value as BookNowServiceSlug)}
-                      className="w-full rounded-xl border border-white/15 bg-[#122B21] px-3 py-2 text-xs text-white"
-                    >
-                      <option value="turf">FIFA Turf Arena</option>
-                      <option value="pool">25m Saltwater Pool</option>
-                      <option value="coworking">Tech Co-Work</option>
-                      <option value="banquet">Grand Banquet Hall (Enquiry)</option>
-                    </select>
-                  </label>
-                  <label className="space-y-1">
-                    <span className="text-[11px] text-white/75">Date</span>
-                    <input
-                      type="date"
-                      min={getTodayIso()}
-                      value={addDate}
-                      onChange={(e) => setAddDate(e.target.value)}
-                      className="w-full rounded-xl border border-white/15 bg-[#122B21] px-3 py-2 text-xs text-white"
-                    />
-                  </label>
-                  <label className="space-y-1">
-                    <span className="text-[11px] text-white/75">Start Time</span>
-                    <input
-                      type="time"
-                      value={addTime}
-                      onChange={(e) => setAddTime(e.target.value)}
-                      className="w-full rounded-xl border border-white/15 bg-[#122B21] px-3 py-2 text-xs text-white"
-                    />
-                  </label>
-                  <label className="space-y-1">
-                    <span className="text-[11px] text-white/75">People</span>
-                    <input
-                      type="number"
-                      min={1}
-                      max={50}
-                      value={addCount}
-                      onChange={(e) => setAddCount(Math.max(1, Number(e.target.value || 1)))}
-                      className="w-full rounded-xl border border-white/15 bg-[#122B21] px-3 py-2 text-xs text-white"
-                    />
-                  </label>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    const matched = snap.services.find((s) => s.slug === addSlug);
-                    setItinerary((prev) => [
-                      ...prev,
-                      {
-                        clientId: `custom-${Date.now()}`,
-                        service_slug: addSlug,
-                        title: matched?.name || addSlug.toUpperCase(),
-                        booking_date: addDate,
-                        start_time: addTime,
-                        duration_mins: addSlug === "turf" ? 75 : addSlug === "coworking" ? 120 : 60,
-                        participant_count: addCount,
-                      },
-                    ]);
-                  }}
-                  className="rounded-full bg-[#F5C724] hover:bg-[#fed93c] px-6 py-2.5 min-h-[44px] text-xs font-bold text-[#122B21] cursor-pointer"
-                >
-                  Add to Itinerary
-                </button>
-              </div>
-
-              {/* Right: Sticky Your Day at Porunai Itinerary */}
-              <div className="lg:col-span-5 lg:sticky lg:top-24 rounded-2xl border border-[#F5C724]/35 bg-[#0B1B14] p-5 sm:p-6 space-y-4">
-                <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-3">
-                  <h3 className="font-editorial text-2xl font-semibold text-white">
-                    Your Day at Porunai
-                  </h3>
-                  <span className="text-xs font-semibold text-[#F5C724] tabular-nums">
-                    {sortedItinerary.length} stop(s)
-                  </span>
-                </div>
-
-                {sortedItinerary.length === 0 ? (
-                  <div className="py-6 text-center space-y-3">
-                    {uiAssets.routeSvgUrl && (
-                      <img src={uiAssets.routeSvgUrl} alt="" className="mx-auto h-10 w-10 object-contain opacity-80" />
-                    )}
-                    <p className="text-xs text-white/75">
-                      Add one or more activities on the left to build your schedule and view live pricing.
-                    </p>
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    {sortedItinerary.map((act, idx) => {
-                      const qLine = effectiveQuote?.lines?.find((l) => l.index === itinerary.indexOf(act));
-                      return (
-                        <div key={act.clientId} className="relative pl-5 border-l-2 border-[#F5C724]/60 space-y-1">
-                          <div className="flex items-baseline justify-between gap-2">
-                            <span className="text-sm font-bold text-white">
-                              {idx + 1}. {act.title}
-                            </span>
-                            <span className="text-xs font-bold text-[#F5C724] tabular-nums">
-                              {qLine ? (qLine.is_enquiry ? "Enquiry" : formatPaise(qLine.total_paise)) : "—"}
-                            </span>
-                          </div>
-                          <div className="text-xs text-white/75 tabular-nums">
-                            {act.booking_date} · {act.start_time} · {act.duration_mins}m · {act.participant_count} guest(s)
-                          </div>
-                          {qLine && !qLine.available && (
-                            <div className="text-[11px] font-semibold text-red-300">
-                              {qLine.conflictReason || "Unavailable at this time"}
-                            </div>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setItinerary((prev) => prev.filter((x) => x.clientId !== act.clientId))
-                            }
-                            className="text-[11px] text-red-300 hover:underline cursor-pointer"
-                          >
-                            Remove
-                          </button>
-                        </div>
-                      );
-                    })}
-
-                    {effectiveQuote && (
-                      <div className="border-t border-white/15 pt-3 space-y-1 text-xs">
-                        <div className="flex justify-between text-white/75">
-                          <span>Subtotal</span>
-                          <span className="tabular-nums">{formatPaise(effectiveQuote.subtotal_paise)}</span>
-                        </div>
-                        {effectiveQuote.discount_paise > 0 && (
-                          <div className="flex justify-between text-emerald-300">
-                            <span>Savings</span>
-                            <span className="tabular-nums">-{formatPaise(effectiveQuote.discount_paise)}</span>
-                          </div>
-                        )}
-                        <div className="flex justify-between text-base font-bold text-white pt-1">
-                          <span>Total</span>
-                          <span className="tabular-nums text-[#F5C724]">
-                            {quoteLoading ? "Calculating..." : formatPaise(effectiveQuote.total_paise)}
-                          </span>
-                        </div>
-                      </div>
-                    )}
-
-                    <button
-                      type="button"
-                      disabled={quoteLoading || !effectiveQuote || effectiveQuote.hasConflict}
-                      onClick={() => {
-                        setCheckoutActivities(sortedItinerary);
-                        setCheckoutQuote(effectiveQuote);
-                        setCheckoutPkgId(activePackageId);
-                        setCheckoutOpen(true);
-                      }}
-                      className="w-full rounded-full bg-[#F5C724] hover:bg-[#fed93c] py-3 min-h-[44px] text-xs font-bold text-[#122B21] cursor-pointer disabled:opacity-50"
-                    >
-                      Proceed to Checkout
-                    </button>
-                  </div>
-                )}
-              </div>
-            </div>
+            <DayPlanner services={snap.services} items={itinerary} today={getTodayIso()}
+              packageId={activePackageId}
+              onChange={(next, changedServices) => {
+                setItinerary(next);
+                if (changedServices) setActivePackageId(null);
+              }}
+              onCheckout={(activities, price) => {
+                setCheckoutActivities(activities);
+                setCheckoutQuote(price);
+                setCheckoutPkgId(activePackageId);
+                setCheckoutOpen(true);
+              }}
+            />
           )}
         </div>
-      </section>
+      </section>}
 
       {/* Single Service Slot Drawer */}
       {selectedServiceDrawer && (
@@ -1095,6 +883,7 @@ export default function BookNowExperience({ initialSnapshot }: BookNowExperience
 
             <div className="space-y-2">
               <div className="text-xs font-bold text-[#F5C724]">Available Timings</div>
+              {!svcLoadingSlots && !svcSlots.length && <p role="status">No timings available. Try a different date or space.</p>}
               {svcLoadingSlots ? (
                 <div className="text-xs text-white/70 py-4">Checking live availability...</div>
               ) : (
@@ -1128,10 +917,11 @@ export default function BookNowExperience({ initialSnapshot }: BookNowExperience
               )}
             </div>
 
+            {svcError && <p role="alert">{svcError}</p>}
             <button
               type="button"
-              disabled={!svcSelectedSlot}
-              onClick={() => void openSingleCheckout()}
+              disabled={!svcSelectedSlot || svcLoadingSlots}
+              onClick={() => void openSingleCheckout().catch(()=>setSvcError("Could not check the price. Please retry."))}
               className="w-full rounded-full bg-[#F5C724] hover:bg-[#fed93c] py-3 min-h-[44px] text-sm font-bold text-[#122B21] cursor-pointer disabled:opacity-40"
             >
               Continue

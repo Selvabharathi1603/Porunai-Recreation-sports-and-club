@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 
 import { API_BASE_URL } from "@/lib/api";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -12,7 +13,6 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronUp,
-  Clock,
   Info,
   Loader2,
   Lock,
@@ -27,7 +27,6 @@ import BookingCheckoutModal, {
   CheckoutBookingDraft,
 } from "@/components/client/booking/BookingCheckoutModal";
 import { useAuth } from "@/components/client/auth/AuthContext";
-import TurfMascot from "./TurfMascot";
 import TurfCalendarModal from "./TurfCalendarModal";
 import FlexibleTimeline from "./FlexibleTimeline";
 import EndTimeSheet from "./EndTimeSheet";
@@ -37,7 +36,6 @@ import {
   DEFAULT_TURF_SPORTS,
   FixedSlotOption,
   FlexEndOption,
-  FlexPriceBreakdown,
   FlexStartOption,
   SportId,
   TurfConfigData,
@@ -174,9 +172,8 @@ export default function BookingSlotsSection({
   const [selectedFixedIds, setSelectedFixedIds] = useState<string[]>([]);
 
   // Flexible selection
-  const [flexStartOffset, setFlexStartOffset] = useState<number | null>(null);
-  const [flexEndOffset, setFlexEndOffset] = useState<number | null>(null);
-  const [flexBreakdown, setFlexBreakdown] = useState<FlexPriceBreakdown | null>(null);
+  const [requestedStart, setFlexStartOffset] = useState<number | null>(null);
+  const [requestedEnd, setFlexEndOffset] = useState<number | null>(null);
   const [activeSheetStart, setActiveSheetStart] = useState<FlexStartOption | null>(null);
   const [expandedFlexPeriods, setExpandedFlexPeriods] = useState<Record<string, boolean>>({
     Morning: false,
@@ -188,14 +185,14 @@ export default function BookingSlotsSection({
   // Mobile sticky summary expand
   const [mobileSummaryExpanded, setMobileSummaryExpanded] = useState<boolean>(false);
 
-  // Mascot subtle reaction
-  const [mascotSignal, setMascotSignal] = useState(0);
-  const [mascotReaction, setMascotReaction] = useState<"sport" | "timing" | "success" | "idle">("idle");
 
   // Review & Payment fields
-  const [customerName, setCustomerName] = useState("");
-  const [customerPhone, setCustomerPhone] = useState("");
-  const [customerEmail, setCustomerEmail] = useState("");
+  const [nameInput, setCustomerName] = useState<string>();
+  const [phoneInput, setCustomerPhone] = useState<string>();
+  const [emailInput, setCustomerEmail] = useState<string>();
+  const customerName = nameInput ?? authUser?.full_name ?? "";
+  const customerPhone = phoneInput ?? (authUser?.whatsapp_phone || authUser?.phone || "");
+  const customerEmail = emailInput ?? authUser?.email ?? "";
   const [teamName, setTeamName] = useState("");
   const [bookingNotes, setBookingNotes] = useState("");
   const [termsAccepted, setTermsAccepted] = useState(true);
@@ -207,32 +204,30 @@ export default function BookingSlotsSection({
   const [confirmedRef, setConfirmedRef] = useState<string | null>(null);
   const [checkoutDraft, setCheckoutDraft] = useState<CheckoutBookingDraft | null>(null);
 
-  useEffect(() => {
-    if (authUser) {
-      if (!customerName) setCustomerName(authUser.full_name || "");
-      if (!customerPhone) setCustomerPhone(authUser.whatsapp_phone || authUser.phone || "");
-      if (!customerEmail && authUser.email) setCustomerEmail(authUser.email);
-    }
-  }, [authUser, customerName, customerPhone, customerEmail]);
-
+  const dayRequest = useRef<AbortController | null>(null);
   const fetchDayAvailability = useCallback(async (dateIso: string) => {
-    setLoadingAvail(true);
-    setAvailError(null);
+    dayRequest.current?.abort();
+    const controller = new AbortController();
+    dayRequest.current = controller;
+    const { signal } = controller;
     try {
       const res = await fetch(`${API_BASE}/api/turf/availability?date=${dateIso}`, {
-        cache: "no-store",
+        cache: "no-store", signal,
       });
       if (!res.ok) {
         const d = await res.json().catch(() => ({}));
-        setAvailError(d.error || "Unable to load live turf availability.");
+        if (!signal.aborted) setAvailError(d.error || "Unable to load live turf availability.");
         return;
       }
       const data = (await res.json()) as AvailabilityPayload;
+      if (signal.aborted) return;
+      setAvailError(null);
       setAvailability(data);
+      setSelectedFixedIds(ids => ids.filter(id => data.fixedSlots?.some(slot => slot.id === id && slot.status === "AVAILABLE")));
     } catch {
-      setAvailError("Could not reach the Porunai booking server. Retry below.");
+      if (!signal.aborted) setAvailError("Could not reach the Porunai booking server. Retry below.");
     } finally {
-      setLoadingAvail(false);
+      if (!signal.aborted) setLoadingAvail(false);
     }
   }, []);
 
@@ -259,12 +254,14 @@ export default function BookingSlotsSection({
   }, []);
 
   useEffect(() => {
-    void fetchDayAvailability(selectedDateIso);
+    const frame = requestAnimationFrame(() => void fetchDayAvailability(selectedDateIso));
+    return () => { cancelAnimationFrame(frame); dayRequest.current?.abort(); };
   }, [selectedDateIso, fetchDayAvailability]);
 
   useEffect(() => {
     const today = getIstTodayIso();
-    void fetchCalendarRange(today, addDaysIso(today, 35));
+    const id = requestAnimationFrame(() => void fetchCalendarRange(today, addDaysIso(today, 35)));
+    return () => cancelAnimationFrame(id);
   }, [fetchCalendarRange]);
 
   const sportsList = useMemo(
@@ -307,11 +304,15 @@ export default function BookingSlotsSection({
 
   const handleSelectDate = useCallback(
     (dateIso: string) => {
+      if (dateIso !== selectedDateIso) {
+        setLoadingAvail(true);
+        setAvailError(null);
+        setAvailability(null);
+      }
       setSelectedDateIso(dateIso);
       setSelectedFixedIds([]);
       setFlexStartOffset(null);
       setFlexEndOffset(null);
-      setFlexBreakdown(null);
       setConfirmedRef(null);
 
       // Keep quick strip scrolled to include dateIso
@@ -322,32 +323,15 @@ export default function BookingSlotsSection({
         }
       }
     },
-    [allWindowDates, quickDateStartOffset]
+    [allWindowDates, quickDateStartOffset, selectedDateIso]
   );
 
-  // Clear invalid fixed/flex selections if availability refreshes and slot became unavailable
-  useEffect(() => {
-    if (!availability) return;
-    if (availability.rules.bookingMode === "FIXED") {
-      setSelectedFixedIds((prev) =>
-        prev.filter((id) =>
-          availability.fixedSlots.some((s) => s.id === id && s.status === "AVAILABLE")
-        )
-      );
-    } else if (flexStartOffset != null && flexEndOffset != null) {
-      const startOpt = availability.flexStarts.find(
-        (f) => f.startOffset === flexStartOffset && f.status === "AVAILABLE"
-      );
-      const endOpt = startOpt?.endOptions.find((e) => e.endOffset === flexEndOffset);
-      if (!startOpt || !endOpt) {
-        setFlexStartOffset(null);
-        setFlexEndOffset(null);
-        setFlexBreakdown(null);
-      } else {
-        setFlexBreakdown(endOpt.breakdown);
-      }
-    }
-  }, [availability, flexStartOffset, flexEndOffset]);
+  const flexChoice = availability?.flexStarts?.find(
+    option => option.startOffset === requestedStart && option.status === "AVAILABLE"
+  )?.endOptions.find(option => option.endOffset === requestedEnd);
+  const flexStartOffset = flexChoice ? requestedStart : null;
+  const flexEndOffset = flexChoice ? requestedEnd : null;
+  const flexBreakdown = flexChoice?.breakdown ?? null;
 
   const selectedFixedSlots = useMemo(() => {
     if (!availability) return [];
@@ -444,16 +428,12 @@ export default function BookingSlotsSection({
   const handleChooseSport = (slug: SportId) => {
     setSelectedSport(slug);
     setConfirmedRef(null);
-    setMascotReaction("sport");
-    setMascotSignal((n) => n + 1);
     setStage("datetime");
   };
 
   const handleToggleFixedSlot = (slot: FixedSlotOption) => {
     if (slot.status !== "AVAILABLE") return;
     setConfirmedRef(null);
-    setMascotReaction("timing");
-    setMascotSignal((n) => n + 1);
 
     if (availability?.rules?.fixedMultiSelect) {
       setSelectedFixedIds((prev) =>
@@ -473,20 +453,14 @@ export default function BookingSlotsSection({
     if (startOpt && endOpt) {
       setFlexStartOffset(sOff);
       setFlexEndOffset(eOff);
-      setFlexBreakdown(endOpt.breakdown);
-      setMascotReaction("timing");
-      setMascotSignal((n) => n + 1);
     }
   };
 
   const handleConfirmEndSheet = (startOpt: FlexStartOption, endOpt: FlexEndOption) => {
     setFlexStartOffset(startOpt.startOffset);
     setFlexEndOffset(endOpt.endOffset);
-    setFlexBreakdown(endOpt.breakdown);
     setActiveSheetStart(null);
     setConfirmedRef(null);
-    setMascotReaction("timing");
-    setMascotSignal((n) => n + 1);
   };
 
   const handleApplyCoupon = async () => {
@@ -644,17 +618,7 @@ export default function BookingSlotsSection({
       aria-labelledby="book-slots-heading"
       className="relative overflow-x-clip bg-[#0B1F19] text-white py-14 sm:py-20 px-4 sm:px-6 lg:px-8 border-b border-[#FED93C]/15 pb-28 lg:pb-20"
     >
-      {/* Standing Mascot on Left Edge */}
-      <TurfMascot
-        visible={availability?.config?.mascot_visible !== false}
-        animationEnabled={availability?.config?.mascot_animation_enabled !== false}
-        imageUrl={availability?.config?.mascot_image_url}
-        selectedSport={selectedSport}
-        reactionSignal={mascotSignal}
-        reactionKind={mascotReaction}
-      />
-
-      <div className="relative z-10 mx-auto max-w-7xl lg:pl-52 xl:pl-64 2xl:pl-72">
+      <div className="relative z-10 mx-auto max-w-6xl">
         {/* Compact Header + EN/TA Switch */}
         <div className="flex flex-wrap items-end justify-between gap-4 mb-7 sm:mb-9">
           <div className="max-w-2xl">
@@ -802,7 +766,7 @@ export default function BookingSlotsSection({
                           )}
 
                           <div className="h-28 w-full flex items-center justify-center mb-3">
-                            <img
+                            <Image width={384} height={384} unoptimized
                               src={encodeURI(decodeURI(sp.image_url))}
                               alt={lang === "ta" ? sp.name_ta : sp.name_en}
                               loading="lazy"
@@ -887,7 +851,7 @@ export default function BookingSlotsSection({
                       </button>
                       <button
                         type="button"
-                        onClick={() => void fetchDayAvailability(selectedDateIso)}
+                        onClick={() => { setLoadingAvail(true); void fetchDayAvailability(selectedDateIso); }}
                         aria-label="Refresh availability"
                         className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-[#0B1F19] px-3 py-2 text-xs font-bold text-[#ADC6BC] hover:text-white transition cursor-pointer"
                       >
@@ -1032,7 +996,7 @@ export default function BookingSlotsSection({
                       <p className="text-xs font-semibold text-rose-200">{availError}</p>
                       <button
                         type="button"
-                        onClick={() => void fetchDayAvailability(selectedDateIso)}
+                        onClick={() => { setLoadingAvail(true); void fetchDayAvailability(selectedDateIso); }}
                         className="rounded-xl bg-[#FED93C] px-4 py-2 text-xs font-bold text-[#142D27] cursor-pointer"
                       >
                         {lang === "ta" ? "மீண்டும் முயற்சி" : "Retry"}
@@ -1835,8 +1799,6 @@ export default function BookingSlotsSection({
         }}
         onConfirmed={({ refCode }) => {
           setConfirmedRef(refCode);
-          setMascotReaction("success");
-          setMascotSignal((n) => n + 1);
           void fetchDayAvailability(selectedDateIso);
           void fetchCalendarRange(todayIso, addDaysIso(todayIso, 35));
           onBookingComplete?.(

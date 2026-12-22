@@ -1,4 +1,5 @@
 "use client";
+import styles from "./Cafe.module.css";
 
 import React, { useEffect, useMemo, useRef } from "react";
 import { getGsap } from "@/lib/gsap";
@@ -38,7 +39,7 @@ export default function CafeFavouritesSection({
     const { gsap } = getGsap();
     const mm = gsap.matchMedia();
     mm.add(
-      { reduceMotion: "(prefers-reduced-motion: reduce)" },
+      { reduceMotion: "(prefers-reduced-motion: reduce)", animate: "(prefers-reduced-motion: no-preference)" },
       (context) => {
         const { reduceMotion } = context.conditions as { reduceMotion: boolean };
         if (reduceMotion) return;
@@ -108,7 +109,7 @@ export default function CafeFavouritesSection({
             return (
               <article
                 key={fav.id}
-                className="cafe-fav-card shrink-0 w-[78%] sm:w-[48%] md:w-auto snap-start flex flex-col rounded-2xl border border-white/12 bg-[#122B21]/75 overflow-hidden"
+                className={`${styles.favourite} cafe-fav-card shrink-0 w-[78%] sm:w-[48%] md:w-auto snap-start flex flex-col rounded-2xl border border-white/12 bg-[#122B21]/75 overflow-hidden`}
               >
                 {fav.image_url && (
                   <div className="aspect-[4/3] w-full overflow-hidden bg-[#0B1B14]">

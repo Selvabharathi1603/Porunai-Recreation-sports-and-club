@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 
 import React, { useRef, useState } from "react";
 import {
@@ -12,7 +13,6 @@ import {
   ArrowDownRight,
   Layers,
   ShieldCheck,
-  Sparkles,
   Sun,
 } from "lucide-react";
 
@@ -181,7 +181,7 @@ export default function AboutTurfSection({
                         : "opacity-85 hover:opacity-100"
                     }`}
                   >
-                    <img
+                    <Image width={2336} height={1752} sizes="(max-width: 540px) 94vw, 510px"
                       src={layer.img}
                       alt={layer.title}
                       className="w-full h-24 sm:h-28 object-contain"
@@ -301,7 +301,7 @@ export default function AboutTurfSection({
                   transition={{ duration: 0.35, ease: ROYAL_EASE }}
                   className="relative w-full h-full flex items-center justify-center"
                 >
-                  <img
+                  <Image width={800} height={600} sizes="(max-width: 700px) 96vw, 660px"
                     src={sportData.arenaImg}
                     alt={`${sportData.label} 3D Arena`}
                     className="max-h-[240px] sm:max-h-[280px] w-auto object-contain drop-shadow-[0_24px_34px_rgba(0,0,0,0.9)]"

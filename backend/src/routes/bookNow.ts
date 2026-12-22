@@ -89,11 +89,27 @@ async function triggerRevalidate(paths: string[]) {
   } catch {}
 }
 
+async function listedServices() {
+  const { rows } = await query(`
+    SELECT DISTINCT r.service_slug FROM service_resources r
+    JOIN facility_schedules f ON f.service_slug = r.service_slug
+    WHERE r.is_active AND f.capability <> 'VISIT_ONLY'
+      AND r.service_slug IN ('turf','pool','coworking','banquet')
+      AND NOT EXISTS (
+        SELECT 1 FROM cms_sections c WHERE c.page_key='book_now' AND c.section_key='hero'
+        AND (c.content_json::jsonb -> 'hiddenServices') ? r.service_slug::text
+      )`);
+  return new Set(rows.map(row => String(row.service_slug)));
+}
+
 async function computeActivityQuote(item: QuoteActivityInput) {
   if (await isFacilityVisitOnly(item.service_slug)) {
     throw new BookingConflictError(VISIT_ONLY_ERROR_BODY.error, 400);
   }
 
+  if (!(await listedServices()).has(item.service_slug)) {
+    throw new BookingConflictError("This service is no longer available.", 409);
+  }
   const bookingDate = String(item.booking_date || getIstParts().dateStr).slice(0, 10);
   const participantCount = Math.max(1, Number(item.participant_count || 1));
 
@@ -177,7 +193,7 @@ async function computeActivityQuote(item: QuoteActivityInput) {
     [item.service_slug]
   );
   const targetRes =
-    (item.resource_id ? resRows.find((r) => r.id === item.resource_id) : null) || resRows[0];
+    item.resource_id ? resRows.find((r) => r.id === item.resource_id) : resRows[0];
   if (!targetRes) {
     throw new BookingConflictError(`No active ${item.service_slug} resource configured.`, 404);
   }
@@ -186,7 +202,7 @@ async function computeActivityQuote(item: QuoteActivityInput) {
     query(`SELECT * FROM facility_schedules WHERE service_slug = $1 LIMIT 1`, [item.service_slug]),
     query(`SELECT * FROM pricing_configs WHERE service_slug = $1 LIMIT 1`, [item.service_slug]),
     query(
-      `SELECT COALESCE(SUM(guest_count), 0)::int AS booked
+      `SELECT COALESCE(SUM(guest_count), 0)::int AS booked, BOOL_OR(slot_status = 'BLOCKED_ADMIN') AS blocked
        FROM booking_slots
        WHERE resource_id = $1 AND booking_date = $2::date AND start_time = $3
          AND slot_status IN ('PENDING', 'CONFIRMED', 'CHECKED_IN', 'BLOCKED_ADMIN')`,
@@ -205,7 +221,7 @@ async function computeActivityQuote(item: QuoteActivityInput) {
   const pricing = priceRes.rows[0] || { base_rate: 300, peak_rate: 400 };
   const cap = Number(targetRes.capacity || 1);
   const booked = Number(slotsRes.rows[0]?.booked || 0);
-  const remaining = Math.max(0, cap - booked);
+  const remaining = slotsRes.rows[0]?.blocked ? 0 : Math.max(0, cap - booked);
 
   const { unitPrice } = computeSlotPrice(targetRes, schedule, pricing, bookingDate, item.start_time);
   const totalPaise = Math.round(unitPrice * participantCount * 100);
@@ -351,6 +367,15 @@ bookNowRouter.get("/book-now", async (_req: Request, res: Response) => {
     const priceMap = new Map(priceRes.rows.map((p) => [p.service_slug, p]));
     const svcImages = ((sections.services as Record<string, unknown>)?.serviceImages as Record<string, string>) || {};
 
+    const listed = await listedServices();
+    const startingPrice = (slug: string) => {
+      const cfg = priceMap.get(slug) ?? { base_rate: 300, peak_rate: 400 };
+      const rates = resRes.rows.filter(r => r.service_slug === slug).flatMap(r => {
+        const base = Number(r.metadata_json?.base_rate ?? cfg.base_rate ?? 300);
+        return [base, Number(r.metadata_json?.peak_rate ?? cfg.peak_rate ?? base)];
+      }).filter(Number.isFinite);
+      return rates.length ? Math.round(Math.min(...rates) * 100) : null;
+    };
     const services = [
       {
         slug: "turf",
@@ -372,7 +397,7 @@ bookNowRouter.get("/book-now", async (_req: Request, res: Response) => {
         actionLabel: "Book Slot",
         capability: "RESERVABLE",
         imageUrl: svcImages.pool || "",
-        startingPricePaise: Math.round(Number(priceMap.get("pool")?.base_rate ?? 250) * 100),
+        startingPricePaise: startingPrice("pool"),
         priceUnit: "per swimmer",
         horizonDays: Number(schedMap.get("pool")?.booking_horizon_days ?? 30),
         resources: resRes.rows.filter((r) => r.service_slug === "pool"),
@@ -384,7 +409,7 @@ bookNowRouter.get("/book-now", async (_req: Request, res: Response) => {
         actionLabel: "Choose Workspace",
         capability: "RESERVABLE",
         imageUrl: svcImages.coworking || "",
-        startingPricePaise: Math.round(Number(priceMap.get("coworking")?.base_rate ?? 299) * 100),
+        startingPricePaise: startingPrice("coworking"),
         priceUnit: "per pass",
         horizonDays: Number(schedMap.get("coworking")?.booking_horizon_days ?? 30),
         resources: resRes.rows.filter((r) => r.service_slug === "coworking"),
@@ -402,7 +427,7 @@ bookNowRouter.get("/book-now", async (_req: Request, res: Response) => {
         maxGuests: 50,
         resources: resRes.rows.filter((r) => r.service_slug === "banquet"),
       },
-    ];
+    ].filter(service => listed.has(service.slug));
 
     const itemsByPkg = new Map<string, Array<Record<string, unknown>>>();
     for (const it of comboItemsRes.rows) {
@@ -414,7 +439,7 @@ bookNowRouter.get("/book-now", async (_req: Request, res: Response) => {
     const combos = combosRes.rows.map((c) => ({
       ...c,
       items: itemsByPkg.get(c.id) || [],
-    }));
+    })).filter(combo => combo.items.length && combo.items.every(item => listed.has(String(item.service_slug))));
 
     res.setHeader("Cache-Control", "no-store, max-age=0");
     res.json({
@@ -443,12 +468,16 @@ bookNowRouter.post("/book-now/availability", async (req: Request, res: Response)
       return;
     }
 
+    if (!(await listedServices()).has(service_slug)) {
+      res.status(409).json({ error: "This service is no longer available." });
+      return;
+    }
     const requestedDate = String(date || getIstParts().dateStr).slice(0, 10);
     await expireStaleBookingGroups();
 
     if (service_slug === "banquet") {
       const { rows } = await query(
-        `SELECT COUNT(*)::int AS cnt FROM banquet_enquiries WHERE preferred_date = $1::date AND status = 'CONFIRMED'`,
+        `SELECT COUNT(*)::int AS cnt FROM banquet_enquiries WHERE event_date = $1::text AND UPPER(status) = 'CONFIRMED'`,
         [requestedDate]
       );
       res.json({
@@ -515,7 +544,7 @@ bookNowRouter.post("/book-now/availability", async (req: Request, res: Response)
       `SELECT * FROM service_resources WHERE service_slug = $1 AND is_active = TRUE ORDER BY id ASC`,
       [service_slug]
     );
-    const targetRes = (resource_id ? resRows.find((r) => r.id === resource_id) : null) || resRows[0];
+    const targetRes = resource_id ? resRows.find((r) => r.id === resource_id) : resRows[0];
     if (!targetRes) {
       res.status(404).json({ error: "Facility resource not found." });
       return;
@@ -580,14 +609,15 @@ bookNowRouter.post("/book-now/recommendations", async (req: Request, res: Respon
       date,
     } = req.body ?? {};
 
+    const listed = await listedServices();
     const cleanActivities = (Array.isArray(activities) ? activities : [])
       .map((s) => String(s).toLowerCase())
-      .filter((s) => ["turf", "pool", "coworking", "banquet"].includes(s));
+      .filter((s) => listed.has(s));
 
     if (cleanActivities.length === 0) {
       res.json({
         matches: [],
-        constraintMessage: "Select at least one activity (Turf, Pool, Co-working, or Banquet) to get matches.",
+        constraintMessage: "Select an available activity to get matches.",
       });
       return;
     }
@@ -616,7 +646,7 @@ bookNowRouter.post("/book-now/recommendations", async (req: Request, res: Respon
         [pkg.id]
       );
       const slugs = pItems.map((i) => i.service_slug);
-      if (!slugs.some((s) => cleanActivities.includes(s))) continue;
+      if (!slugs.every(slug => listed.has(slug)) || !slugs.some((s) => cleanActivities.includes(s))) continue;
 
       const draftActs: QuoteActivityInput[] = pItems.map((it, idx) => ({
         service_slug: it.service_slug,
@@ -857,8 +887,8 @@ bookNowRouter.post("/book-now/hold", async (req: Request, res: Response) => {
 
       if (line.service_slug === "banquet") {
         const { rows: enqRows } = await client.query(
-          `INSERT INTO banquet_enquiries (name, phone, occasion, guest_count, preferred_date, message, status)
-           VALUES ($1, $2, $3, $4, $5::date, $6, 'NEW')
+          `INSERT INTO banquet_enquiries (customer_name, customer_phone, occasion, guest_count, event_date, notes, session_label, status)
+           VALUES ($1, $2, $3, $4, $5::text, $6, $7, 'New')
            RETURNING id`,
           [
             customerName,
@@ -867,6 +897,7 @@ bookNowRouter.post("/book-now/hold", async (req: Request, res: Response) => {
             line.participant_count,
             line.booking_date,
             `${groupRef}: ${activities[line.index]?.notes || ""}`,
+            line.start_time + " - " + line.end_time,
           ]
         );
         banquetEnquiryId = enqRows[0].id;
@@ -1240,7 +1271,7 @@ bookNowRouter.get("/admin/book-now/overview", async (req: Request, res: Response
     const [arrivalsRes, holdsRes, enqRes, revRes, auditRes] = await Promise.all([
       query<{ cnt: number }>(`SELECT COUNT(*)::int AS cnt FROM booking_group_activities WHERE booking_date = $1::date AND fulfilment_status = 'CONFIRMED'`, [today]),
       query<{ cnt: number }>(`SELECT COUNT(*)::int AS cnt FROM booking_groups WHERE booking_status = 'HOLD'`),
-      query<{ cnt: number }>(`SELECT COUNT(*)::int AS cnt FROM banquet_enquiries WHERE status = 'NEW'`),
+      query<{ cnt: number }>(`SELECT COUNT(*)::int AS cnt FROM banquet_enquiries WHERE UPPER(status) = 'NEW'`),
       query<{ total: number }>(`SELECT COALESCE(SUM(total_paise), 0)::int AS total FROM booking_groups WHERE payment_status = 'PAID' AND DATE(created_at AT TIME ZONE 'Asia/Kolkata') = $1::date`, [today]),
       query(`SELECT * FROM booking_group_audit_logs ORDER BY created_at DESC LIMIT 20`),
     ]);
@@ -1455,7 +1486,7 @@ bookNowRouter.put("/admin/cms/book-now/draft/section/:sectionKey", async (req: R
 });
 
 bookNowRouter.get("/admin/book-now/enquiries", async (_req: Request, res: Response) => {
-  const { rows } = await query(`SELECT * FROM banquet_enquiries ORDER BY created_at DESC LIMIT 100`);
+  const { rows } = await query(`SELECT *, customer_name AS name, customer_phone AS phone, event_date AS preferred_date, notes AS message FROM banquet_enquiries ORDER BY created_at DESC LIMIT 100`);
   res.json({ enquiries: rows });
 });
 

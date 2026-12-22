@@ -3,6 +3,23 @@ import { query } from "../db";
 
 export const cmsRouter = Router();
 
+function presentationError(content:Record<string,unknown>) {
+  const limits:Record<string,[number,number]>={rotationMs:[1500,30000],opacity:[0,100],blur:[0,40],transitionMs:[0,1200]};
+  for(const [key,value] of Object.entries(content)){
+    if(!["number","string","boolean"].includes(typeof value) || String(value).length>2048) return "Invalid content for "+key;
+    const text=String(value).trim();
+    const range=Object.hasOwn(limits,key) ? limits[key] : undefined;
+    if(range && (!/^\d+$/.test(text) || Number(value)<range[0] || Number(value)>range[1])) return key+" must be between "+range.join(" and ");
+    if(["tint","accent"].includes(key) && !/^#[0-9a-f]{6}$/i.test(text)) return "Choose a valid colour.";
+    if(/^(autoRotate|tilt|scrollLayers|glass)$|_visible$/.test(key) && !["true","false"].includes(text)) return "Invalid switch for "+key;
+    if(/^(backgroundImage)$|_(imageSrc|ballImg|img)$/.test(key) && text){
+      if(!/^(\/(?!\/)|https?:\/\/)/.test(text) || text.includes("\\") || text!==value) return "Choose a valid image URL.";
+      try {new URL(text,"https://porunai.local")} catch {return "Invalid image URL."}
+    }
+  }
+  return null;
+}
+
 // CMS: List all sections
 cmsRouter.get("/cms", async (_req, res) => {
   try {
@@ -53,6 +70,14 @@ cmsRouter.put("/cms/:pageKey/:sectionKey", async (req, res) => {
     if (!content_json || typeof content_json !== "object" || Array.isArray(content_json)) {
       res.status(400).json({ error: "content_json must be a JSON object" });
       return;
+    }
+
+    if(pageKey==="turf" && ["hero","arena","facilities"].includes(sectionKey)){
+      const error=presentationError(content_json);
+      if(error || typeof is_visible!=="boolean"){
+        res.status(400).json({error:error || "Visibility must be a boolean."});
+        return;
+      }
     }
 
     const { rows } = await query(

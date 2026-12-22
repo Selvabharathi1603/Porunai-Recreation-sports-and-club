@@ -18,6 +18,7 @@ import IntegrationsMembersPanel from "../operations/IntegrationsMembersPanel";
 import HomePageSettingsPanel from "../cms/HomePageSettingsPanel";
 import TurfCmsStudio from "../cms/TurfCmsStudio";
 import PoolCmsStudio from "../cms/PoolCmsStudio";
+import EventStudio from "../cms/EventStudio";
 import AboutCmsStudio from "../cms/AboutCmsStudio";
 import BanquetCmsStudio from "../cms/BanquetCmsStudio";
 import CafeCmsStudio from "../cms/CafeCmsStudio";
@@ -35,6 +36,7 @@ const legacy = [
   "home-settings",
   "footer",
   "reviews",
+  "events-cms",
   "about-cms",
   "membership",
   "book-cms",
@@ -261,6 +263,7 @@ export default function AdminCommandStudio() {
     if (k === "cowork") return <CoworkingCmsStudio />;
     if (k === "banquet") return <BanquetCmsStudio />;
     if (k === "cafe") return <CafeCmsStudio />;
+    if (k === "events-cms") return <EventStudio />;
     if (k === "about-cms") return <AboutCmsStudio />;
     if (k === "offers" || k === "book-cms")
       return <BookNowAdminStudio initial={k === "offers" ? "combos" : "cms"} />;
