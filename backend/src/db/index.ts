@@ -11,9 +11,9 @@ if (!process.env.DATABASE_URL) {
 
 export const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
-  max: 25,
+  max: 50,
   idleTimeoutMillis: 30_000,
-  connectionTimeoutMillis: 15_000,
+  connectionTimeoutMillis: 25_000,
 });
 
 export async function query<T extends QueryResultRow = QueryResultRow>(

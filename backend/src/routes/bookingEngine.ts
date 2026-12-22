@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { Request, Response, Router } from "express";
+import type { PoolClient } from "pg";
 import { pool, query } from "../db";
 import { getAuthenticatedUserId } from "./auth";
 import { isFacilityVisitOnly, VISIT_ONLY_ERROR_BODY } from "../services/facilityCapabilities";
@@ -329,7 +330,7 @@ bookingEngineRouter.post("/coupons/validate", async (req: Request, res: Response
 
 // 3. Website Online Booking Initiation (Slot Lock + Coupon + GST + Razorpay Order)
 bookingEngineRouter.post("/bookings/initiate", async (req: Request, res: Response) => {
-  const client = await pool.connect();
+  let client: PoolClient | null = null;
   try {
     const body = req.body ?? {};
     const authUserId = getAuthenticatedUserId(req);
@@ -340,7 +341,7 @@ bookingEngineRouter.post("/bookings/initiate", async (req: Request, res: Respons
     let customerEmail = body.customer_email ? String(body.customer_email).trim() : null;
 
     if (userId && (!customerPhone || !customerName)) {
-      const { rows: uRows } = await client.query(
+      const { rows: uRows } = await query(
         `SELECT full_name, phone, whatsapp_phone, email FROM users WHERE id = $1::uuid LIMIT 1`,
         [userId]
       );
@@ -377,6 +378,7 @@ bookingEngineRouter.post("/bookings/initiate", async (req: Request, res: Respons
         ? "PAY_AT_VENUE"
         : "RAZORPAY";
 
+    client = await pool.connect();
     await client.query("BEGIN");
 
     const result = await createUnifiedBookingTransaction(client, {
@@ -440,7 +442,9 @@ bookingEngineRouter.post("/bookings/initiate", async (req: Request, res: Respons
       lock_minutes: result.lock_minutes,
     });
   } catch (err: unknown) {
-    await client.query("ROLLBACK").catch(() => {});
+    if (client) {
+      await client.query("ROLLBACK").catch(() => {});
+    }
     if (err instanceof BookingConflictError) {
       res.status(err.statusCode).json({ error: err.message });
       return;
@@ -448,7 +452,7 @@ bookingEngineRouter.post("/bookings/initiate", async (req: Request, res: Respons
     console.error("POST /api/bookings/initiate failed:", err);
     res.status(500).json({ error: "Failed to initiate booking lock." });
   } finally {
-    client.release();
+    client?.release();
   }
 });
 

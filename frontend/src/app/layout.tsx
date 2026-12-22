@@ -2,10 +2,38 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { ToastProvider } from "@/components/shared/ToastContext";
 
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://porunaiclub.in";
+
 export const metadata: Metadata = {
-  title: "Porunai Sports & Recreation Club | Tirunelveli",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: "Porunai Sports & Recreation Club | Tirunelveli",
+    template: "%s | Porunai Sports & Recreation Club",
+  },
   description:
     "FIFA-standard turf, saltwater pool, co-working space, mini banquet, and refuel cafe in Tirunelveli.",
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    type: "website",
+    locale: "en_IN",
+    url: SITE_URL,
+    siteName: "Porunai Sports & Recreation Club",
+    title: "Porunai Sports & Recreation Club | Tirunelveli",
+    description:
+      "FIFA-standard turf, saltwater pool, co-working space, mini banquet, and refuel cafe in Tirunelveli.",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Porunai Sports & Recreation Club | Tirunelveli",
+    description:
+      "FIFA-standard turf, saltwater pool, co-working space, mini banquet, and refuel cafe in Tirunelveli.",
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
 };
 
 export default function RootLayout({

@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { Request, Response, Router } from "express";
+import type { PoolClient } from "pg";
 import { pool, query } from "../db";
 import { getAuthenticatedUserId } from "./auth";
 import { requireStaffPermission, AuthenticatedStaff } from "../middleware/staffAuth";
@@ -782,7 +783,7 @@ bookNowRouter.post("/book-now/quote", async (req: Request, res: Response) => {
 // =========================================================================
 
 bookNowRouter.post("/book-now/hold", async (req: Request, res: Response) => {
-  const client = await pool.connect();
+  let client: PoolClient | null = null;
   try {
     const body = req.body ?? {};
     const authUserId = getAuthenticatedUserId(req);
@@ -793,7 +794,7 @@ bookNowRouter.post("/book-now/hold", async (req: Request, res: Response) => {
     let customerEmail = body.customer_email ? String(body.customer_email).trim() : null;
 
     if (userId && !customerPhone) {
-      const { rows: uRows } = await client.query(
+      const { rows: uRows } = await query(
         `SELECT full_name, phone, whatsapp_phone, email FROM users WHERE id = $1::uuid LIMIT 1`,
         [userId]
       );
@@ -852,6 +853,7 @@ bookNowRouter.post("/book-now/hold", async (req: Request, res: Response) => {
     const groupStatus = !quote.hasPayable && quote.hasEnquiry ? "ENQUIRY_PENDING" : "HOLD";
     const holdMins = 10;
 
+    client = await pool.connect();
     await client.query("BEGIN");
 
     const { rows: groupRows } = await client.query(
@@ -975,7 +977,9 @@ bookNowRouter.post("/book-now/hold", async (req: Request, res: Response) => {
       quote,
     });
   } catch (err) {
-    await client.query("ROLLBACK").catch(() => {});
+    if (client) {
+      await client.query("ROLLBACK").catch(() => {});
+    }
     if (err instanceof BookingConflictError) {
       res.status(err.statusCode || 409).json({ error: err.message });
       return;
@@ -983,7 +987,7 @@ bookNowRouter.post("/book-now/hold", async (req: Request, res: Response) => {
     console.error("POST /api/book-now/hold failed:", err);
     res.status(500).json({ error: "Failed to hold booking activities." });
   } finally {
-    client.release();
+    client?.release();
   }
 });
 
