@@ -44,6 +44,7 @@ interface ConfirmedActivity {
 interface BookNowCheckoutDrawerProps {
   open: boolean;
   onClose: () => void;
+  onChangeTime?: () => void;
   activities: ItineraryDraftItem[];
   packageId: string | null;
   quote: BookNowQuote | null;
@@ -56,6 +57,7 @@ interface BookNowCheckoutDrawerProps {
 export default function BookNowCheckoutDrawer({
   open,
   onClose,
+  onChangeTime,
   activities,
   packageId,
   quote,
@@ -136,13 +138,13 @@ export default function BookNowCheckoutDrawer({
   }, [customerName, customerPhone, customerEmail, couponCode, notes, step, heldGroup, confirmedActivities]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || busy || step !== "review") return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  }, [open, onClose, busy, step]);
 
   useEffect(() => {
     if (!heldGroup?.expires_at || step !== "hold") return;
@@ -246,17 +248,53 @@ export default function BookNowCheckoutDrawer({
     }
   };
 
-  const handleReleaseHold = async () => {
-    if (heldGroup) {
-      await fetch(`${API_BASE_URL}/api/book-now/release-hold`, {
+  const changeTime = () => {
+    setErrorMsg(null);
+    setTermsAccepted(false);
+    onChangeTime?.();
+  };
+
+  const handleReleaseHold = async (action: "edit" | "review" | "close") => {
+    if (!heldGroup || busy) return;
+    setBusy(true);
+    setErrorMsg(null);
+    try {
+      const res = await fetch(API_BASE_URL + "/api/book-now/release-hold", {
         method: "POST",
         credentials: "include",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}) },
         body: JSON.stringify({ group_id: heldGroup.id }),
-      }).catch(() => {});
+      });
+      const result = await res.json().catch(() => ({}));
+      if (!res.ok || !result.ok) throw new Error(result.error || "Could not release the slot. Please retry.");
+      setHeldGroup(null);
+      setConfirmedActivities([]);
+      setStep("review");
+      setTermsAccepted(false);
+      if (action === "edit") changeTime();
+      if (action === "close") onClose();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Could not release the slot. Please retry.");
+    } finally {
+      setBusy(false);
     }
-    setHeldGroup(null);
+  };
+
+  const closeDrawer = () => {
+    if (busy) return;
+    if (step === "hold") return void handleReleaseHold("close");
     setStep("review");
+    setHeldGroup(null);
+    setConfirmedActivities([]);
+    setTermsAccepted(false);
+    setErrorMsg(null);
+    onClose();
+  };
+
+  const slot = onChangeTime && activities.length === 1 ? activities[0] : null;
+  const timeLabel = (value: string) => {
+    const [hour, minute] = value.split(":");
+    return (+hour % 12 || 12) + ":" + minute + (+hour >= 12 ? " PM" : " AM");
   };
 
   return (
@@ -265,10 +303,10 @@ export default function BookNowCheckoutDrawer({
       aria-modal="true"
       aria-label="Booking Checkout"
       className="fixed inset-0 z-50 flex justify-end bg-black/75 backdrop-blur-sm"
-      onClick={onClose}
+      onClick={step === "hold" ? undefined : closeDrawer}
     >
       <div
-        className="relative h-full w-full max-w-xl overflow-y-auto bg-[#0B1B14] border-l border-[#F5C724]/30 text-white p-5 sm:p-7 space-y-5 shadow-2xl"
+        className="relative h-full w-full max-w-xl overflow-y-auto bg-[#122B21] border-l border-[#F5C724]/35 text-white p-5 sm:p-7 space-y-5 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-4">
@@ -289,12 +327,27 @@ export default function BookNowCheckoutDrawer({
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={closeDrawer} disabled={busy}
             className="rounded-full border border-white/20 px-4 py-2 min-h-[40px] text-xs font-semibold text-white hover:border-[#F5C724] cursor-pointer"
           >
-            Close
+            {step === "hold" ? "Release & close" : "Close"}
           </button>
         </div>
+
+        {slot && step !== "confirmed" && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/15 bg-white/5 p-3">
+            <div className="text-sm text-white">
+              <strong>{slot.title}</strong>
+              <p>{slot.booking_date.split("-").reverse().join("/")} · {timeLabel(slot.start_time)}{slot.end_time && " – " + timeLabel(slot.end_time)}</p>
+            </div>
+            {step === "review" && (
+              <button type="button" disabled={busy} onClick={changeTime}
+                className="min-h-11 cursor-pointer rounded-full border border-[#F5C724]/50 px-4 text-sm font-semibold text-[#F5C724] hover:bg-white/10">
+                Change date or time
+              </button>
+            )}
+          </div>
+        )}
 
         {errorMsg && (
           <div role="alert" className="rounded-xl border border-red-400/45 bg-red-500/15 p-3 text-xs text-red-200">
@@ -305,8 +358,8 @@ export default function BookNowCheckoutDrawer({
         {step === "review" && (
           <div className="space-y-5">
             {!user && (
-              <div className="rounded-xl border border-[#F5C724]/35 bg-[#122B21] p-3.5 flex items-center justify-between gap-3">
-                <span className="text-xs text-white/85">Sign in with OTP to save passes to My Bookings.</span>
+              <div className="rounded-xl border border-[#F5C724]/40 bg-[#17362A] p-3.5 flex items-center justify-between gap-3">
+                <span className="text-xs text-white/90">Sign in with OTP to save passes to My Bookings.</span>
                 <button
                   type="button"
                   onClick={() => openAuthModal({ ctaLabel: "Continue" })}
@@ -319,60 +372,60 @@ export default function BookNowCheckoutDrawer({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <label className="space-y-1">
-                <span className="text-[11px] text-white/75">Full Name</span>
+                <span className="text-xs font-medium text-white/85">Full Name</span>
                 <input
                   type="text"
                   value={effectiveName}
                   onChange={(e) => setCustomerName(e.target.value)}
                   placeholder="Guest name"
-                  className="w-full rounded-xl border border-white/15 bg-[#122B21] px-3 py-2 text-xs text-white focus:border-[#F5C724] focus:outline-none"
+                  className="w-full rounded-xl border border-white/20 bg-[#17362A] px-3.5 py-2.5 text-sm text-white placeholder:text-white/45 focus:border-[#F5C724] focus:outline-none"
                 />
               </label>
               <label className="space-y-1">
-                <span className="text-[11px] text-white/75">Phone / WhatsApp *</span>
+                <span className="text-xs font-medium text-white/85">Phone / WhatsApp *</span>
                 <input
                   type="tel"
                   required
                   value={effectivePhone}
                   onChange={(e) => setCustomerPhone(e.target.value)}
                   placeholder="10-digit mobile number"
-                  className="w-full rounded-xl border border-white/15 bg-[#122B21] px-3 py-2 text-xs text-white focus:border-[#F5C724] focus:outline-none"
+                  className="w-full rounded-xl border border-white/20 bg-[#17362A] px-3.5 py-2.5 text-sm text-white placeholder:text-white/45 focus:border-[#F5C724] focus:outline-none"
                 />
               </label>
               <label className="space-y-1">
-                <span className="text-[11px] text-white/75">Email (optional)</span>
+                <span className="text-xs font-medium text-white/85">Email (optional)</span>
                 <input
                   type="email"
                   value={customerEmail}
                   onChange={(e) => setCustomerEmail(e.target.value)}
                   placeholder="you@example.com"
-                  className="w-full rounded-xl border border-white/15 bg-[#122B21] px-3 py-2 text-xs text-white focus:border-[#F5C724] focus:outline-none"
+                  className="w-full rounded-xl border border-white/20 bg-[#17362A] px-3.5 py-2.5 text-sm text-white placeholder:text-white/45 focus:border-[#F5C724] focus:outline-none"
                 />
               </label>
               <label className="space-y-1">
-                <span className="text-[11px] text-white/75">Coupon Code (optional)</span>
+                <span className="text-xs font-medium text-white/85">Coupon Code (optional)</span>
                 <input
                   type="text"
                   value={couponCode}
                   onChange={(e) => setCouponCode(e.target.value)}
                   placeholder="PORUNAI10"
-                  className="w-full rounded-xl border border-white/15 bg-[#122B21] px-3 py-2 text-xs text-white focus:border-[#F5C724] focus:outline-none"
+                  className="w-full rounded-xl border border-white/20 bg-[#17362A] px-3.5 py-2.5 text-sm text-white placeholder:text-white/45 focus:border-[#F5C724] focus:outline-none"
                 />
               </label>
             </div>
 
             <label className="block space-y-1">
-              <span className="text-[11px] text-white/75">Notes / Occasion Preferences</span>
+              <span className="text-xs font-medium text-white/85">Notes / Occasion Preferences</span>
               <textarea
                 rows={2}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                className="w-full rounded-xl border border-white/15 bg-[#122B21] px-3 py-2 text-xs text-white focus:border-[#F5C724] focus:outline-none"
+                className="w-full rounded-xl border border-white/20 bg-[#17362A] px-3.5 py-2.5 text-sm text-white placeholder:text-white/45 focus:border-[#F5C724] focus:outline-none"
               />
             </label>
 
             {/* Line Items */}
-            <div className="rounded-2xl border border-white/12 bg-[#122B21]/70 p-4 space-y-3">
+            <div className="rounded-2xl border border-white/15 bg-[#17362A] p-4 space-y-3">
               <div className="text-xs font-bold uppercase tracking-wider text-[#F5C724]">
                 Itinerary Breakdown
               </div>
@@ -479,11 +532,11 @@ export default function BookNowCheckoutDrawer({
             <div className="flex flex-wrap gap-3">
               <button
                 type="button"
-                onClick={() => void handleReleaseHold()}
+                onClick={() => void handleReleaseHold(slot ? "edit" : "review")}
                 disabled={busy}
                 className="flex-1 rounded-full border border-white/25 py-3 text-xs font-semibold text-white hover:border-white cursor-pointer"
               >
-                Back &amp; Release Hold
+                {slot ? "Release slot & change time" : "Back & Release Hold"}
               </button>
               <button
                 type="button"
@@ -537,14 +590,14 @@ export default function BookNowCheckoutDrawer({
             <div className="flex flex-wrap gap-3">
               <Link
                 href="/my-bookings"
-                onClick={onClose}
+                onClick={closeDrawer}
                 className="flex-1 text-center rounded-full bg-[#F5C724] py-3 text-xs font-bold text-[#122B21]"
               >
                 View in My Bookings
               </Link>
               <button
                 type="button"
-                onClick={onClose}
+                onClick={closeDrawer} disabled={busy}
                 className="flex-1 rounded-full border border-white/25 py-3 text-xs font-semibold text-white cursor-pointer"
               >
                 Done

@@ -6,7 +6,7 @@ import { ExternalLink, Monitor, RefreshCw, Save } from "lucide-react";
 import { API_BASE_URL } from "@/lib/api";
 import { staffFetch } from "../staffFetch";
 import { useToast } from "@/components/shared/ToastContext";
-import { TvDisplayConfig, TvServiceMode, TvStatusPayload } from "@/types/tv";
+import { TvDisplayConfig, TvServiceMode, normalizeTvConfig } from "@/types/tv";
 
 const SERVICE_META: Array<{
   key: keyof TvDisplayConfig["services"];
@@ -23,15 +23,39 @@ export default function TvDisplayAdminPanel() {
   const { showToast } = useToast();
   const [config, setConfig] = useState<TvDisplayConfig | null>(null);
   const [loading, setLoading] = useState(true);
+  const [uploading,setUploading]=useState(false);
+  async function upload(file:File){
+    if(!/\.webm$/i.test(file.name)||file.size>3*1024*1024){
+      showToast("Choose a transparent WebM up to 3 MB.","error");return;
+    }
+    setUploading(true);
+    try{
+      const dataBase64=await new Promise<string>((resolve,reject)=>{
+        const reader=new FileReader();
+        reader.onload=()=>resolve(String(reader.result));
+        reader.onerror=()=>reject(reader.error);
+        reader.readAsDataURL(file);
+      });
+      const res=await staffFetch(API_BASE_URL+"/api/admin/upload",{
+        method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({filename:file.name,dataBase64,sectionTag:"tv_display",prefix:"tv"})
+      });
+      const result=await res.json();
+      if(!res.ok||!result.url)throw new Error(result.error||"Upload failed");
+      setConfig(c=>c && {...c,animation:{...c.animation,url:result.url,enabled:true}});
+      showToast("Video ready. Save settings to show it on TV.","success");
+    }catch(e){showToast(e instanceof Error?e.message:"Upload failed","error")}
+    finally{setUploading(false)}
+  }
   const [saving, setSaving] = useState(false);
 
   const loadConfig = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`${API_BASE_URL}/api/tv`, { cache: "no-store" });
+      const res = await fetch(`${API_BASE_URL}/api/cms/tv_display/config`, { cache: "no-store" });
       if (!res.ok) throw new Error("Unable to load TV config");
-      const json = (await res.json()) as TvStatusPayload;
-      setConfig(json.config);
+      const json = await res.json();
+      setConfig(normalizeTvConfig(json.data));
     } catch {
       showToast("Failed to load Lobby TV configuration.", "error");
     } finally {
@@ -61,10 +85,10 @@ export default function TvDisplayAdminPanel() {
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
-        showToast(json.error || "Failed to save Lobby TV config.", "error");
+        showToast(json.error==="Unassigned admin permission" ? "Restart the outdated backend on port 4000, then save again." : json.error || "Failed to save Lobby TV config.", "error");
         return;
       }
-      if (json.config) setConfig(json.config);
+      if (json.config) setConfig(normalizeTvConfig(json.config));
       showToast("Lobby TV settings saved to PostgreSQL.", "success");
     } catch {
       showToast("Network error while saving Lobby TV settings.", "error");
@@ -73,6 +97,7 @@ export default function TvDisplayAdminPanel() {
     }
   };
 
+  if (!loading && !config)return <button onClick={loadConfig}>Could not load TV settings. Retry</button>;
   if (loading || !config) {
     return (
       <div className="rounded-3xl border border-white/15 bg-[#081116]/85 p-6 text-xs text-[#B5C7BF]">
@@ -81,6 +106,7 @@ export default function TvDisplayAdminPanel() {
     );
   }
 
+  const qrValue = config.bookingQrUrl.startsWith("/") ? window.location.origin+config.bookingQrUrl : config.bookingQrUrl;
   const updateService = (
     key: keyof TvDisplayConfig["services"],
     patch: Partial<{ mode: TvServiceMode; label: string; note: string }>
@@ -136,6 +162,27 @@ export default function TvDisplayAdminPanel() {
         </div>
       </div>
 
+      <fieldset disabled={saving||uploading} className="rounded-3xl border border-white/15 bg-[#10261e] p-5 grid gap-5 md:grid-cols-2 items-center">
+        <div className="space-y-4">
+          <h3 className="text-base font-bold text-[#F5C724]">Moving booking reminder</h3>
+          <label className="flex items-center gap-2"><input type="checkbox" checked={config.animation.enabled}
+            disabled={!config.animation.url} onChange={e=>setConfig({...config,animation:{...config.animation,enabled:e.target.checked}})}/>Show when Turf or Pool has availability</label>
+          <label className="block">Travel time across the screen · {config.animation.seconds} seconds
+            <input className="mt-2 block w-full accent-[#F5C724]" type="range" min="8" max="60" value={config.animation.seconds}
+              onChange={e=>setConfig({...config,animation:{...config.animation,seconds:+e.target.value}})}/>
+          </label>
+          <label className="block">{uploading?"Uploading…":"Upload or replace · transparent WebM up to 3 MB"}
+            <input className="block mt-2 max-w-full file:bg-[#F5C724] file:text-black file:p-2 file:rounded-lg file:mr-3" type="file" accept="video/webm,.webm"
+              onChange={e=>{const file=e.target.files?.[0];if(file)void upload(file);e.target.value=""}}/>
+          </label>
+          <div className="flex gap-5">
+            <button type="button" onClick={()=>setConfig({...config,animation:{...config.animation,enabled:true,url:"/tv-mascot.webm"}})}>Restore Porunai mascot</button>
+            {config.animation.url && <button type="button" className="text-red-200" onClick={()=>setConfig({...config,animation:{...config.animation,enabled:false,url:""}})}>Remove from TV</button>}
+          </div>
+        </div>
+        {config.animation.url && <video muted autoPlay loop playsInline controls className="w-full max-w-md mx-auto" src={config.animation.url==="/tv-mascot.webm"?config.animation.url+"?v=clean2":config.animation.url.startsWith("/uploads/")?API_BASE_URL+config.animation.url:config.animation.url}/>}
+      </fieldset>
+
       {/* Board Text & Notes */}
       <div className="rounded-3xl border border-white/15 bg-[#081116]/85 p-6 space-y-4">
         <h3 className="text-sm font-bold text-[#F5C724]">Board Titles &amp; Arena Notes</h3>
@@ -172,9 +219,9 @@ export default function TvDisplayAdminPanel() {
         <div className="lg:col-span-8 space-y-4">
           <h3 className="text-sm font-bold text-[#F5C724]">Booking QR Code Settings</h3>
           <label className="block space-y-1">
-            <span className="text-[#B5C7BF]">QR Target URL (Swap dummy URL with live booking URL)</span>
+            <span className="text-[#B5C7BF]">Booking page URL</span>
             <input
-              value={config.bookingQrUrl}
+              maxLength={512} value={config.bookingQrUrl}
               onChange={(e) => setConfig({ ...config, bookingQrUrl: e.target.value })}
               placeholder="https://porunaiclub.in/book-now"
               className="w-full rounded-xl border border-white/15 bg-[#0f1e26] px-3 py-2 text-white"
@@ -202,7 +249,7 @@ export default function TvDisplayAdminPanel() {
 
         <div className="lg:col-span-4 flex flex-col items-center justify-center gap-2 rounded-2xl border border-white/10 bg-[#0f1e26]/70 p-4">
           <div className="rounded-xl bg-white p-3">
-            <QRCodeSVG value={config.bookingQrUrl || "https://example.com"} size={120} />
+            {qrValue && qrValue.length<=800 ? <QRCodeSVG value={qrValue} size={120} /> : <span className="text-black">Check the booking URL</span>}
           </div>
           <span className="text-[11px] font-semibold text-[#B5C7BF]">Live QR Preview</span>
         </div>
@@ -212,7 +259,7 @@ export default function TvDisplayAdminPanel() {
       <div className="rounded-3xl border border-white/15 bg-[#081116]/85 p-6 space-y-4">
         <div>
           <h3 className="text-sm font-bold text-[#F5C724]">
-            Service Display Modes (Phase 1 → Phase 2)
+            Service visibility
           </h3>
           <p className="text-[11px] text-[#B5C7BF]">
             Flip any service from Coming Soon to LIVE to automatically expand the TV board layout.
@@ -264,7 +311,7 @@ export default function TvDisplayAdminPanel() {
 
         <button
           type="button"
-          disabled={saving}
+          disabled={saving || uploading}
           onClick={() => void handleSave()}
           className="inline-flex items-center gap-2 rounded-full bg-[#F5C724] hover:bg-[#ffd644] px-5 py-2.5 text-xs font-bold text-[#081116] cursor-pointer disabled:opacity-50"
         >

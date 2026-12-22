@@ -35,7 +35,7 @@ async function ensureDefaultSuperAdminExists() {
   const passwordHash = hashPassword(bootstrapSecret);
   await query(
     `INSERT INTO staff_users (staff_code, full_name, username, password_hash, role, status, permissions_json)
-     VALUES ('PSC-ADM-001', 'Selva (Super Admin)', 'selva.admin', $1, 'Super Admin', 'Active', $2::jsonb)
+     VALUES ('PSC-ADM-001', 'Owner', 'Owner', $1, 'Super Admin', 'Active', $2::jsonb)
      ON CONFLICT (username) DO NOTHING`,
     [
       passwordHash,
@@ -176,7 +176,7 @@ staffRouter.post("/staff/login", async (req: Request, res: Response) => {
       return;
     }
     const { rows } = await query(
-      `SELECT * FROM staff_users WHERE username = $1 OR staff_code = $1 LIMIT 1`,
+      `SELECT * FROM staff_users WHERE LOWER(username) = LOWER($1) OR LOWER(staff_code) = LOWER($1) LIMIT 1`,
       [String(identifier).trim()]
     );
     const user = rows[0];
@@ -240,4 +240,56 @@ staffRouter.get("/staff/me", async (req: Request, res: Response) => {
 staffRouter.post("/staff/logout", (_req: Request, res: Response) => {
   res.clearCookie(STAFF_COOKIE_NAME, { path: "/" });
   res.json({ ok: true });
+});
+
+staffRouter.post("/staff/change-password", async (req: Request, res: Response) => {
+  try {
+    const staff = await resolveAuthenticatedStaff(req);
+    if (!staff) {
+      res.status(401).json({ error: "Please sign in to Super Admin first to change your password." });
+      return;
+    }
+
+    const { currentPassword, newPassword } = req.body ?? {};
+    if (!currentPassword || !newPassword) {
+      res.status(400).json({ error: "Current password and new password are required." });
+      return;
+    }
+    if (typeof newPassword !== "string" || newPassword.length < 8) {
+      res.status(400).json({ error: "New password must be at least 8 characters." });
+      return;
+    }
+
+    const { rows } = await query<{
+      id: number;
+      password_hash: string;
+      status: string;
+    }>(
+      `SELECT id, password_hash, status
+       FROM staff_users
+       WHERE id = $1
+       LIMIT 1`,
+      [staff.id]
+    );
+    const user = rows[0];
+    if (!user || !verifyPassword(String(currentPassword), user.password_hash)) {
+      res.status(401).json({ error: "Current password is incorrect." });
+      return;
+    }
+    if (user.status !== "Active") {
+      res.status(403).json({ error: "Staff account is suspended." });
+      return;
+    }
+
+    const nextHash = hashPassword(String(newPassword));
+    await query(
+      `UPDATE staff_users SET password_hash = $1 WHERE id = $2`,
+      [nextHash, user.id]
+    );
+
+    res.json({ ok: true, message: "Password updated successfully." });
+  } catch (err) {
+    console.error("POST /api/staff/change-password failed:", err);
+    res.status(500).json({ error: "Unable to update password." });
+  }
 });

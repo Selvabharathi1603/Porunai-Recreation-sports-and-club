@@ -25,6 +25,7 @@ interface TvServiceFlag {
 }
 
 interface TvDisplayConfig {
+  animation: { enabled: boolean; url: string; seconds: number };
   boardTitle?: string;
   turfNote?: string;
   poolNote?: string;
@@ -41,10 +42,11 @@ interface TvDisplayConfig {
 }
 
 const DEFAULT_TV_CONFIG: TvDisplayConfig = {
+  animation: {enabled:true,url:"/tv-mascot.webm",seconds:18},
   boardTitle: "Porunai Sports & Recreation Club · Tirunelveli",
   turfNote: "Football · Cricket · Volleyball · Non-marking shoes only",
   poolNote: "Shower & proper swimwear compulsory",
-  bookingQrUrl: "https://example.com/porunai-booking-placeholder",
+  bookingQrUrl: "/book-now",
   bookingQrLabel: "Scan to Book Online",
   bookingQrSubtext: "Book Turf & Pool Slots Instantly",
   services: {
@@ -68,10 +70,23 @@ const DEFAULT_TV_CONFIG: TvDisplayConfig = {
   },
 };
 
+function validAnimation(a: TvDisplayConfig["animation"]) {
+  if(typeof a.enabled !== "boolean" || !Number.isInteger(a.seconds) || a.seconds<8 || a.seconds>60 || typeof a.url!=="string" || a.url.length>2048) return false;
+  if (!a.url) return !a.enabled;
+  if(a.url==="/tv-mascot.webm") return true;
+  if(!/\.webm$/i.test(a.url)) return false;
+  try {
+    const url=new URL(a.url,"https://local.invalid");
+    return (a.url.startsWith("/uploads/") && url.pathname.startsWith("/uploads/") && url.origin==="https://local.invalid") ||
+      (!!process.env.SUPABASE_URL && url.origin===new URL(process.env.SUPABASE_URL).origin && url.pathname.startsWith("/storage/v1/object/public/"));
+  } catch { return false; }
+}
+
 function mergeTvConfig(raw: unknown): TvDisplayConfig {
   if (!raw || typeof raw !== "object") return DEFAULT_TV_CONFIG;
   const r = raw as Partial<TvDisplayConfig>;
   return {
+    animation: r.animation && validAnimation(r.animation) ? r.animation : DEFAULT_TV_CONFIG.animation,
     boardTitle: String(r.boardTitle || DEFAULT_TV_CONFIG.boardTitle),
     turfNote: String(r.turfNote || DEFAULT_TV_CONFIG.turfNote),
     poolNote: String(r.poolNote || DEFAULT_TV_CONFIG.poolNote),
@@ -123,7 +138,7 @@ tvRouter.get("/tv", async (_req: Request, res: Response) => {
         turfRules.closeTimeMins,
         []
       );
-      const duration = Number(turfCfg.fixed_duration_mins || 75);
+      const duration = Math.max(1, Number(turfCfg.fixed_duration_mins || 75));
       for (
         let start = turfRules.openTimeMins;
         start + duration <= turfRules.closeTimeMins;
@@ -192,21 +207,20 @@ tvRouter.get("/tv", async (_req: Request, res: Response) => {
     ]);
 
     const totalPoolCapacity =
-      poolResRows.rows.reduce((sum, r) => sum + Number(r.capacity || 0), 0) || 14;
+      poolResRows.rows.reduce((sum, r) => sum + Number(r.capacity || 0), 0);
     const sched = poolSchedRows.rows[0] || {
       open_hour: 6,
       close_hour: 21,
       slot_duration_mins: 60,
     };
     const poolWindows = generateTimeWindows(
-      Number(sched.open_hour || 6) * 60,
-      Number(sched.close_hour || 21) * 60,
+      Number(sched.open_hour || 6),
+      Number(sched.close_hour || 21),
       Number(sched.slot_duration_mins || 60)
     );
 
     const poolSessions = poolWindows
       .filter((w) => parseTimeToMinutes(w.end_time) > nowMins)
-      .slice(0, 8)
       .map((w) => {
         const startMins = parseTimeToMinutes(w.start_time);
         const endMins = parseTimeToMinutes(w.end_time);
@@ -216,7 +230,7 @@ tvRouter.get("/tv", async (_req: Request, res: Response) => {
         const matching = poolSlotRows.rows.filter(
           (b) => String(b.start_time).slice(0, 5) === w.start_time
         );
-        const isAdminBlocked = matching.some((m) => m.slot_status === "BLOCKED_ADMIN");
+        const isAdminBlocked = !totalPoolCapacity || matching.some((m) => m.slot_status === "BLOCKED_ADMIN");
         const bookedCount = matching.reduce((sum, m) => sum + Number(m.guest_count || 1), 0);
         const openSpots = isAdminBlocked ? 0 : Math.max(0, totalPoolCapacity - bookedCount);
         const hasPending = matching.some((m) => m.slot_status === "PENDING");
@@ -243,7 +257,7 @@ tvRouter.get("/tv", async (_req: Request, res: Response) => {
       });
 
     const currentSession = poolSessions.find((s) => s.isOngoing) || poolSessions[0] || null;
-    const openSpotsNow = currentSession ? currentSession.openSpots : totalPoolCapacity;
+    const openSpotsNow = currentSession ? currentSession.openSpots : 0;
 
     // 3. Optional Phase-2 LIVE services (Coworking, Banquet, Cafe)
     let coworkingData: {
@@ -318,14 +332,14 @@ tvRouter.get("/tv", async (_req: Request, res: Response) => {
         availableCount: turfSlots.filter((s) => s.status === "AVAILABLE").length,
         totalCount: turfSlots.length,
         currentSlot: currentTurfSlot,
-        slots: turfSlots.slice(0, 10),
+        slots: turfSlots,
       },
       pool: {
         totalCapacity: totalPoolCapacity,
         openSpotsNow,
         currentSession,
         currentSessionLabel: currentSession ? currentSession.label : "Next Session Tomorrow",
-        sessions: poolSessions.slice(0, 6),
+        sessions: poolSessions,
       },
       coworking: coworkingData,
       banquet: banquetData,
@@ -340,9 +354,14 @@ tvRouter.get("/tv", async (_req: Request, res: Response) => {
 // Admin: Update Lobby TV configuration
 tvRouter.put("/admin/tv/config", async (req: Request, res: Response) => {
   try {
+    const role=(req as Request & {staffUser?:{role:string}}).staffUser?.role || "";
+    if(!/^super[\s_]*admin$/i.test(role)){res.status(403).json({error:"Super Admin access required."});return;}
+    if(!req.body?.animation || !validAnimation(req.body.animation)){
+      res.status(400).json({error:"Choose an uploaded WebM and a travel time between 8 and 60 seconds."});return;
+    }
     const nextConfig = mergeTvConfig(req.body);
     const qrUrl = nextConfig.bookingQrUrl.trim();
-    if (!/^(https?:\/\/|\/(?!\/))/i.test(qrUrl)) {
+    if (qrUrl.length>512 || !/^(https?:\/\/|\/(?!\/))/i.test(qrUrl)) {
       res.status(400).json({ error: "QR URL must start with https://, http://, or /." });
       return;
     }

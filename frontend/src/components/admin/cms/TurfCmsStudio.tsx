@@ -8,7 +8,6 @@ import {
   EyeOff,
   ExternalLink,
   Image as ImageIcon,
-  Languages,
   Loader2,
   MessageCircle,
   RefreshCw,
@@ -63,7 +62,6 @@ const DEFAULT_BOOKING_UI: Record<string, string> = {
   termsTa: "4 மணி நேரத்திற்கு முன் ரத்து செய்தால் விதிமுறைகளின்படி பணம் திரும்பப் பெறலாம்.",
   summaryHeadingEn: "Your Reservation",
   summaryHeadingTa: "உங்கள் முன்பதிவு சுருக்கம்",
-  paymentNoteEn: "10-minute slot hold while completing secure Razorpay payment.",
   paymentNoteTa: "பாதுகாப்பான கட்டணத்திற்கு 10 நிமிட இடம் ஒதுக்கீடு.",
   confirmationMsgEn: "Booking confirmed! Present your QR pass at the Turf gate.",
   confirmationMsgTa: "முன்பதிவு உறுதிசெய்யப்பட்டது! நுழைவு வாயிலில் QR குறியீட்டைக் காட்டவும்.",
@@ -79,48 +77,47 @@ const DEFAULT_BOOKING_UI: Record<string, string> = {
   confirmBtnTa: "உறுதி செய்து பணம் செலுத்து",
 };
 
-const BILINGUAL_FIELD_GROUPS: {
+const BOOKING_FIELD_GROUPS: {
   title: string;
-  pairs: { enKey: string; taKey: string; label: string; multiline?: boolean }[];
+  pairs: { enKey: string; label: string; multiline?: boolean }[];
 }[] = [
   {
     title: "Booking Header & Stages",
     pairs: [
-      { enKey: "headingEn", taKey: "headingTa", label: "Booking Section Heading" },
-      { enKey: "subheadingEn", taKey: "subheadingTa", label: "Supporting Subheading", multiline: true },
-      { enKey: "sportStageTitleEn", taKey: "sportStageTitleTa", label: "Stage 1 Title (Sport)" },
-      { enKey: "dateTimeStageTitleEn", taKey: "dateTimeStageTitleTa", label: "Stage 2 Title (Date & Time)" },
-      { enKey: "reviewStageTitleEn", taKey: "reviewStageTitleTa", label: "Stage 3 Title (Review & Payment)" },
+      { enKey: "headingEn", label: "Booking Section Heading" },
+      { enKey: "subheadingEn", label: "Supporting Subheading", multiline: true },
+      { enKey: "sportStageTitleEn", label: "Stage 1 Title (Sport)" },
+      { enKey: "dateTimeStageTitleEn", label: "Stage 2 Title (Date & Time)" },
+      { enKey: "reviewStageTitleEn", label: "Stage 3 Title (Review & Payment)" },
     ],
   },
   {
     title: "Calendar, Duration & Availability Labels",
     pairs: [
-      { enKey: "calendarLabelEn", taKey: "calendarLabelTa", label: "Calendar Button Label" },
-      { enKey: "durationDescEn", taKey: "durationDescTa", label: "Duration Description Note" },
-      { enKey: "availabilityAvailableEn", taKey: "availabilityAvailableTa", label: "Status: Available" },
-      { enKey: "availabilityBookedEn", taKey: "availabilityBookedTa", label: "Status: Booked" },
-      { enKey: "availabilityHeldEn", taKey: "availabilityHeldTa", label: "Status: Temporarily Held" },
+      { enKey: "calendarLabelEn", label: "Calendar Button Label" },
+      { enKey: "durationDescEn", label: "Duration Description Note" },
+      { enKey: "availabilityAvailableEn", label: "Status: Available" },
+      { enKey: "availabilityBookedEn", label: "Status: Booked" },
+      { enKey: "availabilityHeldEn", label: "Status: Temporarily Held" },
     ],
   },
   {
     title: "Instructions, Terms, Summary & Payment",
     pairs: [
-      { enKey: "instructionsEn", taKey: "instructionsTa", label: "Arrival & Footwear Instructions", multiline: true },
-      { enKey: "termsEn", taKey: "termsTa", label: "Terms & Cancellation Policy", multiline: true },
-      { enKey: "summaryHeadingEn", taKey: "summaryHeadingTa", label: "Reservation Summary Heading" },
-      { enKey: "paymentNoteEn", taKey: "paymentNoteTa", label: "Payment Hold Note" },
+      { enKey: "instructionsEn", label: "Arrival & Footwear Instructions", multiline: true },
+      { enKey: "termsEn", label: "Terms & Cancellation Policy", multiline: true },
+      { enKey: "summaryHeadingEn", label: "Reservation Summary Heading" },
     ],
   },
   {
     title: "Buttons, Confirmations & Empty/Error States",
     pairs: [
-      { enKey: "continueBtnEn", taKey: "continueBtnTa", label: "Continue Button" },
-      { enKey: "backBtnEn", taKey: "backBtnTa", label: "Back Button" },
-      { enKey: "confirmBtnEn", taKey: "confirmBtnTa", label: "Confirm & Pay Button" },
-      { enKey: "confirmationMsgEn", taKey: "confirmationMsgTa", label: "Booking Confirmation Message", multiline: true },
-      { enKey: "emptyStateEn", taKey: "emptyStateTa", label: "Empty Slots Message", multiline: true },
-      { enKey: "errorConflictEn", taKey: "errorConflictTa", label: "Conflict Error Message", multiline: true },
+      { enKey: "continueBtnEn", label: "Continue Button" },
+      { enKey: "backBtnEn", label: "Back Button" },
+      { enKey: "confirmBtnEn", label: "Confirm & Pay Button" },
+      { enKey: "confirmationMsgEn", label: "Booking Confirmation Message", multiline: true },
+      { enKey: "emptyStateEn", label: "Empty Slots Message", multiline: true },
+      { enKey: "errorConflictEn", label: "Conflict Error Message", multiline: true },
     ],
   },
 ];
@@ -329,7 +326,7 @@ export default function TurfCmsStudio() {
       <div className="rounded-3xl border border-white/15 bg-[#142D27]/75 backdrop-blur-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="inline-flex items-center gap-2 rounded-full bg-[#FED93C]/15 border border-[#FED93C]/35 px-3 py-1 text-[11px] font-bold text-[#FED93C]">
-            <Languages className="w-3.5 h-3.5" /> Bilingual Turf CMS Studio (EN & TA)
+            Turf CMS Studio
           </div>
           <h2 className="text-xl font-bold mt-2">Turf page, Facilities menu & booking content</h2>
           <p className="text-xs text-[#ADC6BC] mt-0.5">
@@ -362,7 +359,7 @@ export default function TurfCmsStudio() {
           [
             ["hero", "Turf Hero"],
             ["arena", "Layers & Sports"],
-            ["booking_ui", "Booking Flow (EN & TA)"],
+            ["booking_ui", "Booking Flow"],
             ["facilities", "Facilities Menu · Sitewide"],
             ["whatsapp", "WhatsApp Templates"],
             ["media", "Media Library"],
@@ -391,16 +388,16 @@ export default function TurfCmsStudio() {
         </div>
       ) : (
         <>
-          {/* BILINGUAL BOOKING UI COPY */}
+          {/* BOOKING UI COPY */}
           {activeTab === "booking_ui" && (
             <div className="rounded-3xl border border-white/15 bg-[#142D27]/70 backdrop-blur-xl p-6 space-y-6">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
                 <div>
                   <h3 className="text-base font-bold text-white">
-                    Booking Interface English & Tamil Copy
+                    Booking labels and messages
                   </h3>
                   <p className="text-xs text-[#ADC6BC]">
-                    Directly controls customer labels when toggling English / தமிழ் on `/turf`.
+                    Edit the text customers see when booking the turf.
                   </p>
                 </div>
                 <div className="flex items-center gap-3">
@@ -429,7 +426,7 @@ export default function TurfCmsStudio() {
               </div>
 
               <div className="space-y-6">
-                {BILINGUAL_FIELD_GROUPS.map((group) => (
+                {BOOKING_FIELD_GROUPS.map((group) => (
                   <div
                     key={group.title}
                     className="rounded-2xl border border-white/10 bg-[#0B1F19]/65 p-5 space-y-4"
@@ -439,10 +436,10 @@ export default function TurfCmsStudio() {
                     </h4>
                     <div className="space-y-3">
                       {group.pairs.map((p) => (
-                        <div key={p.enKey} className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                        <div key={p.enKey}>
                           <div>
                             <label className="text-[11px] font-semibold text-[#ADC6BC]">
-                              {p.label} (English)
+                              {p.label}
                             </label>
                             {p.multiline ? (
                               <textarea
@@ -459,30 +456,6 @@ export default function TurfCmsStudio() {
                                 value={bookingUi[p.enKey] || ""}
                                 onChange={(e) =>
                                   setBookingUi((prev) => ({ ...prev, [p.enKey]: e.target.value }))
-                                }
-                                className="mt-1 w-full rounded-xl border border-white/15 bg-[#142D27]/75 px-3 py-2 text-xs text-white focus:border-[#FED93C] outline-none"
-                              />
-                            )}
-                          </div>
-                          <div>
-                            <label className="text-[11px] font-semibold text-[#ADC6BC]">
-                              {p.label} (தமிழ்)
-                            </label>
-                            {p.multiline ? (
-                              <textarea
-                                rows={2}
-                                value={bookingUi[p.taKey] || ""}
-                                onChange={(e) =>
-                                  setBookingUi((prev) => ({ ...prev, [p.taKey]: e.target.value }))
-                                }
-                                className="mt-1 w-full rounded-xl border border-white/15 bg-[#142D27]/75 px-3 py-2 text-xs text-white focus:border-[#FED93C] outline-none"
-                              />
-                            ) : (
-                              <input
-                                type="text"
-                                value={bookingUi[p.taKey] || ""}
-                                onChange={(e) =>
-                                  setBookingUi((prev) => ({ ...prev, [p.taKey]: e.target.value }))
                                 }
                                 className="mt-1 w-full rounded-xl border border-white/15 bg-[#142D27]/75 px-3 py-2 text-xs text-white focus:border-[#FED93C] outline-none"
                               />

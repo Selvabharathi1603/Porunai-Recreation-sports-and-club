@@ -133,13 +133,13 @@ function ReelCardPlayer({
           scrolling="no"
           allow="autoplay; encrypted-media"
           onLoad={() => setFrameReady(true)}
-          className={`absolute inset-0 h-full w-full scale-[1.22] border-0 overflow-hidden pointer-events-none transition-opacity duration-300 ${
+          className={`block absolute inset-0 h-full w-full border-0 overflow-hidden pointer-events-none transition-opacity duration-300 ${
             frameReady ? "opacity-100" : "opacity-0"
           }`}
         />
       )}
 
-      {isCenter && inView && autoplayEnabled && igEmbed && (
+      {isCenter && inView && autoplayEnabled && igEmbed && !poster && (
         <iframe
           key={igEmbed}
           src={igEmbed}
@@ -147,7 +147,7 @@ function ReelCardPlayer({
           scrolling="no"
           allow="autoplay; encrypted-media"
           onLoad={() => setFrameReady(true)}
-          className={`absolute -top-[58px] -left-[8%] h-[calc(100%+190px)] w-[116%] border-0 overflow-hidden pointer-events-none transition-opacity duration-300 ${
+          className={`block absolute inset-0 h-full w-full border-0 overflow-hidden pointer-events-none transition-opacity duration-300 ${
             frameReady ? "opacity-100" : "opacity-0"
           }`}
         />

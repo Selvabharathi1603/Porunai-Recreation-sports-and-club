@@ -154,7 +154,7 @@ export default function BookingCheckoutModal({
       let active = true;
       queueMicrotask(() => {
         if (!active) return;
-        setErrorMsg("Your 10-minute payment hold has expired. Please re-initiate checkout.");
+        setErrorMsg("Your payment session expired. Please start checkout again.");
         setPendingBookingId(undefined);
         setProcessing(false);
       });
@@ -535,7 +535,7 @@ export default function BookingCheckoutModal({
           <div className="space-y-4 py-4 text-center">
             <h3 className="text-xl font-bold text-white">Sign in to lock your slot</h3>
             <p className="text-xs text-[#ADC6BC] max-w-sm mx-auto">
-              Verify your mobile number via SMS or WhatsApp OTP before locking a 10-minute checkout hold.
+              Verify your mobile number with an OTP sent by SMS or WhatsApp to continue.
             </p>
             <button
               type="button"
@@ -707,7 +707,7 @@ export default function BookingCheckoutModal({
 
             <div className="flex items-center justify-center gap-1.5 text-[11px] text-[#ADC6BC]">
               <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
-              <span>10-min slot hold · Unique One-Time QR pass issued on verification.</span>
+              <span>Your one-time QR pass will be issued after verification.</span>
             </div>
           </div>
         )}

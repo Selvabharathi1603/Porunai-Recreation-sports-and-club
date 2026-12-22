@@ -174,7 +174,6 @@ export default function BookingSlotsSection({
 }: BookingSlotsSectionProps) {
   const { user: authUser, openAuthModal } = useAuth();
 
-  const [lang, setLang] = useState<"en" | "ta">("en");
   const [stage, setStage] = useState<WizardStage>("sport");
   const [selectedSport, setSelectedSport] = useState<SportId | null>(null);
   const [selectedDateIso, setSelectedDateIso] = useState<string>(() => getIstTodayIso());
@@ -361,10 +360,7 @@ export default function BookingSlotsSection({
   );
 
   const cms = availability?.cms?.booking_ui || {};
-  const t = (enKey: string, taKey: string, fallbackEn: string, fallbackTa?: string) => {
-    if (lang === "ta") return cms[taKey] || fallbackTa || cms[enKey] || fallbackEn;
-    return cms[enKey] || fallbackEn;
-  };
+  const bookingText = (key: string, fallback: string) => cms[key] || fallback;
 
   const todayIso = availability?.windowInfo?.todayIso || getIstTodayIso();
   const firstBookableDate = availability?.windowInfo?.firstBookableDate || todayIso;
@@ -690,9 +686,9 @@ export default function BookingSlotsSection({
   }, [availability]);
 
   const stages: Array<{ id: WizardStage; label: string }> = [
-    { id: "sport", label: t("sportStageTitleEn", "sportStageTitleTa", "Sport", "விளையாட்டு") },
-    { id: "datetime", label: t("dateTimeStageTitleEn", "dateTimeStageTitleTa", "Date & Time", "தேதி & நேரம்") },
-    { id: "review", label: t("reviewStageTitleEn", "reviewStageTitleTa", "Review & Payment", "சரிபார்ப்பு & கட்டணம்") },
+    { id: "sport", label: bookingText("sportStageTitleEn", "Sport") },
+    { id: "datetime", label: bookingText("dateTimeStageTitleEn", "Date & Time") },
+    { id: "review", label: bookingText("reviewStageTitleEn", "Review & Payment") },
   ];
   const stageIdx = stages.findIndex((s) => s.id === stage);
 
@@ -705,54 +701,25 @@ export default function BookingSlotsSection({
       className="relative overflow-x-clip bg-[#0B1F19] text-white py-14 sm:py-20 px-4 sm:px-6 lg:px-8 border-b border-[#FED93C]/15 pb-28 lg:pb-20"
     >
       <div className="relative z-10 mx-auto max-w-6xl">
-        {/* Compact Header + EN/TA Switch */}
+        {/* Booking header */}
         <div className="flex flex-wrap items-end justify-between gap-4 mb-7 sm:mb-9">
           <div className="max-w-2xl">
             <h2
               id="book-slots-heading"
               className="text-2xl sm:text-4xl font-black tracking-tight text-white"
             >
-              {t("headingEn", "headingTa", "Book Porunai Turf", "பொருநை டர்ஃப் முன்பதிவு")}
+              {bookingText("headingEn", "Book Porunai Turf")}
             </h2>
             <p className="mt-1.5 text-xs sm:text-sm text-[#ADC6BC]">
-              {t(
-                "subheadingEn",
-                "subheadingTa",
-                "One unified arena for Football, Cricket & Volleyball. Live availability & instant QR pass.",
-                "ஃபுட்பால், கிரிக்கெட் மற்றும் வாலிபால் விளையாட்டுகளுக்கு ஒரே மைதானம். உடனடி QR அனுமதி."
-              )}
+              {bookingText("subheadingEn", "One unified arena for Football, Cricket & Volleyball. Live availability & instant QR pass.")}
             </p>
           </div>
 
           <div className="flex items-center gap-2.5">
-            <div
-              role="group"
-              aria-label="Language toggle"
-              className="inline-flex rounded-full border border-white/15 bg-[#142D27]/90 p-0.5 text-[11px] font-bold"
-            >
-              <button
-                type="button"
-                onClick={() => setLang("en")}
-                className={`rounded-full px-3 py-1 transition cursor-pointer ${
-                  lang === "en" ? "bg-[#FED93C] text-[#142D27]" : "text-[#ADC6BC] hover:text-white"
-                }`}
-              >
-                EN
-              </button>
-              <button
-                type="button"
-                onClick={() => setLang("ta")}
-                className={`rounded-full px-3 py-1 transition cursor-pointer ${
-                  lang === "ta" ? "bg-[#FED93C] text-[#142D27]" : "text-[#ADC6BC] hover:text-white"
-                }`}
-              >
-                தமிழ்
-              </button>
-            </div>
 
             <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-[#142D27] px-3.5 py-1.5 text-xs font-bold text-emerald-300">
               <span className="h-2 w-2 rounded-full bg-emerald-400" />
-              Live · {availability?.config?.hold_duration_mins || 10}m Hold
+              Live
             </span>
           </div>
         </div>
@@ -816,7 +783,7 @@ export default function BookingSlotsSection({
                 <div className="space-y-5">
                   <div>
                     <h3 className="text-xl sm:text-2xl font-black text-white">
-                      {t("sportStageTitleEn", "sportStageTitleTa", "Select Your Sport", "விளையாட்டைத் தேர்ந்தெடுக்கவும்")}
+                      {bookingText("sportStageTitleEn", "Select Your Sport")}
                     </h3>
                     <p className="mt-1 text-xs sm:text-sm text-[#ADC6BC]">
                       All sports share the same FIFA-grade Porunai Turf arena.
@@ -854,7 +821,7 @@ export default function BookingSlotsSection({
                           <div className="h-28 w-full flex items-center justify-center mb-3">
                             <Image width={384} height={384} unoptimized
                               src={encodeURI(decodeURI(sp.image_url))}
-                              alt={lang === "ta" ? sp.name_ta : sp.name_en}
+                              alt={sp.name_en}
                               loading="lazy"
                               className={`h-24 w-auto object-contain drop-shadow-[0_14px_22px_rgba(0,0,0,0.75)] transition-transform duration-300 motion-reduce:transform-none ${hoverMotionClass}`}
                             />
@@ -864,10 +831,10 @@ export default function BookingSlotsSection({
                             {sp.format_label}
                           </div>
                           <p className="mt-1 text-lg font-black text-white">
-                            {lang === "ta" ? sp.name_ta : sp.name_en}
+                            {sp.name_en}
                           </p>
                           <p className="mt-1 text-xs text-[#ADC6BC] line-clamp-2">
-                            {lang === "ta" ? sp.description_ta : sp.description_en}
+                            {sp.description_en}
                           </p>
 
                           <div className="mt-3 pt-2.5 border-t border-white/10 flex items-center justify-between text-xs">
@@ -893,20 +860,14 @@ export default function BookingSlotsSection({
                     <div>
                       <h3 className="text-xl sm:text-2xl font-black text-white">
                         {activeSportObj
-                          ? `${lang === "ta" ? activeSportObj.name_ta : activeSportObj.name_en} · ${t("dateTimeStageTitleEn", "dateTimeStageTitleTa", "Date & Time", "தேதி & நேரம்")}`
-                          : t("dateTimeStageTitleEn", "dateTimeStageTitleTa", "Date & Time", "தேதி & நேரம்")}
+                          ? `${activeSportObj.name_en} · ${bookingText("dateTimeStageTitleEn", "Date & Time")}`
+                          : bookingText("dateTimeStageTitleEn", "Date & Time")}
                       </h3>
                       <p className="mt-0.5 text-xs text-[#ADC6BC]">
                         {bookingMode === "FIXED"
-                          ? lang === "ta"
-                            ? `${availability?.rules?.fixedDurationMins || 75}-நிமிட நிலையான நேரங்கள் · ${
-                                availability?.summary?.availableFixedSlots ?? 0
-                              } / ${availability?.summary?.totalFixedSlots ?? 16} கிடைக்கின்றன`
-                            : `${availability?.rules?.fixedDurationMins || 75}-minute fixed sessions · ${
+                          ? `${availability?.rules?.fixedDurationMins || 75}-minute fixed sessions · ${
                                 availability?.summary?.availableFixedSlots ?? 0
                               } of ${availability?.summary?.totalFixedSlots ?? 16} available`
-                          : lang === "ta"
-                          ? `நெகிழ்வான நேரம் · குறைந்தபட்சம் ${availability?.rules?.flexMinDurationMins || 75} நிமிடம்`
                           : `Flexible booking · Min ${availability?.rules?.flexMinDurationMins || 75} mins (₹${
                               Math.round((availability?.rules?.flexDayBasePaise || 80000) / 100)
                             } day / ₹${Math.round(
@@ -923,7 +884,7 @@ export default function BookingSlotsSection({
                           className="inline-flex items-center gap-1.5 rounded-xl border border-[#FED93C]/45 bg-[#FED93C]/15 px-3 py-1.5 text-xs font-bold text-[#FED93C] hover:bg-[#FED93C]/25 cursor-pointer"
                         >
                           <Moon className="h-3.5 w-3.5" />
-                          <span>{lang === "ta" ? "இன்றிரவு / அதிகாலை" : "Tonight / Early AM"}</span>
+                          <span>{"Tonight / Early AM"}</span>
                         </button>
                       )}
                       <button
@@ -933,7 +894,7 @@ export default function BookingSlotsSection({
                         className="inline-flex items-center gap-1.5 rounded-xl border border-[#FED93C]/45 bg-[#0B1F19] px-3.5 py-2 text-xs font-bold text-[#FED93C] hover:bg-[#1a3a31] transition cursor-pointer"
                       >
                         <Calendar className="h-3.5 w-3.5" />
-                        <span>{t("calendarLabelEn", "calendarLabelTa", "Calendar", "நாட்காட்டி")}</span>
+                        <span>{bookingText("calendarLabelEn", "Calendar")}</span>
                       </button>
                       <button
                         type="button"
@@ -1085,7 +1046,7 @@ export default function BookingSlotsSection({
                         onClick={() => { setLoadingAvail(true); void fetchDayAvailability(selectedDateIso); }}
                         className="rounded-xl bg-[#FED93C] px-4 py-2 text-xs font-bold text-[#142D27] cursor-pointer"
                       >
-                        {lang === "ta" ? "மீண்டும் முயற்சி" : "Retry"}
+                        {"Retry"}
                       </button>
                     </div>
                   ) : loadingAvail && !availability ? (
@@ -1374,15 +1335,10 @@ export default function BookingSlotsSection({
                 <form onSubmit={handleProceedToCheckout} className="space-y-5">
                   <div>
                     <h3 className="text-xl sm:text-2xl font-black text-white">
-                      {t("reviewStageTitleEn", "reviewStageTitleTa", "Review & Player Details", "சரிபார்ப்பு & கட்டணம்")}
+                      {bookingText("reviewStageTitleEn", "Review & Player Details")}
                     </h3>
                     <p className="mt-1 text-xs text-[#ADC6BC]">
-                      {t(
-                        "instructionsEn",
-                        "instructionsTa",
-                        "Arrive 10 minutes before kick-off. Non-marking turf shoes or studs recommended.",
-                        "ஆட்டத்திற்கு 10 நிமிடங்கள் முன்பாக வரவும்."
-                      )}
+                      {bookingText("instructionsEn", "Arrive 10 minutes before kick-off. Non-marking turf shoes or studs recommended.")}
                     </p>
                   </div>
 
@@ -1574,12 +1530,7 @@ export default function BookingSlotsSection({
                       className="mt-0.5 h-4 w-4 accent-[#FED93C] rounded cursor-pointer"
                     />
                     <span>
-                      {t(
-                        "termsEn",
-                        "termsTa",
-                        "I accept the Porunai Club turf rules & cancellation policy.",
-                        "பொருநை டர்ஃப் விதிமுறைகள் மற்றும் ரத்து கொள்கையை ஏற்கிறேன்."
-                      )}{" "}
+                      {bookingText("termsEn", "I accept the Porunai Club turf rules & cancellation policy.")}{" "}
                       <button
                         type="button"
                         onClick={(e) => {
@@ -1614,7 +1565,7 @@ export default function BookingSlotsSection({
                   >
                     <CheckCircle2 className="h-4 w-4" />
                     <span>
-                      {t("confirmBtnEn", "confirmBtnTa", "Confirm & Pay", "உறுதி செய்து பணம் செலுத்தவும்")} · ₹
+                      {bookingText("confirmBtnEn", "Confirm & Pay")} · ₹
                       {grandTotalInr.toLocaleString("en-IN")}
                     </span>
                   </button>
@@ -1637,7 +1588,7 @@ export default function BookingSlotsSection({
                   }`}
                 >
                   <ArrowLeft className="h-3.5 w-3.5" />
-                  <span>{t("backBtnEn", "backBtnTa", "Back", "பின்செல்")}</span>
+                  <span>{bookingText("backBtnEn", "Back")}</span>
                 </button>
 
                 {stage !== "review" && (
@@ -1653,7 +1604,7 @@ export default function BookingSlotsSection({
                     }}
                     className="inline-flex items-center gap-1.5 rounded-xl bg-[#FED93C] px-5 py-2 text-xs font-black text-[#142D27] hover:brightness-105 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition"
                   >
-                    <span>{t("continueBtnEn", "continueBtnTa", "Continue", "தொடரவும்")}</span>
+                    <span>{bookingText("continueBtnEn", "Continue")}</span>
                     <ArrowRight className="h-3.5 w-3.5" />
                   </button>
                 )}
@@ -1669,7 +1620,7 @@ export default function BookingSlotsSection({
             <div className="rounded-[26px] border border-[#FED93C]/35 bg-gradient-to-b from-[#142D27]/95 via-[#0F241E]/95 to-[#0B1F19] p-6 shadow-[0_24px_54px_-14px_rgba(0,0,0,0.85)] backdrop-blur-2xl">
               <div className="flex items-center justify-between gap-2 pb-4 border-b border-white/10">
                 <span className="text-[11px] font-black uppercase tracking-[0.2em] text-[#FED93C]">
-                  {t("summaryHeadingEn", "summaryHeadingTa", "YOUR RESERVATION", "உங்கள் முன்பதிவு")}
+                  {bookingText("summaryHeadingEn", "YOUR RESERVATION")}
                 </span>
                 <span className="text-xs font-bold text-[#ADC6BC]">
                   Porunai Turf
@@ -1678,26 +1629,26 @@ export default function BookingSlotsSection({
 
               <dl className="mt-3 divide-y divide-white/10 text-xs sm:text-sm">
                 <div className="py-2.5 flex items-center justify-between gap-3">
-                  <dt className="text-[#ADC6BC]">{lang === "ta" ? "விளையாட்டு" : "Sport"}</dt>
+                  <dt className="text-[#ADC6BC]">{"Sport"}</dt>
                   <dd className="font-extrabold text-white">
-                    {activeSportObj ? (lang === "ta" ? activeSportObj.name_ta : activeSportObj.name_en) : lang === "ta" ? "தேர்வு செய்யப்படவில்லை" : "Not selected"}
+                    {activeSportObj ? (activeSportObj.name_en) : "Not selected"}
                   </dd>
                 </div>
 
                 <div className="py-2.5 flex items-center justify-between gap-3">
-                  <dt className="text-[#ADC6BC]">{lang === "ta" ? "தேதி" : "Date"}</dt>
+                  <dt className="text-[#ADC6BC]">{"Date"}</dt>
                   <dd className="font-bold text-white text-right">
-                    {selectedDateIso ? formatLongDate(selectedDateIso) : lang === "ta" ? "தேதியைத் தேர்ந்தெடுக்கவும்" : "Select date"}
+                    {selectedDateIso ? formatLongDate(selectedDateIso) : "Select date"}
                   </dd>
                 </div>
 
                 <div className="py-2.5 flex items-center justify-between gap-3">
-                  <dt className="text-[#ADC6BC]">{lang === "ta" ? "தொடக்க நேரம்" : "Start Time"}</dt>
+                  <dt className="text-[#ADC6BC]">{"Start Time"}</dt>
                   <dd className="font-bold text-white tabular-nums">{selectionSummary.startLabel}</dd>
                 </div>
 
                 <div className="py-2.5 flex items-center justify-between gap-3">
-                  <dt className="text-[#ADC6BC]">{lang === "ta" ? "முடிவு நேரம்" : "End Time"}</dt>
+                  <dt className="text-[#ADC6BC]">{"End Time"}</dt>
                   <dd className="font-bold text-white tabular-nums text-right">
                     {selectionSummary.endLabel}
                     {selectionSummary.nextDayNote && (
@@ -1709,14 +1660,14 @@ export default function BookingSlotsSection({
                 </div>
 
                 <div className="py-2.5 flex items-center justify-between gap-3">
-                  <dt className="text-[#ADC6BC]">{lang === "ta" ? "விளையாட்டு நேரம்" : "Duration"}</dt>
+                  <dt className="text-[#ADC6BC]">{"Duration"}</dt>
                   <dd className="font-bold text-white">{selectionSummary.durationLabel}</dd>
                 </div>
 
                 {selectionSummary.hasTiming && (
                   <>
                     <div className="py-2.5 flex items-center justify-between gap-3 text-xs">
-                      <dt className="text-[#ADC6BC]">{lang === "ta" ? "அடிப்படை கட்டணம்" : "Base Session"}</dt>
+                      <dt className="text-[#ADC6BC]">{"Base Session"}</dt>
                       <dd className="font-semibold text-white tabular-nums">
                         ₹{Math.round(selectionSummary.basePaise / 100).toLocaleString("en-IN")}
                       </dd>
@@ -1724,7 +1675,7 @@ export default function BookingSlotsSection({
                     {selectionSummary.extMins > 0 && (
                       <div className="py-2.5 flex items-center justify-between gap-3 text-xs">
                         <dt className="text-[#ADC6BC]">
-                          {lang === "ta" ? `கூடுதல் ${selectionSummary.extMins} நிமிடங்கள்` : `Extra ${selectionSummary.extMins} Minutes`}
+                          {`Extra ${selectionSummary.extMins} Minutes`}
                         </dt>
                         <dd className="font-semibold text-white tabular-nums">
                           ₹{Math.round(selectionSummary.extPaise / 100).toLocaleString("en-IN")}
@@ -1732,7 +1683,7 @@ export default function BookingSlotsSection({
                       </div>
                     )}
                     <div className="py-2.5 flex items-center justify-between gap-3 text-xs">
-                      <dt className="text-[#ADC6BC]">{lang === "ta" ? "தள்ளுபடி" : "Discount"}</dt>
+                      <dt className="text-[#ADC6BC]">{"Discount"}</dt>
                       <dd className="font-semibold text-emerald-300 tabular-nums">
                         ₹{discountInr.toLocaleString("en-IN")}
                       </dd>
@@ -1752,7 +1703,7 @@ export default function BookingSlotsSection({
               <div className="mt-4 rounded-2xl border border-[#FED93C]/30 bg-[#0B1F19] p-4 flex items-baseline justify-between">
                 <div>
                   <span className="block text-[10px] font-bold uppercase tracking-wider text-[#ADC6BC]">
-                    {lang === "ta" ? "மொத்தத் தொகை" : "Total"}
+                    {"Total"}
                   </span>
                   {gstMode === "INCLUSIVE" && selectionSummary.hasTiming && (
                     <span className="block text-[10px] text-emerald-300 mt-0.5">
@@ -1816,7 +1767,7 @@ export default function BookingSlotsSection({
           >
             <div>
               <div className="text-[10px] font-bold uppercase tracking-wider text-[#ADC6BC] flex items-center gap-1">
-                <span>{lang === "ta" ? "மொத்தம்" : "Total"}</span>
+                <span>{"Total"}</span>
                 {mobileSummaryExpanded ? (
                   <ChevronDown className="h-3 w-3 text-[#FED93C]" />
                 ) : (
@@ -1848,8 +1799,8 @@ export default function BookingSlotsSection({
             className="rounded-xl bg-[#FED93C] px-5 py-2.5 text-xs font-black uppercase tracking-wider text-[#142D27] disabled:opacity-40 cursor-pointer"
           >
             {stage === "review"
-              ? t("confirmBtnEn", "confirmBtnTa", "Confirm & Pay", "உறுதி செய்து பணம் செலுத்தவும்")
-              : t("continueBtnEn", "continueBtnTa", "Continue", "தொடரவும்")}
+              ? bookingText("confirmBtnEn", "Confirm & Pay")
+              : bookingText("continueBtnEn", "Continue")}
           </button>
         </div>
       </div>

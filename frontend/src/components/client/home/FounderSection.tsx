@@ -107,19 +107,15 @@ export default function FounderSection({
               whileInView={{ clipPath: "inset(0 0% 0 0%)", opacity: 1 }}
               viewport={{ once: true, amount: "some" }}
               transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
-              className="lg:col-span-4 relative flex items-center justify-center z-10"
+              className="lg:col-span-4 min-w-0 relative flex items-center justify-center z-10"
             >
               {data.portraitUrl ? (
-                <div className="relative w-64 sm:w-80 aspect-[3/4] -my-10 sm:-my-20 overflow-hidden rounded-2xl">
+                <div className="relative w-full max-w-[420px] mx-auto rounded-2xl overflow-hidden">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={data.portraitUrl}
                     alt={founderName}
-                    className="h-full w-full object-cover object-top"
-                  />
-                  <div
-                    aria-hidden="true"
-                    className="absolute inset-0 bg-gradient-to-t from-[#122B21] via-transparent to-transparent"
+                    className="block w-full h-auto object-contain"
                   />
                 </div>
               ) : (

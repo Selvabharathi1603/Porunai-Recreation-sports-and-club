@@ -996,6 +996,20 @@ bookNowRouter.post("/book-now/release-hold", async (req: Request, res: Response)
       return;
     }
     await client.query("BEGIN");
+    const { rows: [held] } = await client.query(
+      "SELECT user_id, booking_status, payment_status FROM booking_groups WHERE id = $1::uuid FOR UPDATE",
+      [group_id]
+    );
+    if (!held || (held.user_id && held.user_id !== getAuthenticatedUserId(req))) {
+      await client.query("ROLLBACK");
+      res.status(404).json({ error: "Booking hold not found for this account." });
+      return;
+    }
+    if (held.payment_status === "PAID" || !["HOLD", "CANCELLED", "EXPIRED"].includes(held.booking_status)) {
+      await client.query("ROLLBACK");
+      res.status(409).json({ error: "This booking can no longer be released." });
+      return;
+    }
     await client.query(
       `UPDATE booking_groups SET booking_status = 'CANCELLED', updated_at = NOW()
        WHERE id = $1::uuid AND booking_status = 'HOLD'`,
@@ -1056,6 +1070,10 @@ bookNowRouter.post("/book-now/checkout/order", async (req: Request, res: Respons
       return;
     }
 
+    if (group.booking_status !== "HOLD" || group.payment_status === "PAID") {
+      res.status(409).json({ error: "This hold is no longer active." });
+      return;
+    }
     if (group.razorpay_order_id) {
       res.json({
         razorpayOrderId: group.razorpay_order_id,
@@ -1093,10 +1111,16 @@ bookNowRouter.post("/book-now/checkout/order", async (req: Request, res: Respons
       }
     }
 
-    await query(
-      `UPDATE booking_groups SET razorpay_order_id = $1, payment_status = 'PENDING', updated_at = NOW() WHERE id = $2::uuid`,
+    const saved = await query(
+      `UPDATE booking_groups SET razorpay_order_id = $1, payment_status = 'PENDING', updated_at = NOW()
+       WHERE id = $2::uuid AND booking_status = 'HOLD' AND (expires_at IS NULL OR expires_at > NOW())
+       RETURNING id`,
       [orderId, group.id]
     );
+    if (!saved.rows.length) {
+      res.status(409).json({ error: "This hold is no longer active." });
+      return;
+    }
 
     res.json({
       razorpayOrderId: orderId,
@@ -1156,6 +1180,12 @@ bookNowRouter.post("/book-now/checkout/verify", async (req: Request, res: Respon
       );
       await client.query("COMMIT");
       res.json({ ok: true, group, activities: acts });
+      return;
+    }
+
+    if (group.booking_status !== "HOLD" || (group.expires_at && new Date(group.expires_at).getTime() <= Date.now())) {
+      await client.query("ROLLBACK");
+      res.status(409).json({ error: "This hold is no longer active. Check your booking status before retrying." });
       return;
     }
 

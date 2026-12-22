@@ -341,7 +341,7 @@ export default function TurfArenaShowcase({
                   aria-hidden="true"
                 >
                   <motion.path
-                    key={activeSport}
+                    key={`arc-${activeSport}`}
                     d={sport.arcPath}
                     fill="none"
                     stroke="#F5C724"
@@ -351,7 +351,7 @@ export default function TurfArenaShowcase({
                     animate={{ pathLength: 1 }}
                     transition={{ duration: 0.7, ease: EASE }}
                   />
-                  {sport.ballImg && <image key={activeSport} href={sport.ballImg} width="28" height="28" x="-14" y="-14"
+                  {sport.ballImg && <image key={`ball-${activeSport}`} href={sport.ballImg} width="28" height="28" x="-14" y="-14"
                     transform={reduced ? "translate(16 52)" : undefined}>
                     {!reduced && <animateMotion path={sport.arcPath} dur="1.55s" fill="freeze" />}
                   </image>}

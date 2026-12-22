@@ -142,6 +142,9 @@ export function validateAndPrepareMediaBuffer(
     if (!isWebp) throw new MediaValidationError("File content does not match WebP signature.");
   } else if (ext === ".svg") {
     processed = sanitizeSvgBuffer(buffer);
+  } else if (ext === ".webm") {
+    if(buffer.subarray(0,4).toString("hex")!=="1a45dfa3" || !buffer.subarray(0,128).includes("webm"))
+      throw new MediaValidationError("Invalid WebM video.");
   } else if (ext === ".glb") {
     const isGlb = buffer.byteLength >= 12 && buffer.subarray(0, 4).toString("ascii") === "glTF";
     if (!isGlb) throw new MediaValidationError("File content does not match GLB (glTF binary) signature.");

@@ -40,6 +40,7 @@ cmsRouter.get("/cms", async (_req, res) => {
 cmsRouter.get("/cms/:pageKey/:sectionKey", async (req, res) => {
   try {
     const { pageKey, sectionKey } = req.params;
+
     const { rows } = await query(
       `SELECT id, page_key, section_key, content_json, is_visible, updated_at
        FROM cms_sections
@@ -106,6 +107,7 @@ function footerValidationError(content: Record<string, unknown>): string | null 
 cmsRouter.put("/cms/:pageKey/:sectionKey", async (req, res) => {
   try {
     const { pageKey, sectionKey } = req.params;
+    if(pageKey==="tv_display"){res.status(403).json({error:"Use Lobby TV settings."});return;}
     const { content_json, is_visible = true } = req.body ?? {};
 
     if (!content_json || typeof content_json !== "object" || Array.isArray(content_json)) {
@@ -152,6 +154,7 @@ cmsRouter.put("/cms/:pageKey/:sectionKey", async (req, res) => {
 cmsRouter.patch("/cms/:pageKey/:sectionKey/visibility", async (req, res) => {
   try {
     const { pageKey, sectionKey } = req.params;
+    if(pageKey==="tv_display"){res.status(403).json({error:"Use Lobby TV settings."});return;}
     const { is_visible } = req.body ?? {};
     const { rows } = await query(
       `INSERT INTO cms_sections (page_key, section_key, content_json, is_visible, updated_at)

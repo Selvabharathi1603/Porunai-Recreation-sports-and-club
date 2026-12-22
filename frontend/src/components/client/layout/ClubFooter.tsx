@@ -201,10 +201,10 @@ export default function ClubFooter() {
 
   return (
     <motion.footer
-      initial={prefersReducedMotion ? false : { opacity: 0.92, clipPath: "inset(6% 0 0 0)" }}
-      whileInView={{ opacity: 1, clipPath: "inset(0% 0 0 0)" }}
-      viewport={{ once: true, amount: 0.12 }}
-      transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+      initial={prefersReducedMotion ? false : { opacity: 0.92, y: 12 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: "some" }}
+      transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
       className="relative bg-[#122B21] text-[#F4F6F5]"
     >
       <div className="bg-[#122B21] py-5 sm:py-7 px-4 sm:px-6">
@@ -325,13 +325,15 @@ export default function ClubFooter() {
               <div className="lg:col-span-5">
                 <div className="rounded-2xl border border-[#F5C724]/25 bg-[#0c1d16] overflow-hidden shadow-lg">
                   {footer.mapEmbedUrl ? (
-                    <iframe
-                      src={footer.mapEmbedUrl}
-                      title={footer.mapTitle || "Porunai Sports Arena Map"}
-                      loading="lazy"
-                      referrerPolicy="no-referrer-when-downgrade"
-                      className="w-full h-36 sm:h-40 border-0 opacity-95"
-                    />
+                    <div className="relative w-full h-40 sm:h-44 overflow-hidden bg-[#0c1d16]">
+                      <iframe
+                        src={footer.mapEmbedUrl}
+                        title={footer.mapTitle || "Porunai Sports Arena Map"}
+                        loading="lazy"
+                        referrerPolicy="no-referrer-when-downgrade"
+                        className="block w-full h-full border-0 opacity-95"
+                      />
+                    </div>
                   ) : null}
                   <div className="px-4 py-3 flex flex-wrap items-center justify-between gap-3 bg-[#0a1812]">
                     <div className="flex items-start gap-2 min-w-0 flex-1">
@@ -371,7 +373,7 @@ export default function ClubFooter() {
             <motion.div
               initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.15 }}
+              viewport={{ once: true, amount: "some" }}
               transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
               className="relative rounded-[24px] bg-[#F7F4EB] text-[#122B21] p-4 sm:px-7 sm:py-4 shadow-2xl overflow-hidden"
             >

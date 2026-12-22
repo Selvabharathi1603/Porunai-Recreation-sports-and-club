@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ArrowLeft, Focus, ExternalLink } from "lucide-react";
+import { ArrowLeft, Focus, ExternalLink, KeyRound, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { StaffUser } from "./AdminTypes";
 import { allowed, selected, Go } from "./registry";
@@ -83,6 +83,13 @@ export default function AdminCommandStudio() {
     [revision, bump] = useState<Record<string, number>>({});
   const [retained, keep] = useState<string[]>([]);
   const [navStack, setNavStack] = useState<Array<{ id: string; filters: Row }>>([]);
+  const [pwOpen, setPwOpen] = useState(false);
+  const [curPw, setCurPw] = useState("");
+  const [newPw, setNewPw] = useState("");
+  const [confirmPw, setConfirmPw] = useState("");
+  const [pwSaving, setPwSaving] = useState(false);
+  const [pwErr, setPwErr] = useState("");
+  const [pwOk, setPwOk] = useState("");
   const dirty = useRef(new Set<string>()),
     menu = useRef<HTMLDialogElement>(null),
     host = useRef<HTMLDivElement>(null);
@@ -379,6 +386,17 @@ export default function AdminCommandStudio() {
           </div>
           <div className="tools">
             <button
+              type="button"
+              onClick={() => {
+                setPwErr("");
+                setPwOk("");
+                setPwOpen(true);
+              }}
+              title="Change your admin password"
+            >
+              <KeyRound size={14} /> Password
+            </button>
+            <button
               className="focusButton"
               aria-pressed={focus}
               onClick={() => setFocus(!focus)}
@@ -475,6 +493,120 @@ export default function AdminCommandStudio() {
             ))}
         </AnimatePresence>
       </main>
+      {pwOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Change Admin Password"
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 9999,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            background: "rgba(0,0,0,0.75)",
+            padding: "16px",
+          }}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setPwOpen(false);
+          }}
+        >
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setPwErr("");
+              setPwOk("");
+              if (newPw.length < 8) {
+                setPwErr("New password must be at least 8 characters.");
+                return;
+              }
+              if (newPw !== confirmPw) {
+                setPwErr("New password and confirmation do not match.");
+                return;
+              }
+              setPwSaving(true);
+              try {
+                await request("staff/change-password", {
+                  currentPassword: curPw,
+                  newPassword: newPw,
+                });
+                setPwOk("Password updated successfully.");
+                setCurPw("");
+                setNewPw("");
+                setConfirmPw("");
+              } catch (err) {
+                setPwErr((err as Error).message || "Unable to update password.");
+              } finally {
+                setPwSaving(false);
+              }
+            }}
+            style={{
+              width: "100%",
+              maxWidth: "420px",
+              borderRadius: "20px",
+              border: "1px solid rgba(245,199,36,0.35)",
+              background: "#0C1E17",
+              padding: "24px",
+              color: "#fff",
+              display: "grid",
+              gap: "12px",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+              <strong style={{ color: "#F5C724", fontSize: "15px" }}>
+                Change Password ({user.username})
+              </strong>
+              <button type="button" onClick={() => setPwOpen(false)} aria-label="Close">
+                <X size={16} />
+              </button>
+            </div>
+            {pwErr && <div style={{ color: "#fca5a5", fontSize: "12px" }}>{pwErr}</div>}
+            {pwOk && <div style={{ color: "#6ee7b7", fontSize: "12px" }}>{pwOk}</div>}
+            <input
+              type="password"
+              required
+              value={curPw}
+              onChange={(e) => setCurPw(e.target.value)}
+              placeholder="Current password"
+              style={{ padding: "10px 12px", borderRadius: "10px", background: "#122B21", color: "#fff", border: "1px solid rgba(255,255,255,0.18)" }}
+            />
+            <input
+              type="password"
+              required
+              minLength={8}
+              value={newPw}
+              onChange={(e) => setNewPw(e.target.value)}
+              placeholder="New password (min 8 characters)"
+              style={{ padding: "10px 12px", borderRadius: "10px", background: "#122B21", color: "#fff", border: "1px solid rgba(255,255,255,0.18)" }}
+            />
+            <input
+              type="password"
+              required
+              minLength={8}
+              value={confirmPw}
+              onChange={(e) => setConfirmPw(e.target.value)}
+              placeholder="Confirm new password"
+              style={{ padding: "10px 12px", borderRadius: "10px", background: "#122B21", color: "#fff", border: "1px solid rgba(255,255,255,0.18)" }}
+            />
+            <button
+              type="submit"
+              disabled={pwSaving}
+              style={{
+                padding: "10px 16px",
+                borderRadius: "999px",
+                background: "#F5C724",
+                color: "#081116",
+                fontWeight: 800,
+                border: "none",
+                cursor: "pointer",
+              }}
+            >
+              {pwSaving ? "Updating..." : "Update Password"}
+            </button>
+          </form>
+        </div>
+      )}
     </div>
   );
 }

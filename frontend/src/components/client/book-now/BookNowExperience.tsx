@@ -83,6 +83,9 @@ export default function BookNowExperience({ initialSnapshot }: BookNowExperience
   const [svcSlots, setSvcSlots] = useState<SlotOption[]>([]);
   const [svcLoadingSlots, setSvcLoadingSlots] = useState(false);
   const [svcSelectedSlot, setSvcSelectedSlot] = useState<SlotOption | null>(null);
+  const editingSlot=useRef<ItineraryDraftItem | null>(null);
+  const [retrySlots, setRetrySlots] = useState(0);
+  const [quoting,setQuoting]=useState(false);
   const [svcOccasion, setSvcOccasion] = useState("Birthday Celebration");
 
   // Help Me Choose state
@@ -273,9 +276,20 @@ export default function BookNowExperience({ initialSnapshot }: BookNowExperience
         }),
       });
       const json = await res.json().catch(() => ({}));
-      if (!signal.aborted) setSvcSlots(Array.isArray(json.slots) ? json.slots : []);
+      if(signal.aborted)return;
+      if(!res.ok)throw new Error("Availability unavailable");
+      const options:SlotOption[]=Array.isArray(json.slots)?json.slots:[];
+      setSvcSlots(options);
+      const prior=editingSlot.current;
+      if(prior && prior.service_slug===svc.slug && prior.booking_date===date){
+        const match=options.find(slot=>slot.available && slot.start_time===prior.start_time &&
+          slot.end_time===prior.end_time && (!slot.resource_id || !prior.resource_id || slot.resource_id===prior.resource_id));
+        if(match)setSvcSelectedSlot(match);
+        else setSvcError("Your previous time is unavailable. Please select another slot.");
+      }
+      editingSlot.current=null;
     } catch {
-      if (!signal.aborted) setSvcSlots([]);
+      if (!signal.aborted) {setSvcSlots([]);setSvcError("Could not load availability. Try again.");}
     } finally {
       if (!signal.aborted) setSvcLoadingSlots(false);
     }
@@ -288,7 +302,7 @@ export default function BookNowExperience({ initialSnapshot }: BookNowExperience
       void fetchServiceAvailability(selectedServiceDrawer, svcDate, svcResourceId, svcCount, controller.signal);
     }, 0);
     return () => { controller.abort(); window.clearTimeout(timer); };
-  }, [selectedServiceDrawer, svcDate, svcResourceId, svcCount, fetchServiceAvailability]);
+  }, [selectedServiceDrawer, svcDate, svcResourceId, svcCount, svcSport, retrySlots, fetchServiceAvailability]);
 
   const scrollToSection = (sectionId: string, focusId: string) => {
     const el = document.getElementById(sectionId);
@@ -296,6 +310,26 @@ export default function BookNowExperience({ initialSnapshot }: BookNowExperience
     window.setTimeout(() => {
       document.getElementById(focusId)?.focus({ preventScroll: true });
     }, 220);
+  };
+
+  const singleItem = checkoutActivities.length===1 && checkoutActivities[0].clientId?.startsWith("single-")
+    ? checkoutActivities[0] : null;
+  const singleService=snap?.services.find(service=>service.slug===singleItem?.service_slug);
+  const changeSingleTime=()=>{
+    if(!singleService || !singleItem)return;
+    editingSlot.current=singleItem;
+    setSvcDate(singleItem.booking_date);
+    setSvcCount(singleItem.participant_count);
+    setSvcResourceId(singleItem.resource_id || "");
+    if(singleItem.sport_slug)setSvcSport(singleItem.sport_slug);
+    if(singleItem.occasion)setSvcOccasion(singleItem.occasion);
+    setSvcSlots([]);
+    setSvcSelectedSlot(null);
+    setSvcError("");
+    setSvcLoadingSlots(true);
+    setCheckoutOpen(false);
+    setCheckoutQuote(null);
+    setSelectedServiceDrawer(singleService);
   };
 
   const openSingleCheckout = async () => {
@@ -516,6 +550,7 @@ export default function BookNowExperience({ initialSnapshot }: BookNowExperience
                 onPointerEnter={e=>{if(e.pointerType==="mouse") e.currentTarget.toggleAttribute("data-lit",true)}}
                 onPointerLeave={e=>{if(e.pointerType==="mouse") e.currentTarget.removeAttribute("data-lit")}}
                 onClick={() => {
+                  editingSlot.current=null;
                   setSelectedServiceDrawer(svc);
                   setSvcSelectedSlot(null);
                   setSvcSlots([]);
@@ -899,10 +934,10 @@ export default function BookNowExperience({ initialSnapshot }: BookNowExperience
           aria-modal="true"
           aria-label={selectedServiceDrawer.name}
           className="fixed inset-0 z-50 flex justify-end bg-black/75 backdrop-blur-sm"
-          onClick={() => setSelectedServiceDrawer(null)}
+          onClick={() => {if(!quoting)setSelectedServiceDrawer(null)}}
         >
           <div
-            className="h-full w-full max-w-lg overflow-y-auto bg-[#0B1B14] border-l border-[#F5C724]/30 p-5 sm:p-7 space-y-5 shadow-2xl"
+            inert={quoting} className="h-full w-full max-w-lg overflow-y-auto bg-[#0B1B14] border-l border-[#F5C724]/30 p-5 sm:p-7 space-y-5 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-white/10 pb-4">
@@ -914,7 +949,7 @@ export default function BookNowExperience({ initialSnapshot }: BookNowExperience
               </div>
               <button
                 type="button"
-                onClick={() => setSelectedServiceDrawer(null)}
+                onClick={() => {if(!quoting)setSelectedServiceDrawer(null)}}
                 className="rounded-full border border-white/20 px-4 py-2 text-xs font-semibold text-white cursor-pointer"
               >
                 Back
@@ -928,7 +963,7 @@ export default function BookNowExperience({ initialSnapshot }: BookNowExperience
                   type="date"
                   min={getTodayIso()}
                   value={svcDate}
-                  onChange={(e) => setSvcDate(e.target.value)}
+                  onChange={(e) => { editingSlot.current = null; setSvcSelectedSlot(null); setSvcSlots([]); setSvcDate(e.target.value); }}
                   className="w-full rounded-xl border border-white/15 bg-[#122B21] px-3 py-2 text-xs text-white"
                 />
               </label>
@@ -938,7 +973,7 @@ export default function BookNowExperience({ initialSnapshot }: BookNowExperience
                   <span className="text-[11px] text-white/75">Sport (Same Pitch)</span>
                   <select
                     value={svcSport}
-                    onChange={(e) => setSvcSport(e.target.value)}
+                    onChange={(e) => { editingSlot.current = null; setSvcSelectedSlot(null); setSvcSlots([]); setSvcSport(e.target.value); }}
                     className="w-full rounded-xl border border-white/15 bg-[#122B21] px-3 py-2 text-xs text-white"
                   >
                     {(selectedServiceDrawer.sports || [{ slug: "football", name_en: "Football" }]).map((sp) => (
@@ -963,7 +998,7 @@ export default function BookNowExperience({ initialSnapshot }: BookNowExperience
                   <span className="text-[11px] text-white/75">Resource</span>
                   <select
                     value={svcResourceId}
-                    onChange={(e) => setSvcResourceId(e.target.value)}
+                    onChange={(e) => { editingSlot.current = null; setSvcSelectedSlot(null); setSvcSlots([]); setSvcResourceId(e.target.value); }}
                     className="w-full rounded-xl border border-white/15 bg-[#122B21] px-3 py-2 text-xs text-white"
                   >
                     {(selectedServiceDrawer.resources || []).map((r) => (
@@ -985,7 +1020,7 @@ export default function BookNowExperience({ initialSnapshot }: BookNowExperience
                     min={1}
                     max={selectedServiceDrawer.slug === "banquet" ? 50 : 20}
                     value={svcCount}
-                    onChange={(e) => setSvcCount(Math.max(1, Number(e.target.value || 1)))}
+                    onChange={(e) => { const count = Math.max(1, Number(e.target.value || 1)); if (count === svcCount) return; editingSlot.current = null; setSvcSelectedSlot(null); setSvcSlots([]); setSvcCount(count); }}
                     className="w-full rounded-xl border border-white/15 bg-[#122B21] px-3 py-2 text-xs text-white"
                   />
                 </label>
@@ -994,19 +1029,21 @@ export default function BookNowExperience({ initialSnapshot }: BookNowExperience
 
             <div className="space-y-2">
               <div className="text-xs font-bold text-[#F5C724]">Available Timings</div>
-              {!svcLoadingSlots && !svcSlots.length && <p role="status">No timings available. Try a different date or space.</p>}
+              {!svcLoadingSlots && !svcSlots.length && !svcError && <p role="status">No timings available. Try a different date or space.</p>}
+              {!svcLoadingSlots && !svcSlots.length && svcError && <button type="button" className="min-h-11 text-[#F5C724]" onClick={() => setRetrySlots(n => n + 1)}>Retry availability</button>}
               {svcLoadingSlots ? (
                 <div className="text-xs text-white/70 py-4">Checking live availability...</div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {svcSlots.map((slot) => {
-                    const selected = svcSelectedSlot?.start_time === slot.start_time;
+                    const selected = svcSelectedSlot === slot;
                     return (
                       <button
                         key={slot.start_time}
                         type="button"
                         disabled={!slot.available}
-                        onClick={() => setSvcSelectedSlot(slot)}
+                        aria-pressed={selected}
+                        onClick={() => {setSvcSelectedSlot(slot);setSvcError("")}}
                         className={`rounded-xl border p-3 text-left text-xs transition cursor-pointer disabled:opacity-40 ${
                           selected
                             ? "border-[#F5C724] bg-[#122B21] text-white"
@@ -1031,11 +1068,11 @@ export default function BookNowExperience({ initialSnapshot }: BookNowExperience
             {svcError && <p role="alert">{svcError}</p>}
             <button
               type="button"
-              disabled={!svcSelectedSlot || svcLoadingSlots}
-              onClick={() => void openSingleCheckout().catch(()=>setSvcError("Could not check the price. Please retry."))}
+              disabled={quoting || !svcSelectedSlot || svcLoadingSlots}
+              onClick={()=>{setQuoting(true);void openSingleCheckout().catch(()=>setSvcError("Could not check the price. Please retry.")).finally(()=>setQuoting(false))}}
               className="w-full rounded-full bg-[#F5C724] hover:bg-[#fed93c] py-3 min-h-[44px] text-sm font-bold text-[#122B21] cursor-pointer disabled:opacity-40"
             >
-              Continue
+              {quoting?"Checking price…":"Continue"}
             </button>
           </div>
         </div>
@@ -1044,6 +1081,7 @@ export default function BookNowExperience({ initialSnapshot }: BookNowExperience
       {/* Unified Checkout Overlay */}
       <BookNowCheckoutDrawer
         open={checkoutOpen}
+        onChangeTime={singleItem && singleService ? changeSingleTime : undefined}
         onClose={() => setCheckoutOpen(false)}
         activities={checkoutActivities}
         packageId={checkoutPkgId}
