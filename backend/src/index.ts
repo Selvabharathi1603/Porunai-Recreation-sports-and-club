@@ -23,6 +23,7 @@ import { homeCmsRouter } from "./routes/homeCms";
 import { poolRouter } from "./routes/pool";
 import { staffRouter } from "./routes/staff";
 import { eventRouter } from "./routes/eventBoard";
+import { tvRouter } from "./routes/tv";
 import { turfAdminRouter } from "./routes/turfAdmin";
 
 const envFile = process.env.APP_ENV === "test" ? ".env.test" : ".env";
@@ -103,6 +104,7 @@ app.use("/api", financeRouter);
 app.use("/api", bookingsRouter);
 app.use("/api",managePool);
 app.use("/api", poolRouter);
+app.use("/api", tvRouter);
 
 const entryPath = process.argv[1] ? path.resolve(process.argv[1]).toLowerCase() : "";
 const isMainEntry =

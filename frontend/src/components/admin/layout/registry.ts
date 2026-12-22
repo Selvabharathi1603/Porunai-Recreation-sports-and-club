@@ -88,6 +88,7 @@ export const modules = [
     ["book-cms", "Book now", "/book-now"],
     ["membership", "Membership page", "/membership"],
     ["footer", "Shared footer", "/"],
+    ["tv-display", "Lobby TV (/tv)", "/tv"],
   ].map(([id, label, url]) =>
     item(
       id,

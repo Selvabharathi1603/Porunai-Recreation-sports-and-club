@@ -23,6 +23,7 @@ import AboutCmsStudio from "../cms/AboutCmsStudio";
 import BanquetCmsStudio from "../cms/BanquetCmsStudio";
 import CafeCmsStudio from "../cms/CafeCmsStudio";
 import CoworkingCmsStudio from "../cms/CoworkingCmsStudio";
+import TvDisplayAdminPanel from "../cms/TvDisplayAdminPanel";
 import BookNowAdminStudio from "../bookings/BookNowAdminStudio";
 import "./workspace.css";
 
@@ -41,6 +42,7 @@ const legacy = [
   "membership",
   "book-cms",
   "pool-cms",
+  "tv-display",
   "offers",
   "integrations",
 ];
@@ -298,6 +300,7 @@ export default function AdminCommandStudio() {
     if (k === "cafe") return <CafeCmsStudio />;
     if (k === "events-cms") return <EventStudio />;
     if (k === "about-cms") return <AboutCmsStudio />;
+    if (k === "tv-display") return <TvDisplayAdminPanel />;
     if (k === "offers" || k === "book-cms")
       return <BookNowAdminStudio initial={k === "offers" ? "combos" : "cms"} />;
     if (["home-settings", "reviews", "membership", "footer"].includes(k))
