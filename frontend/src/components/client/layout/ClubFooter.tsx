@@ -200,167 +200,118 @@ export default function ClubFooter() {
   };
 
   return (
-    <motion.footer
-      initial={prefersReducedMotion ? false : { opacity: 0.92, y: 12 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: "some" }}
-      transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-      className="relative bg-[#122B21] text-[#F4F6F5]"
-    >
+    <footer className="relative bg-[#122B21] text-[#F4F6F5]">
       <div className="bg-[#122B21] py-5 sm:py-7 px-4 sm:px-6">
         <div className="mx-auto max-w-7xl space-y-5 sm:space-y-6">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            {/* Left Brand + Dynamic Link Columns */}
-            <div
-              className={`${
-                footer.showMap !== false ? "lg:col-span-7" : "lg:col-span-12"
-              } grid grid-cols-1 md:grid-cols-12 gap-6 items-start`}
-            >
-              {/* Brand: Plain typography on /cafe; logo elsewhere */}
-              <div className="md:col-span-4 space-y-2.5">
-                <Link href="/" className="inline-block" aria-label="Porunai Sports & Recreation Club">
-                  {isCafe ? (
-                    <span className="font-editorial text-2xl sm:text-3xl font-semibold text-[#F5C724]">
-                      Porunai
-                    </span>
-                  ) : (
-                    <img
-                      src="/images/porunai-logo-en.png"
-                      alt="Porunai Sports and Recreation Club"
-                      className="w-[115px] sm:w-[140px] h-auto object-contain"
-                    />
-                  )}
-                </Link>
-                <p className="text-xs sm:text-sm text-[#F7F4EB]/90 max-w-xs leading-snug font-medium">
-                  {footer.tagline}
-                </p>
-              </div>
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+            {/* Brand: Plain typography on /cafe; logo elsewhere */}
+            <div className="md:col-span-4 space-y-2.5">
+              <Link href="/" className="inline-block" aria-label="Porunai Sports & Recreation Club">
+                {isCafe ? (
+                  <span className="font-editorial text-2xl sm:text-3xl font-semibold text-[#F5C724]">
+                    Porunai
+                  </span>
+                ) : (
+                  <img
+                    src="/images/porunai-logo-en.png"
+                    alt="Porunai Sports and Recreation Club"
+                    className="w-[115px] sm:w-[140px] h-auto object-contain"
+                  />
+                )}
+              </Link>
+              <p className="text-xs sm:text-sm text-[#F7F4EB]/90 max-w-xs leading-snug font-medium">
+                {footer.tagline}
+              </p>
+              {footer.addressText && (
+                <div className="pt-1 flex items-start gap-1.5 text-[11px] text-[#F7F4EB]/75 max-w-xs">
+                  <MapPin className="h-3.5 w-3.5 text-[#F5C724] shrink-0 mt-0.5" />
+                  <span>{footer.addressText}</span>
+                </div>
+              )}
+            </div>
 
-              {/* Dynamic PostgreSQL Link Columns */}
-              {(() => {
-                const visibleCols = (footer.columns || []).filter((c) => (c.links || []).length > 0);
-                if (visibleCols.length === 0) return null;
-                const colsCls =
-                  visibleCols.length === 1
-                    ? "grid-cols-1"
-                    : visibleCols.length === 2
-                    ? "grid-cols-2"
-                    : visibleCols.length === 3
-                    ? "grid-cols-2 sm:grid-cols-3"
-                    : "grid-cols-2 sm:grid-cols-[repeat(auto-fit,minmax(140px,1fr))]";
-                return (
-                  <div className={`md:col-span-8 grid ${colsCls} gap-4 sm:gap-6`}>
-                    {visibleCols.map((col) => (
-                      <div key={col.title} className="space-y-2">
-                        <h3 className="text-xs font-bold text-[#F5C724]">{col.title}</h3>
-                        <ul className="space-y-1.5 text-xs text-[#F7F4EB]/80">
-                          {(col.links || []).map((lnk) => {
-                            const lowerHref = (lnk.href || "").toLowerCase();
-                            const lowerLabel = (lnk.label || "").toLowerCase();
-                            const isPolicyCol = col.title.toLowerCase().includes("polic") || col.title.toLowerCase().includes("legal");
-                            const matchedSection: PolicySectionId | null =
-                              lowerHref.includes("#safety") || lowerLabel.includes("safety") || lowerLabel.includes("etiquette")
-                                ? "safety"
-                                : lowerHref.includes("#refund") || lowerLabel.includes("refund") || lowerLabel.includes("cancel")
-                                  ? "refunds"
-                                  : lowerHref.includes("#privacy") || lowerLabel.includes("privacy")
-                                    ? "privacy"
-                                    : lowerHref.includes("#terms") || lowerLabel.includes("terms")
+            {/* Dynamic PostgreSQL Link Columns */}
+            {(() => {
+              const visibleCols = (footer.columns || []).filter((c) => (c.links || []).length > 0);
+              if (visibleCols.length === 0) return null;
+              const colsCls =
+                visibleCols.length === 1
+                  ? "grid-cols-1"
+                  : visibleCols.length === 2
+                  ? "grid-cols-2"
+                  : visibleCols.length === 3
+                  ? "grid-cols-2 sm:grid-cols-3"
+                  : "grid-cols-2 sm:grid-cols-[repeat(auto-fit,minmax(140px,1fr))]";
+              return (
+                <div className={`md:col-span-8 grid ${colsCls} gap-4 sm:gap-6`}>
+                  {visibleCols.map((col) => (
+                    <div key={col.title} className="space-y-2">
+                      <h3 className="text-xs font-bold text-[#F5C724]">{col.title}</h3>
+                      <ul className="space-y-1.5 text-xs text-[#F7F4EB]/80">
+                        {(col.links || []).map((lnk) => {
+                          const lowerHref = (lnk.href || "").toLowerCase();
+                          const lowerLabel = (lnk.label || "").toLowerCase();
+                          const isPolicyCol = col.title.toLowerCase().includes("polic") || col.title.toLowerCase().includes("legal");
+                          const matchedSection: PolicySectionId | null =
+                            lowerHref.includes("#safety") || lowerLabel.includes("safety") || lowerLabel.includes("etiquette")
+                              ? "safety"
+                              : lowerHref.includes("#refund") || lowerLabel.includes("refund") || lowerLabel.includes("cancel")
+                                ? "refunds"
+                                : lowerHref.includes("#privacy") || lowerLabel.includes("privacy")
+                                  ? "privacy"
+                                  : lowerHref.includes("#terms") || lowerLabel.includes("terms")
+                                    ? "booking"
+                                    : isPolicyCol
                                       ? "booking"
-                                      : isPolicyCol
-                                        ? "booking"
-                                        : null;
-                            if (matchedSection) {
-                              return (
-                                <li key={lnk.label}>
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setPolicyInitialSection(matchedSection);
-                                      setPolicyModalOpen(true);
-                                    }}
-                                    className="text-left hover:text-[#F5C724] transition-colors cursor-pointer"
-                                  >
-                                    {lnk.label}
-                                  </button>
-                                </li>
-                              );
-                            }
+                                      : null;
+                          if (matchedSection) {
                             return (
                               <li key={lnk.label}>
-                                <Link
-                                  href={lnk.href}
-                                  className="hover:text-[#F5C724] transition-colors"
-                                >
-                                  {lnk.label}
-                                </Link>
-                              </li>
-                            );
-                          })}
-                          {col.title.toLowerCase().includes("polic") &&
-                            !(col.links || []).some((l) => l.label.toLowerCase().includes("terms")) && (
-                              <li>
                                 <button
                                   type="button"
                                   onClick={() => {
-                                    setPolicyInitialSection(null);
+                                    setPolicyInitialSection(matchedSection);
                                     setPolicyModalOpen(true);
                                   }}
                                   className="text-left hover:text-[#F5C724] transition-colors cursor-pointer"
                                 >
-                                  Terms &amp; Conditions
+                                  {lnk.label}
                                 </button>
                               </li>
-                            )}
-                        </ul>
-                      </div>
-                    ))}
-                  </div>
-                );
-              })()}
-            </div>
-
-            {/* Right: Interactive Address Map Card (Super Admin controlled) */}
-            {footer.showMap !== false && (
-              <div className="lg:col-span-5">
-                <div className="rounded-2xl border border-[#F5C724]/25 bg-[#0c1d16] overflow-hidden shadow-lg">
-                  {footer.mapEmbedUrl ? (
-                    <div className="relative w-full h-40 sm:h-44 overflow-hidden bg-[#0c1d16]">
-                      <iframe
-                        src={footer.mapEmbedUrl}
-                        title={footer.mapTitle || "Porunai Sports Arena Map"}
-                        loading="lazy"
-                        referrerPolicy="no-referrer-when-downgrade"
-                        className="block w-full h-full border-0 opacity-95"
-                      />
+                            );
+                          }
+                          return (
+                            <li key={lnk.label}>
+                              <Link
+                                href={lnk.href}
+                                className="hover:text-[#F5C724] transition-colors"
+                              >
+                                {lnk.label}
+                              </Link>
+                            </li>
+                          );
+                        })}
+                        {col.title.toLowerCase().includes("polic") &&
+                          !(col.links || []).some((l) => l.label.toLowerCase().includes("terms")) && (
+                            <li>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setPolicyInitialSection(null);
+                                  setPolicyModalOpen(true);
+                                }}
+                                className="text-left hover:text-[#F5C724] transition-colors cursor-pointer"
+                              >
+                                Terms &amp; Conditions
+                              </button>
+                            </li>
+                          )}
+                      </ul>
                     </div>
-                  ) : null}
-                  <div className="px-4 py-3 flex flex-wrap items-center justify-between gap-3 bg-[#0a1812]">
-                    <div className="flex items-start gap-2 min-w-0 flex-1">
-                      <MapPin className="h-4 w-4 text-[#F5C724] shrink-0 mt-0.5" />
-                      <div className="min-w-0">
-                        <div className="text-xs font-bold text-[#F5C724] truncate">
-                          {footer.mapTitle || "Porunai Sports Arena"}
-                        </div>
-                        <div className="text-[11px] text-[#F7F4EB]/80 leading-snug">
-                          {footer.addressText || "Porunai Riverfront, Tirunelveli, Tamil Nadu 627001"}
-                        </div>
-                      </div>
-                    </div>
-                    {footer.mapDirectionsUrl && (
-                      <a
-                        href={footer.mapDirectionsUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="shrink-0 rounded-full border border-[#F5C724]/45 bg-[#F5C724]/15 hover:bg-[#F5C724] text-[#F5C724] hover:text-[#122B21] px-3 py-1.5 text-[11px] font-bold transition"
-                      >
-                        Directions
-                      </a>
-                    )}
-                  </div>
+                  ))}
                 </div>
-              </div>
-            )}
+              );
+            })()}
           </div>
 
           {/* Compact Notched Bottom Card (Warm Ivory #F7F4EB) */}
@@ -522,6 +473,6 @@ export default function ClubFooter() {
         initialSection={policyInitialSection}
         initialData={policiesData}
       />
-    </motion.footer>
+    </footer>
   );
 }

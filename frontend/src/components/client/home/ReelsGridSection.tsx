@@ -72,8 +72,6 @@ function ReelCardPlayer({
   const videoRef = useRef<HTMLVideoElement>(null);
 
   const cleanUrl = reel.videoUrl?.trim();
-  const ytId = getYouTubeId(cleanUrl);
-  const igEmbed = getInstagramEmbedUrl(cleanUrl);
   const directVideo = isDirectVideoUrl(cleanUrl);
   const poster = resolveReelPoster(reel);
 
@@ -100,21 +98,21 @@ function ReelCardPlayer({
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-[#0e221a]">
-      {/* Poster / Thumbnail layer stays visible until decoded video/iframe frame is ready */}
+      {/* Card Template Only: Poster / Thumbnail (full embed opens cleanly in Lightbox on tap) */}
       {poster ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={poster}
           alt={reel.title}
           className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-300 ${
-            isCenter && frameReady ? "opacity-0" : "opacity-100"
+            isCenter && directVideo && frameReady ? "opacity-0" : "opacity-100"
           }`}
           loading="eager"
         />
       ) : (
         <div
           className={`absolute inset-0 h-full w-full bg-gradient-to-b from-[#17362A] via-[#122B21] to-[#081116] flex flex-col items-center justify-center p-4 text-center gap-2 transition-opacity duration-300 ${
-            frameReady ? "opacity-0" : "opacity-100"
+            directVideo && frameReady ? "opacity-0" : "opacity-100"
           }`}
         >
           <Film className="h-8 w-8 text-[#F5C724]/55" />
@@ -122,35 +120,6 @@ function ReelCardPlayer({
             {reel.serviceTag || reel.title}
           </span>
         </div>
-      )}
-
-      {/* Active Center Player Only (never autoplay off-center cards) */}
-      {isCenter && inView && autoplayEnabled && ytId && (
-        <iframe
-          key={ytId}
-          src={`https://www.youtube.com/embed/${ytId}?autoplay=1&mute=1&loop=1&playlist=${ytId}&controls=0&modestbranding=1&playsinline=1`}
-          title={reel.title}
-          scrolling="no"
-          allow="autoplay; encrypted-media"
-          onLoad={() => setFrameReady(true)}
-          className={`block absolute inset-0 h-full w-full border-0 overflow-hidden pointer-events-none transition-opacity duration-300 ${
-            frameReady ? "opacity-100" : "opacity-0"
-          }`}
-        />
-      )}
-
-      {isCenter && inView && autoplayEnabled && igEmbed && !poster && (
-        <iframe
-          key={igEmbed}
-          src={igEmbed}
-          title={reel.title}
-          scrolling="no"
-          allow="autoplay; encrypted-media"
-          onLoad={() => setFrameReady(true)}
-          className={`block absolute inset-0 h-full w-full border-0 overflow-hidden pointer-events-none transition-opacity duration-300 ${
-            frameReady ? "opacity-100" : "opacity-0"
-          }`}
-        />
       )}
 
       {directVideo && cleanUrl && (isCenter || !poster) && (
@@ -290,7 +259,7 @@ export default function ReelsGridSection({
     motionSettings.reelsMotion !== false;
   const autoplayEnabled = !reducedMotion && motionSettings.reelsAutoplay !== false;
   const maxVisibleOffset = isMobile ? 1 : 2;
-  const spreadStepX = isMobile ? 132 : 215;
+  const spreadStepX = isMobile ? 105 : 215;
 
   return (
     <section
