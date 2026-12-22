@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Focus, ExternalLink } from "lucide-react";
+import { ArrowLeft, Focus, ExternalLink } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { StaffUser } from "./AdminTypes";
 import { allowed, selected, Go } from "./registry";
@@ -80,6 +80,7 @@ export default function AdminCommandStudio() {
     [phone, lookup] = useState(""),
     [revision, bump] = useState<Record<string, number>>({});
   const [retained, keep] = useState<string[]>([]);
+  const [navStack, setNavStack] = useState<Array<{ id: string; filters: Row }>>([]);
   const dirty = useRef(new Set<string>()),
     menu = useRef<HTMLDialogElement>(null),
     host = useRef<HTMLDivElement>(null);
@@ -159,6 +160,9 @@ export default function AdminCommandStudio() {
   }, [router]);
   const go: Go = (key, f = {}) => {
     if (!has(key)) return;
+    if (current && current.id !== key) {
+      setNavStack((prev) => [...prev.slice(-14), { id: current.id, filters }]);
+    }
     menu.current?.close();
     lookup("");
     choose(key);
@@ -169,6 +173,35 @@ export default function AdminCommandStudio() {
       "?" + new URLSearchParams({ module: key, ...f }),
     );
     window.scrollTo(0, 0);
+  };
+  const goBack = () => {
+    if (navStack.length > 0) {
+      const prev = navStack[navStack.length - 1];
+      setNavStack((s) => s.slice(0, -1));
+      if (has(prev.id)) {
+        menu.current?.close();
+        lookup("");
+        choose(prev.id);
+        filter(prev.filters);
+        history.pushState(
+          null,
+          "",
+          "?" + new URLSearchParams({ module: prev.id, ...prev.filters }),
+        );
+        window.scrollTo(0, 0);
+        return;
+      }
+    }
+    const fallback =
+      current?.parent && has(current.parent) ? current.parent : "overview";
+    if (has(fallback) && fallback !== current?.id) {
+      menu.current?.close();
+      lookup("");
+      choose(fallback);
+      filter({});
+      history.pushState(null, "", "?" + new URLSearchParams({ module: fallback }));
+      window.scrollTo(0, 0);
+    }
   };
   function change(f: Row) {
     filter(f);
@@ -329,6 +362,16 @@ export default function AdminCommandStudio() {
             >
               Menu
             </button>
+            {current.id !== "overview" && (
+              <button
+                type="button"
+                onClick={goBack}
+                title="Go back to previous section"
+                aria-label="Go back to previous section"
+              >
+                <ArrowLeft size={14} /> Back
+              </button>
+            )}
             <h1 key={current.id}>{current.title}</h1>
           </div>
           <div className="tools">
