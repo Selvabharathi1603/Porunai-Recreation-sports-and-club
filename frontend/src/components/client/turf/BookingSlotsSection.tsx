@@ -31,6 +31,7 @@ import TurfCalendarModal from "./TurfCalendarModal";
 import FlexibleTimeline from "./FlexibleTimeline";
 import EndTimeSheet from "./EndTimeSheet";
 import { clearBookingDraft, loadBookingDraft, saveBookingDraft } from "@/lib/bookingDraftStorage";
+import PoliciesLegalModal from "@/components/shared/PoliciesLegalModal";
 
 const TURF_DRAFT_KEY = "porunai_turf_booking_draft_v1";
 
@@ -215,7 +216,8 @@ export default function BookingSlotsSection({
   const customerEmail = emailInput ?? authUser?.email ?? "";
   const [teamName, setTeamName] = useState("");
   const [bookingNotes, setBookingNotes] = useState("");
-  const [termsAccepted, setTermsAccepted] = useState(true);
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const [policiesOpen, setPoliciesOpen] = useState(false);
   const [couponInput, setCouponInput] = useState("");
   const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discount: number } | null>(null);
   const [couponMsg, setCouponMsg] = useState<string | null>(null);
@@ -1577,7 +1579,17 @@ export default function BookingSlotsSection({
                         "termsTa",
                         "I accept the Porunai Club turf rules & cancellation policy.",
                         "பொருநை டர்ஃப் விதிமுறைகள் மற்றும் ரத்து கொள்கையை ஏற்கிறேன்."
-                      )}
+                      )}{" "}
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          setPoliciesOpen(true);
+                        }}
+                        className="font-bold text-[#FED93C] underline hover:brightness-110 cursor-pointer"
+                      >
+                        (Read Terms &amp; Conditions)
+                      </button>
                     </span>
                   </label>
 
@@ -1893,6 +1905,11 @@ export default function BookingSlotsSection({
             grandTotalInr
           );
         }}
+      />
+      <PoliciesLegalModal
+        open={policiesOpen}
+        onClose={() => setPoliciesOpen(false)}
+        onAccept={() => setTermsAccepted(true)}
       />
     </section>
   );

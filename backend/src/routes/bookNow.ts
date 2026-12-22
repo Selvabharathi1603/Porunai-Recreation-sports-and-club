@@ -809,6 +809,11 @@ bookNowRouter.post("/book-now/hold", async (req: Request, res: Response) => {
       return;
     }
 
+    if (body.terms_accepted !== true) {
+      res.status(400).json({ error: "Please accept the Terms & Conditions to proceed." });
+      return;
+    }
+
     const activities: QuoteActivityInput[] = Array.isArray(body.activities) ? body.activities : [];
     if (activities.length === 0) {
       res.status(400).json({ error: "At least one activity is required." });

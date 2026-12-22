@@ -7,6 +7,7 @@ import { API_BASE_URL } from "@/lib/api";
 import { useAuth } from "@/components/client/auth/AuthContext";
 import { BookNowQuote, ItineraryDraftItem, formatPaise } from "@/types/bookNow";
 import { clearBookingDraft, loadBookingDraft, saveBookingDraft } from "@/lib/bookingDraftStorage";
+import PoliciesLegalModal from "@/components/shared/PoliciesLegalModal";
 
 const BOOKNOW_CHECKOUT_KEY = "porunai_booknow_checkout_v1";
 
@@ -71,6 +72,8 @@ export default function BookNowCheckoutDrawer({
   const [notes, setNotes] = useState("");
 
   const [step, setStep] = useState<"review" | "hold" | "confirmed">("review");
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const [policiesOpen, setPoliciesOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [heldGroup, setHeldGroup] = useState<{
@@ -162,6 +165,10 @@ export default function BookNowCheckoutDrawer({
       setErrorMsg("Enter your phone number or sign in to continue.");
       return;
     }
+    if (!termsAccepted) {
+      setErrorMsg("Please tick the checkbox to agree to the Terms & Conditions before proceeding.");
+      return;
+    }
     setBusy(true);
     setErrorMsg(null);
     try {
@@ -177,6 +184,7 @@ export default function BookNowCheckoutDrawer({
           package_id: packageId,
           coupon_code: couponCode || null,
           notes,
+          terms_accepted: true,
           activities,
         }),
       });
@@ -406,10 +414,36 @@ export default function BookNowCheckoutDrawer({
 
             {termsNote && <p className="text-[11px] text-white/65">{termsNote}</p>}
 
+            <label className="flex items-start gap-2.5 rounded-xl border border-white/15 bg-[#122B21]/75 p-3 text-xs text-white/90 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={termsAccepted}
+                onChange={(e) => {
+                  setTermsAccepted(e.target.checked);
+                  if (e.target.checked) setErrorMsg(null);
+                }}
+                className="mt-0.5 h-4 w-4 accent-[#F5C724] rounded cursor-pointer shrink-0"
+              />
+              <span>
+                I have read and agree to the Porunai Club{" "}
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    setPoliciesOpen(true);
+                  }}
+                  className="font-bold text-[#F5C724] underline hover:text-[#fed93c] cursor-pointer"
+                >
+                  Terms &amp; Conditions
+                </button>{" "}
+                (booking, entry, conduct &amp; refund policy).
+              </span>
+            </label>
+
             <button
               type="button"
               onClick={() => void handleHoldAndContinue()}
-              disabled={busy || activities.length === 0 || Boolean(quote?.hasConflict)}
+              disabled={busy || activities.length === 0 || Boolean(quote?.hasConflict) || !termsAccepted}
               className="w-full rounded-full bg-[#F5C724] hover:bg-[#fed93c] py-3.5 text-sm font-bold text-[#122B21] cursor-pointer disabled:opacity-50"
             >
               {busy
@@ -519,6 +553,11 @@ export default function BookNowCheckoutDrawer({
           </div>
         )}
       </div>
+      <PoliciesLegalModal
+        open={policiesOpen}
+        onClose={() => setPoliciesOpen(false)}
+        onAccept={() => setTermsAccepted(true)}
+      />
     </div>
   );
 }

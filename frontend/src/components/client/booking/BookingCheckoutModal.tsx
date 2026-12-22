@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/components/client/auth/AuthContext";
 import { useToast } from "@/components/shared/ToastContext";
+import PoliciesLegalModal from "@/components/shared/PoliciesLegalModal";
 
 const API_BASE = API_BASE_URL;
 const RAZORPAY_KEY_ID = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || "";
@@ -88,6 +89,8 @@ export default function BookingCheckoutModal({
     authUser ? "payment" : "login"
   );
   const [processing, setProcessing] = useState(false);
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const [policiesOpen, setPoliciesOpen] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [priceChangedNotice, setPriceChangedNotice] = useState<string | null>(null);
   const [couponInput, setCouponInput] = useState("");
@@ -111,38 +114,53 @@ export default function BookingCheckoutModal({
   } | null>(null);
 
   useEffect(() => {
-    if (!open) {
-      setProcessing(false);
-      setErrorMsg(null);
-      setPriceChangedNotice(null);
-      setAppliedCoupon(null);
-      setCouponInput("");
-      setCouponStatus(null);
-      setPendingBookingId(undefined);
-      setConfirmedResult(null);
-      setHoldSecondsLeft(600);
-      setPhase(authUser ? "payment" : "login");
-      return;
-    }
-    if (draft?.couponCode && !appliedCoupon) {
-      setCouponInput(draft.couponCode);
-    }
-    if (draft?.holdDurationMins) {
-      setHoldSecondsLeft(draft.holdDurationMins * 60);
-    }
-    if (authUser && phase === "login") {
-      setPhase("payment");
-    }
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      if (!open) {
+        setProcessing(false);
+        setTermsAccepted(false);
+        setPoliciesOpen(false);
+        setErrorMsg(null);
+        setPriceChangedNotice(null);
+        setAppliedCoupon(null);
+        setCouponInput("");
+        setCouponStatus(null);
+        setPendingBookingId(undefined);
+        setConfirmedResult(null);
+        setHoldSecondsLeft(600);
+        setPhase(authUser ? "payment" : "login");
+        return;
+      }
+      if (draft?.couponCode && !appliedCoupon) {
+        setCouponInput(draft.couponCode);
+      }
+      if (draft?.holdDurationMins) {
+        setHoldSecondsLeft(draft.holdDurationMins * 60);
+      }
+      if (authUser && phase === "login") {
+        setPhase("payment");
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [open, authUser, phase, draft, appliedCoupon]);
 
   // Countdown timer for active hold
   useEffect(() => {
     if (!open || phase !== "payment" || !pendingBookingId) return;
     if (holdSecondsLeft <= 0) {
-      setErrorMsg("Your 10-minute payment hold has expired. Please re-initiate checkout.");
-      setPendingBookingId(undefined);
-      setProcessing(false);
-      return;
+      let active = true;
+      queueMicrotask(() => {
+        if (!active) return;
+        setErrorMsg("Your 10-minute payment hold has expired. Please re-initiate checkout.");
+        setPendingBookingId(undefined);
+        setProcessing(false);
+      });
+      return () => {
+        active = false;
+      };
     }
     const timer = window.setInterval(() => {
       setHoldSecondsLeft((s) => Math.max(0, s - 1));
@@ -253,6 +271,10 @@ export default function BookingCheckoutModal({
 
   const handleRazorpayCheckout = async () => {
     if (processing) return;
+    if (!termsAccepted) {
+      setErrorMsg("Please tick the checkbox to agree to the Terms & Conditions to continue.");
+      return;
+    }
     setErrorMsg(null);
     setPriceChangedNotice(null);
     setProcessing(true);
@@ -634,9 +656,35 @@ export default function BookingCheckoutModal({
               </div>
             )}
 
+            <label className="flex items-start gap-2.5 rounded-xl border border-white/15 bg-[#0B1F19]/80 p-3 text-xs text-white/90 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={termsAccepted}
+                onChange={(e) => {
+                  setTermsAccepted(e.target.checked);
+                  if (e.target.checked) setErrorMsg(null);
+                }}
+                className="mt-0.5 h-4 w-4 accent-[#FED93C] rounded cursor-pointer shrink-0"
+              />
+              <span>
+                I have read and agree to the Porunai Club{" "}
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    setPoliciesOpen(true);
+                  }}
+                  className="font-bold text-[#FED93C] underline hover:brightness-110 cursor-pointer"
+                >
+                  Terms &amp; Conditions
+                </button>
+                .
+              </span>
+            </label>
+
             <button
               type="button"
-              disabled={processing}
+              disabled={processing || !termsAccepted}
               onClick={handleRazorpayCheckout}
               className="w-full inline-flex items-center justify-center gap-2 min-h-[50px] rounded-xl bg-[#FED93C] px-6 text-sm font-black uppercase tracking-wider text-[#142D27] hover:brightness-105 disabled:opacity-60 cursor-pointer shadow-lg"
             >
@@ -765,6 +813,11 @@ export default function BookingCheckoutModal({
           </div>
         )}
       </div>
+      <PoliciesLegalModal
+        open={policiesOpen}
+        onClose={() => setPoliciesOpen(false)}
+        onAccept={() => setTermsAccepted(true)}
+      />
     </div>
   );
 }

@@ -6,8 +6,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowRight, CheckCircle2, Loader2, Camera, MapPin } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
-import { FooterCmsData } from "@/types/homeCms";
+import { FooterCmsData, PoliciesCmsData } from "@/types/homeCms";
 import { useToast } from "@/components/shared/ToastContext";
+import PoliciesLegalModal, { PolicySectionId } from "@/components/shared/PoliciesLegalModal";
 
 const API_BASE = API_BASE_URL;
 
@@ -140,6 +141,9 @@ export default function ClubFooter() {
   const prefersReducedMotion = useReducedMotion();
   const { showToast } = useToast();
   const [footer, setFooter] = useState<FooterCmsData>(DEFAULT_FOOTER);
+  const [policiesData, setPoliciesData] = useState<PoliciesCmsData | null>(null);
+  const [policyModalOpen, setPolicyModalOpen] = useState(false);
+  const [policyInitialSection, setPolicyInitialSection] = useState<PolicySectionId | null>(null);
   const [contact, setContact] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [subscribedMsg, setSubscribedMsg] = useState<string | null>(null);
@@ -153,6 +157,9 @@ export default function ClubFooter() {
         if (!active) return;
         if (data?.sections?.footer) {
           setFooter({ ...DEFAULT_FOOTER, ...data.sections.footer });
+        }
+        if (data?.sections?.policies) {
+          setPoliciesData(data.sections.policies as PoliciesCmsData);
         }
       })
       .catch(() => {});
@@ -247,16 +254,64 @@ export default function ClubFooter() {
                       <div key={col.title} className="space-y-2">
                         <h3 className="text-xs font-bold text-[#F5C724]">{col.title}</h3>
                         <ul className="space-y-1.5 text-xs text-[#F7F4EB]/80">
-                          {(col.links || []).map((lnk) => (
-                            <li key={lnk.label}>
-                              <Link
-                                href={lnk.href}
-                                className="hover:text-[#F5C724] transition-colors"
-                              >
-                                {lnk.label}
-                              </Link>
-                            </li>
-                          ))}
+                          {(col.links || []).map((lnk) => {
+                            const lowerHref = (lnk.href || "").toLowerCase();
+                            const lowerLabel = (lnk.label || "").toLowerCase();
+                            const isPolicyCol = col.title.toLowerCase().includes("polic") || col.title.toLowerCase().includes("legal");
+                            const matchedSection: PolicySectionId | null =
+                              lowerHref.includes("#safety") || lowerLabel.includes("safety") || lowerLabel.includes("etiquette")
+                                ? "safety"
+                                : lowerHref.includes("#refund") || lowerLabel.includes("refund") || lowerLabel.includes("cancel")
+                                  ? "refunds"
+                                  : lowerHref.includes("#privacy") || lowerLabel.includes("privacy")
+                                    ? "privacy"
+                                    : lowerHref.includes("#terms") || lowerLabel.includes("terms")
+                                      ? "booking"
+                                      : isPolicyCol
+                                        ? "booking"
+                                        : null;
+                            if (matchedSection) {
+                              return (
+                                <li key={lnk.label}>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setPolicyInitialSection(matchedSection);
+                                      setPolicyModalOpen(true);
+                                    }}
+                                    className="text-left hover:text-[#F5C724] transition-colors cursor-pointer"
+                                  >
+                                    {lnk.label}
+                                  </button>
+                                </li>
+                              );
+                            }
+                            return (
+                              <li key={lnk.label}>
+                                <Link
+                                  href={lnk.href}
+                                  className="hover:text-[#F5C724] transition-colors"
+                                >
+                                  {lnk.label}
+                                </Link>
+                              </li>
+                            );
+                          })}
+                          {col.title.toLowerCase().includes("polic") &&
+                            !(col.links || []).some((l) => l.label.toLowerCase().includes("terms")) && (
+                              <li>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setPolicyInitialSection(null);
+                                    setPolicyModalOpen(true);
+                                  }}
+                                  className="text-left hover:text-[#F5C724] transition-colors cursor-pointer"
+                                >
+                                  Terms &amp; Conditions
+                                </button>
+                              </li>
+                            )}
                         </ul>
                       </div>
                     ))}
@@ -459,6 +514,12 @@ export default function ClubFooter() {
           </div>
         </div>
       </div>
+      <PoliciesLegalModal
+        open={policyModalOpen}
+        onClose={() => setPolicyModalOpen(false)}
+        initialSection={policyInitialSection}
+        initialData={policiesData}
+      />
     </motion.footer>
   );
 }

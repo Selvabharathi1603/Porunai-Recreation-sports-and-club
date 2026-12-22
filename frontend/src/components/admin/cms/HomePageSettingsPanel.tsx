@@ -18,12 +18,14 @@ import {
 } from "lucide-react";
 import {
   DEFAULT_HOME_MOTION_SETTINGS,
+  DEFAULT_POLICIES_CMS,
   FooterCmsData,
   FounderCmsData,
   HeroCmsData,
   HomeMotionIntensity,
   HomeMotionSettings,
   MembershipCmsData,
+  PoliciesCmsData,
   ReelsGridCmsData,
   ServicesCmsData,
 } from "@/types/homeCms";
@@ -197,6 +199,7 @@ export default function HomePageSettingsPanel({initial="hero"}:{initial?:StepTab
   const [reels, setReels] = useState<ReelsGridCmsData | null>(null);
   const [founder, setFounder] = useState<FounderCmsData | null>(null);
   const [footer, setFooter] = useState<FooterCmsData | null>(null);
+  const [policies, setPolicies] = useState<PoliciesCmsData>(DEFAULT_POLICIES_CMS);
   const [motionSettings, setMotionSettings] = useState<HomeMotionSettings>(
     DEFAULT_HOME_MOTION_SETTINGS
   );
@@ -253,6 +256,9 @@ export default function HomePageSettingsPanel({initial="hero"}:{initial?:StepTab
         if (s.reels_grid) setReels(s.reels_grid);
         if (s.founder_section) setFounder(s.founder_section);
         if (s.footer) setFooter(s.footer);
+        if (s.policies?.sections?.length) {
+          setPolicies({ ...DEFAULT_POLICIES_CMS, ...s.policies });
+        }
         if (s.motion_settings) {
           setMotionSettings({
             ...DEFAULT_HOME_MOTION_SETTINGS,
@@ -1704,6 +1710,88 @@ export default function HomePageSettingsPanel({initial="hero"}:{initial?:StepTab
                 >
                   <Save className="h-4 w-4" />
                   <span>Save Footer Settings</span>
+                </button>
+              </div>
+
+              {/* Policies & Legal / Terms & Conditions Popup Editor */}
+              <div className="rounded-3xl border border-white/15 bg-[#081116]/85 p-6 space-y-4 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h4 className="text-sm font-bold text-[#F5C724]">
+                      Policies &amp; Legal · Terms &amp; Conditions Popup
+                    </h4>
+                    <p className="text-[11px] text-[#B5C7BF]">
+                      Shown when users click Policies &amp; Legal links in the footer or Terms &amp; Conditions during booking checkout.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setPolicies(DEFAULT_POLICIES_CMS)}
+                    className="rounded-full border border-white/20 px-3 py-1 text-[11px] font-semibold text-[#F7F4EB] hover:border-[#F5C724] cursor-pointer"
+                  >
+                    Reset Default 14 Terms
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <label className="space-y-1">
+                    <span className="text-[#B5C7BF]">Popup Title</span>
+                    <input
+                      value={policies.title}
+                      onChange={(e) => setPolicies({ ...policies, title: e.target.value })}
+                      className="w-full rounded-xl border border-white/15 bg-[#0f1e26] px-3 py-2 text-white"
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="text-[#B5C7BF]">Closing Note</span>
+                    <input
+                      value={policies.closingNote}
+                      onChange={(e) => setPolicies({ ...policies, closingNote: e.target.value })}
+                      className="w-full rounded-xl border border-white/15 bg-[#0f1e26] px-3 py-2 text-white"
+                    />
+                  </label>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {policies.sections.map((sec, sIdx) => (
+                    <div
+                      key={sec.id}
+                      className="rounded-2xl border border-white/10 bg-[#0f1e26]/70 p-4 space-y-2.5"
+                    >
+                      <input
+                        value={sec.title}
+                        onChange={(e) => {
+                          const next = [...policies.sections];
+                          next[sIdx] = { ...sec, title: e.target.value };
+                          setPolicies({ ...policies, sections: next });
+                        }}
+                        className="w-full rounded-lg border border-white/15 bg-[#081116] px-3 py-1.5 text-xs font-bold text-[#F5C724]"
+                      />
+                      <textarea
+                        rows={6}
+                        value={sec.items.join("\n")}
+                        onChange={(e) => {
+                          const next = [...policies.sections];
+                          next[sIdx] = {
+                            ...sec,
+                            items: e.target.value.split("\n").filter((line) => line.trim() !== ""),
+                          };
+                          setPolicies({ ...policies, sections: next });
+                        }}
+                        className="w-full rounded-lg border border-white/15 bg-[#081116] px-3 py-2 text-[11px] leading-relaxed text-white"
+                      />
+                    </div>
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => void saveCmsSection("policies", policies, "Policies & Terms")}
+                  className="inline-flex items-center gap-2 rounded-full bg-[#F5C724] hover:bg-[#ffd644] px-5 py-2.5 text-xs font-bold text-[#081116] cursor-pointer"
+                >
+                  <Save className="h-4 w-4" />
+                  <span>Save Policies &amp; Terms</span>
                 </button>
               </div>
 
