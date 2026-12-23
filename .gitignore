@@ -16,8 +16,8 @@ backend/src/**/*.js
 *.tsbuildinfo
 next-env.d.ts
 
-# Local uploaded media
-frontend/public/uploads/
+# Local uploaded media (tracked for deployment)
+# frontend/public/uploads/
 
 # Logs & OS files
 *.log
