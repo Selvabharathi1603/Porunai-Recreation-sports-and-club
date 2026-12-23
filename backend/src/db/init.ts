@@ -604,7 +604,7 @@ export async function initDatabase(options?: { force?: boolean }) {
       aboutCtaHref: "/about",
       secondaryCtaLabel: "Explore Memberships",
       secondaryCtaHref: "/membership",
-      founderName: "Selva Kumar",
+      founderName: "Thayal Ashok",
       founderRole: "Founder & Managing Director",
       badgeTitle: "FOUNDER · PORUNAI CLUB",
       badgeCode: "PSC-FND-001",

@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import BookNowExperience from "@/components/client/book-now/BookNowExperience";
-import { API_BASE_URL } from "@/lib/api";
+import { getServerApiUrl } from "@/lib/api";
 import { BookNowSnapshot } from "@/types/bookNow";
 
 export const dynamic = "force-dynamic";
 
 async function loadBookNowSnapshot(): Promise<BookNowSnapshot | null> {
   try {
-    const res = await fetch(`${API_BASE_URL}/api/book-now`, { cache: "no-store" });
+    const res = await fetch(getServerApiUrl("/api/book-now"), { cache: "no-store" });
     if (!res.ok) return null;
     return (await res.json()) as BookNowSnapshot;
   } catch {

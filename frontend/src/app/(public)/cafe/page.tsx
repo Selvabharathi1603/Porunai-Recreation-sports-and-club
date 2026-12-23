@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import CafeExperience from "@/components/client/cafe/CafeExperience";
-import { API_BASE_URL } from "@/lib/api";
+import { getServerApiUrl } from "@/lib/api";
 import { CafeSnapshot } from "@/types/cafeCms";
 
 export const dynamic = "force-dynamic";
@@ -9,7 +9,7 @@ async function loadCafeSnapshot(): Promise<{ snapshot: CafeSnapshot | null; load
   try {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 5000);
-    const res = await fetch(`${API_BASE_URL}/api/cms/cafe`, {
+    const res = await fetch(getServerApiUrl("/api/cms/cafe"), {
       cache: "no-store",
       signal: controller.signal,
     });

@@ -12,6 +12,20 @@ export function apiUrl(path: string): string {
   return `${API_BASE_URL}${normalized}`;
 }
 
+export function getServerApiUrl(path: string): string {
+  const normalized = path.startsWith("/") ? path : `/${path}`;
+  if (typeof window !== "undefined") return `${API_BASE_URL}${normalized}`;
+  const base =
+    API_BASE_URL ||
+    (process.env.BACKEND_URL || "").trim().replace(/\/+$/, "") ||
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : process.env.VERCEL_URL
+        ? `https://${process.env.VERCEL_URL}`
+        : "http://localhost:4000");
+  return `${base}${normalized}`;
+}
+
 export async function apiFetch<T = unknown>(
   path: string,
   init?: RequestInit
