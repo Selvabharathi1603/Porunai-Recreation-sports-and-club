@@ -18,6 +18,7 @@ function item(
   return { id, title, group, permission, url, aliases, parent };
 }
 export const modules = [
+  item("customer-connect", "Customer Connect", 2, "integrations", "", "whatsapp campaigns customers marketing"),
   item("overview", "Dashboard", 0, "overview"),
   item(
     "bookings",

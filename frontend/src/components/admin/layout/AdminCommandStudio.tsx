@@ -23,6 +23,7 @@ import AboutCmsStudio from "../cms/AboutCmsStudio";
 import BanquetCmsStudio from "../cms/BanquetCmsStudio";
 import CafeCmsStudio from "../cms/CafeCmsStudio";
 import CoworkingCmsStudio from "../cms/CoworkingCmsStudio";
+import CustomerConnect from "../cms/CustomerConnect";
 import TvDisplayAdminPanel from "../cms/TvDisplayAdminPanel";
 import BookNowAdminStudio from "../bookings/BookNowAdminStudio";
 import "./workspace.css";
@@ -307,6 +308,7 @@ export default function AdminCommandStudio() {
     if (k === "cafe") return <CafeCmsStudio />;
     if (k === "events-cms") return <EventStudio />;
     if (k === "about-cms") return <AboutCmsStudio />;
+    if (k === "customer-connect") return <CustomerConnect />;
     if (k === "tv-display") return <TvDisplayAdminPanel />;
     if (k === "offers" || k === "book-cms")
       return <BookNowAdminStudio initial={k === "offers" ? "combos" : "cms"} />;

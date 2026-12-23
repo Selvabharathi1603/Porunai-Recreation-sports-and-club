@@ -16,6 +16,7 @@ function scope(path: string, write: boolean, adminCancel: boolean) {
         )[p[2]] || "cms"
       );
     const keys: Record<string, string> = {
+      "customer-connect": "integrations",
       tv: "cms",
       overview: "overview",
       accounts: "finance",

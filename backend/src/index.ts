@@ -1,3 +1,4 @@
+import { connectRouter, processConnect } from "./routes/customerConnect";
 import {managePool} from './routes/managePool';
 import { adminAccess } from './middleware/adminAccess';
 import path from "node:path";
@@ -105,6 +106,7 @@ app.use("/api", bookingsRouter);
 app.use("/api",managePool);
 app.use("/api", poolRouter);
 app.use("/api", tvRouter);
+app.use("/api", connectRouter);
 
 const entryPath = process.argv[1] ? path.resolve(process.argv[1]).toLowerCase() : "";
 const isMainEntry =
@@ -113,6 +115,8 @@ const isMainEntry =
   (typeof require !== "undefined" && require.main === module);
 
 if (isMainEntry) {
+  let connectBusy=false;
+  setInterval(()=>{if(connectBusy)return;connectBusy=true;processConnect().catch(e=>console.error("Customer Connect worker",e.message)).finally(()=>{connectBusy=false})},15000).unref();
   app.listen(port, () => {
     console.log(`Porunai backend running on http://localhost:${port} (${envFile})`);
   });
