@@ -1,4 +1,8 @@
 "use client";
+import { ManagedVideo } from "@/components/shared/ManagedMedia";
+
+import { ManagedImage } from "@/components/shared/ManagedMedia";
+
 
 import React, { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
@@ -275,7 +279,7 @@ export default function PoolTrustSection() {
                 className="relative w-[clamp(240px,75vw,340px)] lg:w-[clamp(320px,28vw,420px)] aspect-square rounded-full overflow-hidden isolate border border-white/15 bg-[#142D27] shadow-2xl"
               >
                 {/* Static Fallback */}
-                <img
+                <ManagedImage
                   src="/images/lanes.jpg"
                   alt="Porunai 25m swimming pool lanes"
                   className="absolute inset-0 h-full w-full object-cover object-center"
@@ -283,7 +287,7 @@ export default function PoolTrustSection() {
 
                 {/* Default Freestyle Video */}
                 {!videoFailed && (
-                  <video
+                  <ManagedVideo
                     ref={videoRef}
                     autoPlay
                     loop
@@ -308,7 +312,7 @@ export default function PoolTrustSection() {
                 {TRUST_FEATURES.map((feat, idx) => {
                   const isShown = activeIdx === idx;
                   return (
-                    <img
+                    <ManagedImage
                       key={feat.id}
                       src={feat.image}
                       alt={feat.alt}

@@ -1,4 +1,6 @@
 "use client";
+import { ManagedImage, useManagedMedia } from "@/components/shared/ManagedMedia";
+
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMotionValueEvent, useScroll } from "framer-motion";
@@ -17,6 +19,7 @@ export default function BanquetOccasionsSection({
   onSelectOccasion,
   onEnquireOccasion,
 }: BanquetOccasionsSectionProps) {
+  const resolveMedia = useManagedMedia();
   const items = useMemo(
     () =>
       (data.items || [])
@@ -53,9 +56,9 @@ export default function BanquetOccasionsSection({
     [nextItem, prevItem].forEach((it) => {
       if (!it?.hallPreviewUrl) return;
       const img = new Image();
-      img.src = it.hallPreviewUrl;
+      img.src = resolveMedia(it.hallPreviewUrl).url;
     });
-  }, [safeIdx, items]);
+  }, [safeIdx, items, resolveMedia]);
 
   const selectIndex = useCallback(
     (idx: number) => {
@@ -80,7 +83,7 @@ export default function BanquetOccasionsSection({
       className="relative bg-[#122B21] text-white border-t border-white/10"
     >
       {/* Scroll-Driven Track: Sticky viewport container ensures 100% of card + hall photo stay visible */}
-      <div ref={trackRef} style={{ minHeight: `${trackHeightSvh}svh` }} className="relative">
+      <div  ref={trackRef} style={{ minHeight: `${trackHeightSvh}svh` }} className="relative">
         <div className="sticky top-0 min-h-[100svh] lg:h-[100svh] flex flex-col justify-center pt-20 pb-4 sm:pt-24 sm:pb-6 px-4 sm:px-8 overflow-x-clip">
           <div className="mx-auto w-full max-w-7xl space-y-3 sm:space-y-4">
             {/* Compact Heading + Step Counter */}
@@ -181,7 +184,7 @@ export default function BanquetOccasionsSection({
                             : "border-white/20 hover:border-[#F5C724]/60"
                         }`}
                       >
-                        <img
+                        <ManagedImage
                           src={item.artworkUrl}
                           alt={`${item.title} Invitation`}
                           className="absolute inset-0 h-full w-full object-cover object-center"
@@ -199,7 +202,7 @@ export default function BanquetOccasionsSection({
                                 {item.capacity || "Up to 50 Guests"}
                               </p>
                             </div>
-                            <img
+                            <ManagedImage
                               src="/banquet/01-hero/goat.svg"
                               alt=""
                               className="h-4 w-4 sm:h-5 sm:w-5 shrink-0 object-contain opacity-90"
@@ -251,7 +254,7 @@ export default function BanquetOccasionsSection({
                   {items.map((item, idx) => {
                     const isShown = idx === safeIdx;
                     return (
-                      <div
+                      <div 
                         key={`hall-${item.id}`}
                         style={{
                           opacity: isShown ? 1 : 0,
@@ -261,7 +264,7 @@ export default function BanquetOccasionsSection({
                         }}
                         className="absolute inset-0 will-change-transform"
                       >
-                        <img
+                        <ManagedImage
                           src={item.hallPreviewUrl}
                           alt={`${item.title} Banquet Hall Arrangement`}
                           className="h-full w-full object-cover object-center"

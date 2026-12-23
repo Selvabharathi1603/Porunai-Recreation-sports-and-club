@@ -1,5 +1,6 @@
 "use client";
 
+
 import { API_BASE_URL } from "@/lib/api";
 import React, { useEffect, useState } from "react";
 import PoolHero from "@/components/client/pool/PoolHero";
@@ -62,7 +63,7 @@ export default function PoolExperience({
   const isVis = (key: string) => (cmsMap[key] ? cmsMap[key].is_visible : true);
 
   return (
-    <div
+    <div 
       style={{ fontFamily: "'Manrope', system-ui, sans-serif" }}
       className="bg-[var(--porumai-background)] text-[var(--porumai-white)] overflow-x-clip"
     >

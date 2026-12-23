@@ -1,4 +1,6 @@
 "use client";
+import { ManagedImage } from "@/components/shared/ManagedMedia";
+
 
 import React, { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, MapPin } from "lucide-react";
@@ -126,8 +128,7 @@ export default function AboutLeadership({
           <div className="lg:col-span-5">
             <div className="relative aspect-[4/5] w-full max-w-[420px] mx-auto rounded-2xl overflow-hidden bg-[#0B1B14] border border-white/15 shadow-2xl group">
               {backdropUrl && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
+                <ManagedImage
                   src={backdropUrl}
                   alt={section.backdropAlt || ""}
                   aria-hidden="true"
@@ -135,15 +136,14 @@ export default function AboutLeadership({
                   loading="lazy"
                 />
               )}
-              <div
+              <div 
                 className="relative w-full h-full transition-all duration-700 ease-out"
                 style={{
                   clipPath: revealed ? "inset(0 0 0 0)" : "inset(100% 0 0 0)",
                 }}
               >
                 {portraitUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
+                  <ManagedImage
                     src={portraitUrl}
                     alt={current.portraitAlt || current.name}
                     className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.02]"
@@ -164,7 +164,7 @@ export default function AboutLeadership({
               <h3 className="font-serif text-3xl sm:text-4xl font-semibold text-white tracking-tight">
                 {current.name}
               </h3>
-              <div
+              <div 
                 className="h-[2px] bg-[#F5C724] mt-3 transition-all duration-500 ease-out"
                 style={{ width: revealed ? "72px" : "0px" }}
               />
@@ -196,8 +196,7 @@ export default function AboutLeadership({
 
             {signatureUrl && (
               <div className="pt-2">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+                <ManagedImage
                   src={signatureUrl}
                   alt={`${current.name} signature`}
                   className="h-12 w-auto object-contain opacity-90"

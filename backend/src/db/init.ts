@@ -36,7 +36,7 @@ export async function initDatabase(options?: { force?: boolean }) {
     }
   }
 
-  const schemaPath = path.resolve(process.cwd(), "src/db/schema.sql");
+  const schemaPath = path.resolve(__dirname, "schema.sql");
   if (!fs.existsSync(schemaPath)) {
     console.warn("[db/init] schema.sql not found at", schemaPath);
     return;

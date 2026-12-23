@@ -1,4 +1,6 @@
 "use client";
+import { ManagedSurface, ManagedImage } from "@/components/shared/ManagedMedia";
+
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import styles from "./Cafe.module.css";
@@ -270,7 +272,7 @@ export default function CafeMenuBookSection({
       tabIndex={-1}
       className={`${styles.table} bg-[#0B1B14] text-white pt-10 pb-5 sm:pt-12 sm:pb-6 px-4 sm:px-6 lg:px-8 border-t border-white/10 focus:outline-none`}
     >
-      <div aria-hidden="true" className={styles.wood} style={{
+      <ManagedSurface as="div" aria-hidden="true" className={styles.wood} style={{
         "--tabletop":"url("+JSON.stringify(data.woodTableImageUrl||"/uploads/cafe/menu/table-5d3dcca9.png")+")"
       } as React.CSSProperties} />
       <div className="mx-auto max-w-[1200px] space-y-6">
@@ -399,7 +401,7 @@ export default function CafeMenuBookSection({
             </div>
 
               {/* Desktop / Tablet Centered Spread (natural single-page flow on phones) */}
-              <div className={styles.binding} data-mobile={isMobile} style={{
+              <ManagedSurface as="div" className={styles.binding} data-mobile={isMobile} style={{
                 "--open":coverEnabled?0:1,
                 "--paper":"url("+JSON.stringify(data.pageTextureUrl||"/uploads/cafe/menu/page-b43d0878.png")+")",
                 "--spread":"url("+JSON.stringify(data.openBookImageUrl||"/uploads/cafe/menu/open-book-3dc09288.png")+")",
@@ -437,7 +439,7 @@ export default function CafeMenuBookSection({
                           >
                             <div className="flex items-start gap-3">
                               {item.image_url && (
-                                <img
+                                <ManagedImage
                                   src={item.image_url}
                                   alt={item.alt_text_en || item.title_en}
                                   className="h-16 w-16 shrink-0 rounded-lg object-contain bg-[#122B21]/5 p-1"
@@ -475,7 +477,7 @@ export default function CafeMenuBookSection({
                 const selectedItem=currentPage.items.find(item=>item.id===selectedItemId)??currentPage.items[0];
                 return (
                 <div key={currentPage.pageIndex} data-sheet={currentPage.pageIndex} className="mx-auto w-full max-w-[900px]">
-                  <div
+                  <div 
                     className="relative rounded-2xl border border-[#F5C724]/30 bg-[#122B21] p-2.5 sm:p-3 shadow-2xl"
                     style={{ perspective: "1400px" }}
                   >
@@ -561,7 +563,7 @@ export default function CafeMenuBookSection({
                             <div className="space-y-4">
                               {selectedItem.image_url && (
                                 <div className="flex items-center justify-center rounded-xl bg-[#122B21]/5 p-4 h-48">
-                                  <img
+                                  <ManagedImage
                                     src={selectedItem.image_url}
                                     alt={selectedItem.alt_text_en || selectedItem.title_en}
                                     className="max-h-full max-w-full object-contain drop-shadow-[0_12px_20px_rgba(18,43,33,0.22)]"
@@ -650,7 +652,7 @@ export default function CafeMenuBookSection({
                 );
               })}
               </div>
-              </div>
+              </ManagedSurface>
             </div>
           </div>
         )}

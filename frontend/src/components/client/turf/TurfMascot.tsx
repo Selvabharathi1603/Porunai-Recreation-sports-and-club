@@ -1,5 +1,5 @@
 "use client";
-import Image from "next/image";
+import Image from "@/components/shared/ManagedMedia";
 
 import React, { useEffect, useRef } from "react";
 import gsap from "gsap";

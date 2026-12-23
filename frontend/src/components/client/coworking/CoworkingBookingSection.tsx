@@ -1,4 +1,6 @@
 "use client";
+import { ManagedImage } from "@/components/shared/ManagedMedia";
+
 
 import { API_BASE_URL } from "@/lib/api";
 import React, { useEffect, useMemo, useState } from "react";
@@ -395,7 +397,7 @@ export default function CoworkingBookingSection({
                         }`}
                       >
                         <div className="relative h-24 sm:h-32 w-full overflow-hidden">
-                          <img
+                          <ManagedImage
                             src={img}
                             alt={res.name}
                             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
@@ -762,7 +764,7 @@ export default function CoworkingBookingSection({
           <aside className="lg:col-span-5 lg:sticky lg:top-28">
             <div className="rounded-3xl border border-[#F5C724]/30 bg-[#0B1B14]/92 backdrop-blur-xl overflow-hidden shadow-[0_24px_60px_rgba(7,19,14,0.55)]">
               <div className="relative h-44 w-full overflow-hidden hidden sm:block">
-                <img
+                <ManagedImage
                   src={activeImg}
                   alt={selectedResource?.name || "Workspace"}
                   className="h-full w-full object-cover"

@@ -1,5 +1,9 @@
 "use client";
-import Image from "next/image";
+import { ManagedMotionImage } from "@/components/shared/ManagedMedia";
+
+import { ManagedSvgImage } from "@/components/shared/ManagedMedia";
+
+import Image from "@/components/shared/ManagedMedia";
 
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -290,7 +294,7 @@ export default function TurfArenaShowcase({
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-5 items-center">
               <div className={sport.ballImg ? "sm:col-span-5 flex items-center justify-center py-2" : "hidden"}>
                 <AnimatePresence mode="wait">
-                  {sport.ballImg && <motion.img
+                  {sport.ballImg && <ManagedMotionImage
                     key={activeSport}
                     src={sport.ballImg}
                     alt={`${sport.label} Ball`}
@@ -351,10 +355,10 @@ export default function TurfArenaShowcase({
                     animate={{ pathLength: 1 }}
                     transition={{ duration: 0.7, ease: EASE }}
                   />
-                  {sport.ballImg && <image key={`ball-${activeSport}`} href={sport.ballImg} width="28" height="28" x="-14" y="-14"
+                  {sport.ballImg && <ManagedSvgImage key={`ball-${activeSport}`} href={sport.ballImg} width="28" height="28" x="-14" y="-14"
                     transform={reduced ? "translate(16 52)" : undefined}>
                     {!reduced && <animateMotion path={sport.arcPath} dur="1.55s" fill="freeze" />}
-                  </image>}
+                  </ManagedSvgImage>}
                 </svg>
               </div>
 

@@ -1,4 +1,6 @@
 "use client";
+import { ManagedVideo } from "@/components/shared/ManagedMedia";
+
 
 import { API_BASE_URL } from "@/lib/api";
 import React, { useRef, useState } from "react";
@@ -183,7 +185,7 @@ export default function TeammateMatchSection({
       className="relative overflow-hidden bg-[#122B21] text-[#F4F6F5] pb-16 sm:pb-24 px-4 sm:px-6 lg:px-8"
     >
       {/* Ambient Looping Video Background Asset */}
-      <video
+      <ManagedVideo
         autoPlay
         loop
         muted

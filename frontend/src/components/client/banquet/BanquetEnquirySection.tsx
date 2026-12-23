@@ -1,4 +1,6 @@
 "use client";
+import { ManagedImage } from "@/components/shared/ManagedMedia";
+
 
 import { API_BASE_URL } from "@/lib/api";
 import React, { useEffect, useMemo, useState } from "react";
@@ -290,7 +292,7 @@ export default function BanquetEnquirySection({
   const renderRsvpPass = () => (
     <div className="relative mx-auto w-full max-w-[440px] aspect-[640/860] text-[#122B21] drop-shadow-[0_28px_60px_rgba(7,19,14,0.65)]">
       {/* Supplied 06-enquiry/pass.svg Stationery Pass Background */}
-      <img
+      <ManagedImage
         src="/banquet/06-enquiry/pass.svg"
         alt=""
         aria-hidden="true"
@@ -472,7 +474,7 @@ export default function BanquetEnquirySection({
             <div className="space-y-3">
               <h3 className="text-base font-bold text-white">Hall Capacity &amp; Setup</h3>
               <div className="flex items-center gap-3.5 rounded-2xl border border-[#F5C724]/60 bg-[#17362A] p-3.5">
-                <img
+                <ManagedImage
                   src={selectedHallObj?.metadata_json?.image_url || "/banquet/03-venue/03-dining-tables.png"}
                   alt={selectedHallObj?.name || "Porunai Multi-Purpose Hall"}
                   className="h-14 w-16 rounded-xl object-cover shrink-0"
@@ -543,7 +545,7 @@ export default function BanquetEnquirySection({
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-3">
                 <h3 className="text-base font-bold text-white flex items-center gap-2">
-                  <img src="/banquet/06-enquiry/calendar.svg" alt="" className="h-5 w-5 object-contain" />
+                  <ManagedImage src="/banquet/06-enquiry/calendar.svg" alt="" className="h-5 w-5 object-contain" />
                   <span>Availability Calendar</span>
                 </h3>
                 <div className="flex items-center gap-2">

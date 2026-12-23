@@ -1,5 +1,7 @@
 "use client";
-import Image from "next/image";
+import { ManagedMotionImage } from "@/components/shared/ManagedMedia";
+
+import Image from "@/components/shared/ManagedMedia";
 
 import React, { useRef, useState } from "react";
 import {
@@ -306,7 +308,7 @@ export default function AboutTurfSection({
                     alt={`${sportData.label} 3D Arena`}
                     className="max-h-[240px] sm:max-h-[280px] w-auto object-contain drop-shadow-[0_24px_34px_rgba(0,0,0,0.9)]"
                   />
-                  <motion.img
+                  <ManagedMotionImage
                     src={sportData.ballImg}
                     alt={`${sportData.label} 3D Ball`}
                     animate={{ y: [0, -10, 0] }}
@@ -382,7 +384,7 @@ export default function AboutTurfSection({
                   transition={{ duration: 0.7, ease: ROYAL_EASE }}
                 />
               </svg>
-              <motion.img
+              <ManagedMotionImage
                 src={sportData.ballImg}
                 alt=""
                 style={{ left: ballX, y: ballY }}

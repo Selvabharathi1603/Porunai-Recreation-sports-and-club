@@ -1,4 +1,8 @@
 "use client";
+import { ManagedVideo } from "@/components/shared/ManagedMedia";
+
+import { ManagedImage } from "@/components/shared/ManagedMedia";
+
 
 import { API_BASE_URL } from "@/lib/api";
 import React, { useEffect, useRef, useState } from "react";
@@ -103,7 +107,7 @@ export default function CoworkingFinalCtaSection({ data }: CoworkingFinalCtaSect
       {/* Background Architectural Image / Video with Slow Scroll Scale */}
       <div ref={bgRef} className="pointer-events-none absolute inset-0 will-change-transform">
         {data.videoUrl && !String(data.videoUrl).includes("about-space-video") ? (
-          <video
+          <ManagedVideo
             src={data.videoUrl}
             poster={data.posterUrl || data.backgroundImageUrl || "/coworking/1-exterior.png"}
             autoPlay
@@ -113,7 +117,7 @@ export default function CoworkingFinalCtaSection({ data }: CoworkingFinalCtaSect
             className="h-full w-full object-cover"
           />
         ) : (
-          <img
+          <ManagedImage
             src={data.backgroundImageUrl || "/coworking/1-exterior.png"}
             alt="Porunai Co-Working Exterior"
             loading="lazy"

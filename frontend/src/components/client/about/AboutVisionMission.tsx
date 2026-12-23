@@ -1,4 +1,6 @@
 "use client";
+import { ManagedImage } from "@/components/shared/ManagedMedia";
+
 
 import React, { useEffect, useState } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
@@ -89,8 +91,7 @@ export default function AboutVisionMission({
             className="relative h-full text-left overflow-hidden transition-[width] duration-[450ms] ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#F5C724]"
           >
             {visionImg && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
+              <ManagedImage
                 src={visionImg}
                 alt={section.visionImageAlt || section.visionTitle || "Vision"}
                 className="w-full h-full object-cover transition-transform duration-[450ms] ease-out"
@@ -153,8 +154,7 @@ export default function AboutVisionMission({
             className="relative h-full text-left overflow-hidden transition-[width] duration-[450ms] ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#F5C724]"
           >
             {missionImg && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
+              <ManagedImage
                 src={missionImg}
                 alt={section.missionImageAlt || section.missionTitle || "Mission"}
                 className="w-full h-full object-cover transition-transform duration-[450ms] ease-out"
@@ -222,8 +222,7 @@ export default function AboutVisionMission({
               >
                 <div className="relative h-56 w-full overflow-hidden">
                   {item.img && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
+                    <ManagedImage
                       src={item.img}
                       alt={item.alt}
                       className="w-full h-full object-cover"

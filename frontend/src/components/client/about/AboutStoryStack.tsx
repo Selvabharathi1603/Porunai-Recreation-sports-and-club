@@ -1,4 +1,6 @@
 "use client";
+import { ManagedImage, ManagedSurface } from "@/components/shared/ManagedMedia";
+
 
 import React, { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
@@ -125,8 +127,7 @@ export default function AboutStoryStack({
             <div className="lg:col-span-5">
               <div className="aspect-[4/5] w-full max-w-[440px] mx-auto rounded-2xl overflow-hidden border-[6px] border-[#F7F3EA]/90 shadow-2xl bg-[#122B21]">
                 {imgUrl && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
+                  <ManagedImage
                     src={imgUrl}
                     alt={only.imageAlt || only.title}
                     className="w-full h-full object-cover"
@@ -152,7 +153,7 @@ export default function AboutStoryStack({
   }
 
   return (
-    <section
+    <ManagedSurface as="section"
       ref={containerRef}
       aria-label="Our Story"
       className="relative w-full bg-[#0B1B14]"
@@ -226,7 +227,7 @@ export default function AboutStoryStack({
                   const isFront = !isPassed && Math.abs(delta) < 0.5;
 
                   return (
-                    <div
+                    <div 
                       key={story.id}
                       style={{
                         zIndex: count - idx + (isPassed ? 10 : 0),
@@ -240,7 +241,7 @@ export default function AboutStoryStack({
                       onPointerMove={isFront ? handlePointerMove : undefined}
                       onPointerLeave={isFront ? handlePointerLeave : undefined}
                     >
-                      <div
+                      <div 
                         className="w-full h-full rounded-2xl overflow-hidden border-[6px] border-[#F7F3EA]/95 bg-[#122B21] shadow-[0_24px_48px_-14px_rgba(0,0,0,0.65)]"
                         style={{
                           transform: isFront
@@ -250,8 +251,7 @@ export default function AboutStoryStack({
                         }}
                       >
                         {imgUrl ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
+                          <ManagedImage
                             src={imgUrl}
                             alt={story.imageAlt || story.title}
                             className="w-full h-full object-cover select-none"
@@ -340,6 +340,6 @@ export default function AboutStoryStack({
           </div>
         </div>
       </div>
-    </section>
+    </ManagedSurface>
   );
 }

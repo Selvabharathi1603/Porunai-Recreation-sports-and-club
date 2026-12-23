@@ -1,6 +1,10 @@
 "use client";
+import { ManagedVideo } from "@/components/shared/ManagedMedia";
 
-import Image from "next/image";
+import { ManagedSurface } from "@/components/shared/ManagedMedia";
+
+
+import Image from "@/components/shared/ManagedMedia";
 import styles from "./TvPromo.module.css";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
@@ -52,14 +56,14 @@ function TvPromo({url,seconds}:{url:string;seconds:number}){
 
   if(failed || reduced)return null;
   return <div className={styles.track}>
-    <div
+    <ManagedSurface as="div"
       ref={runnerRef}
       className={styles.runner}
       data-wide={url==="/tv-mascot.webm"}
       style={{"--seconds":seconds+"s",animationPlayState:ready?"running":"paused"} as React.CSSProperties}
     >
       {blobSrc && (
-        <video
+        <ManagedVideo
           aria-label="Booking reminder"
           muted
           autoPlay
@@ -74,7 +78,7 @@ function TvPromo({url,seconds}:{url:string;seconds:number}){
           src={blobSrc}
         />
       )}
-    </div>
+    </ManagedSurface>
   </div>
 }
 
@@ -237,12 +241,12 @@ function Schedule({title,note,count,rows,current,inactive,empty}:{
           <span>{first.isOngoing?"Now":"Next"} · {first.label}</span>
           <b>{first.status==="CLOSED"?"Closed":first.isOngoing?formatRemaining(first.remainingMins):first.status}</b>
         </div>
-        <div className={styles.rows} data-split={rest.length>9} style={{"--slots":Math.max(1,rest.length)} as React.CSSProperties}>
+        <ManagedSurface as="div" className={styles.rows} data-split={rest.length>9} style={{"--slots":Math.max(1,rest.length)} as React.CSSProperties}>
           {rest.map(row=><div key={row.startTime}>
             <span>{row.label.replace(/\b0(?=\d:)/g,"")}</span>
             <b data-status={row.status}>{"openSpots" in row && row.status==="AVAILABLE"? left(row.openSpots,"spot"):row.status}</b>
           </div>)}
-        </div>
+        </ManagedSurface>
         <div className={styles.note}><span>{note}</span></div>
       </>}
   </section>

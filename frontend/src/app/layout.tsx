@@ -1,3 +1,4 @@
+import { ManagedMediaProvider } from "@/components/shared/ManagedMedia";
 import type { Metadata } from "next";
 import "./globals.css";
 import { ToastProvider } from "@/components/shared/ToastContext";
@@ -52,9 +53,9 @@ export default function RootLayout({
         />
       </head>
       <body className="bg-[#122B21] text-[#F4F6F5] antialiased">
-        <ToastProvider>
+        <ToastProvider><ManagedMediaProvider>
           <div className="min-h-screen w-full overflow-x-clip">{children}</div>
-        </ToastProvider>
+        </ManagedMediaProvider></ToastProvider>
       </body>
     </html>
   );

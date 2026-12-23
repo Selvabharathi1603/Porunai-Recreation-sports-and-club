@@ -1,4 +1,6 @@
 "use client";
+import { ManagedSurface, ManagedImage } from "@/components/shared/ManagedMedia";
+
 
 import { API_BASE_URL } from "@/lib/api";
 import React, { useMemo, useRef, useState } from "react";
@@ -384,7 +386,7 @@ export default function MembershipsSection({
                 className={`pointer-events-none absolute -inset-1.5 rounded-[28px] blur-xl opacity-55 transition-colors duration-500 ${style.backGlow}`}
               />
 
-              <div
+              <div 
                 ref={cardRef}
                 onPointerMove={handleCardPointerMove}
                 onPointerLeave={() =>
@@ -410,7 +412,7 @@ export default function MembershipsSection({
 
                 {/* Layer 3: Moving Diagonal Metallic Shine */}
                 {shineEnabled ? (
-                  <div
+                  <ManagedSurface as="div"
                     aria-hidden="true"
                     style={{ background: style.shineGradient }}
                     className="porunai-shine-sweep pointer-events-none absolute inset-y-0 -left-1/3 w-2/3"
@@ -419,7 +421,7 @@ export default function MembershipsSection({
 
                 {/* Layer 4: Pointer-Following Specular Reflection */}
                 {tilt.hovering ? (
-                  <div
+                  <ManagedSurface as="div"
                     aria-hidden="true"
                     style={{
                       background: `radial-gradient(circle 220px at ${tilt.mx}% ${tilt.my}%, rgba(255,255,255,0.2), transparent 70%)`,
@@ -445,7 +447,7 @@ export default function MembershipsSection({
                 {/* Layer 6: Original Logo + Readable Membership Identity */}
                 <div className="relative z-10 flex items-start justify-between gap-2 sm:gap-4">
                   <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-                    <img
+                    <ManagedImage
                       src="/images/porunai-logo-en.png"
                       alt="Porunai Sports and Recreation Club"
                       className="h-8 sm:h-10 w-auto object-contain rounded-lg bg-[#122B21]/90 p-1 shrink-0"

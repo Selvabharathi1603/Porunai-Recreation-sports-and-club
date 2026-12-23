@@ -1,4 +1,8 @@
 "use client";
+import { ManagedVideo } from "@/components/shared/ManagedMedia";
+
+import { ManagedImage } from "@/components/shared/ManagedMedia";
+
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import gsap from "gsap";
@@ -143,7 +147,7 @@ export default function BanquetVenueSection({
         className="hidden md:flex relative w-full h-[100svh] pt-24 pb-8 items-center justify-center bg-[#0B1B14] px-6 lg:px-10 overflow-hidden"
       >
         <div className="relative w-full max-w-[1440px] h-full overflow-hidden rounded-3xl border border-white/15 bg-[#122B21] shadow-[0_32px_80px_rgba(7,19,14,0.75)]">
-          <video
+          <ManagedVideo
             ref={videoRef}
             src={data.videoUrl || "/banquet/03-venue/video_1.mp4"}
             poster={data.posterUrl || "/banquet/03-venue/01-stage.png"}
@@ -197,7 +201,7 @@ export default function BanquetVenueSection({
       {/* MOBILE FALLBACK (< 768px): Playable Walkthrough + Horizontally Scrollable Zone Pills */}
       <div className="md:hidden px-4 space-y-4 mb-10">
         <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl border border-white/15 bg-[#122B21]">
-          <video
+          <ManagedVideo
             src={data.videoUrl || "/banquet/03-venue/video_1.mp4"}
             poster={data.posterUrl || "/banquet/03-venue/01-stage.png"}
             controls
@@ -249,7 +253,7 @@ export default function BanquetVenueSection({
             >
               <div className={`lg:col-span-7 ${isReversed ? "lg:order-2" : ""}`}>
                 <div className="group relative aspect-[16/10] w-full overflow-hidden rounded-2xl sm:rounded-3xl border border-white/12 bg-[#122B21] shadow-[0_24px_60px_rgba(7,19,14,0.55)]">
-                  <img
+                  <ManagedImage
                     src={imgPath}
                     alt={stop.title}
                     loading="lazy"

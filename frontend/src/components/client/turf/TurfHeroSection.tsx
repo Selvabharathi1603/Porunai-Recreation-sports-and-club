@@ -1,5 +1,6 @@
 "use client";
-import Image from "next/image";
+
+import Image from "@/components/shared/ManagedMedia";
 
 import { useReducedMotion } from "framer-motion";
 import React, { useEffect, useRef, useState } from "react";
@@ -165,7 +166,7 @@ export default function TurfHeroSection({sections = {}}:{sections?:Sections}) {
           </div>
 
           {/* RIGHT SIDE: Larger 3D Rotating Court Stage + SORA-Style Gold Sport Word */}
-          <div
+          <div 
             ref={stageRef}
             onMouseMove={handleMouseMove}
             onMouseLeave={handleMouseLeave}
@@ -177,7 +178,7 @@ export default function TurfHeroSection({sections = {}}:{sections?:Sections}) {
               aria-hidden="true"
               className="pointer-events-none absolute inset-x-0 -top-1 sm:-top-2 z-10 flex justify-center overflow-hidden"
             >
-              <span
+              <span 
                 key={activeSlide.bgWord}
                 style={{
                   fontFamily: "'Sora', 'Cinzel Decorative', Georgia, serif",

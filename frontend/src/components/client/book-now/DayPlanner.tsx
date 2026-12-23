@@ -1,4 +1,6 @@
 "use client";
+import { ManagedSurface } from "@/components/shared/ManagedMedia";
+
 
 import {useEffect, useState, useRef} from "react";
 import { API_BASE_URL } from "@/lib/api";
@@ -138,7 +140,7 @@ export default function DayPlanner({services,items,today,packageId,onChange,onCh
         return <article key={service.slug} ref={node=>{cards.current[service.slug]=node}} className={s.service} data-service={service.slug} data-open={active}>
           <button type="button" className={s.pick} aria-expanded={active}
             onClick={()=>{setExpanded(false);setOpen(active?undefined:{slug:service.slug});if(!active)scrollCard(service.slug)}}>
-            <span className={s.photo} style={{backgroundImage:"url("+JSON.stringify(image)+")"}}/>
+            <ManagedSurface as="span" className={s.photo} style={{backgroundImage:"url("+JSON.stringify(image)+")"}}/>
             <span className={s.name}><strong>{service.name}</strong>
               <span>{service.capability==="ENQUIRY_ONLY"?"Enquiry only · Up to "+(service.maxGuests||50)+" guests":service.startingPricePaise!=null?"From "+formatPaise(service.startingPricePaise)+" · "+service.priceUnit:service.actionLabel}</span>
               {added.map(a=><small key={a.clientId}>{dateLabel(a.booking_date)} · {range(a)}</small>)}

@@ -1,4 +1,6 @@
 "use client";
+import { ManagedImage } from "@/components/shared/ManagedMedia";
+
 
 import React, { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
@@ -227,8 +229,7 @@ export default function AboutLifeGallery({
                   }`}
                 >
                   {imgUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
+                    <ManagedImage
                       src={imgUrl}
                       alt={item.imageAlt || item.title}
                       className="w-full h-full object-cover"
@@ -278,8 +279,7 @@ export default function AboutLifeGallery({
                 className="snap-center shrink-0 w-[76vw] max-w-[300px] aspect-[4/5] relative rounded-2xl overflow-hidden border border-white/15 bg-[#122B21] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5C724]"
               >
                 {imgUrl && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
+                  <ManagedImage
                     src={imgUrl}
                     alt={item.imageAlt || item.title}
                     className="w-full h-full object-cover"
@@ -335,8 +335,7 @@ export default function AboutLifeGallery({
 
           <div className="relative w-full max-w-3xl max-h-[74vh] flex items-center justify-center">
             {resolveAboutMediaUrl(lightboxItem.imageUrl) && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
+              <ManagedImage
                 src={resolveAboutMediaUrl(lightboxItem.imageUrl)}
                 alt={lightboxItem.imageAlt || lightboxItem.title}
                 className="max-h-[72vh] w-auto max-w-full rounded-xl object-contain border border-white/15"

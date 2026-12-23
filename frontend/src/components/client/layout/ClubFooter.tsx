@@ -1,4 +1,6 @@
 "use client";
+import { ManagedImage } from "@/components/shared/ManagedMedia";
+
 
 import { API_BASE_URL } from "@/lib/api";
 import React, { useEffect, useState } from "react";
@@ -212,7 +214,7 @@ export default function ClubFooter() {
                     Porunai
                   </span>
                 ) : (
-                  <img
+                  <ManagedImage
                     src="/images/porunai-logo-en.png"
                     alt="Porunai Sports and Recreation Club"
                     className="w-[115px] sm:w-[140px] h-auto object-contain"
@@ -411,7 +413,7 @@ export default function ClubFooter() {
                       transition={{ duration: 0.35, ease: "easeOut" }}
                       className="relative flex items-center justify-center shrink-0"
                     >
-                      <img
+                      <ManagedImage
                         src={footer.mascotUrl}
                         alt="Porunai Sports mascot"
                         className="h-36 sm:h-40 lg:h-44 w-auto object-contain select-none"

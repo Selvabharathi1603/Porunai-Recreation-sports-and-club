@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import Image from "@/components/shared/ManagedMedia";
 import Link from "next/link";
 import {useEffect,useState} from "react";
 import {artwork,channels,publicBoard,schedule,type Board} from "@/lib/eventBoard";

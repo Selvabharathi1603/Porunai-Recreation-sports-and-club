@@ -2,10 +2,11 @@
  * Central API configuration & helper for all frontend -> backend requests.
  * Change API_BASE_URL or default headers/error handling here in one place.
  */
-export const API_BASE_URL = (
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000"
-).replace(/\/+$/, "");
-
+const configuredApi = (process.env.NEXT_PUBLIC_API_URL || "").trim().replace(/\/+$/, "");
+const localApi = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(?=[:/]|$)/i.test(configuredApi);
+export const API_BASE_URL = process.env.NODE_ENV === "production"
+  ? (localApi ? "" : configuredApi)
+  : (configuredApi || "http://localhost:4000");
 export function apiUrl(path: string): string {
   const normalized = path.startsWith("/") ? path : `/${path}`;
   return `${API_BASE_URL}${normalized}`;

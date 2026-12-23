@@ -1,4 +1,6 @@
 "use client";
+import { ManagedImage, ManagedSurface } from "@/components/shared/ManagedMedia";
+
 
 import React, { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
@@ -145,13 +147,13 @@ export default function BanquetHeroSection({
     >
       {/* Underlying Banquet Hall Architecture (Desktop & Mobile specific photography) */}
       <div ref={hallRef} className="absolute inset-0 will-change-transform bg-[#122B21]">
-        <img
+        <ManagedImage
           src={hero.desktopImage || "/banquet/01-hero/desktop.png"}
           alt="Porunai Grand Banquet Hall"
           className="hidden md:block h-full w-full object-cover object-center opacity-[0.88]"
           loading="eager"
         />
-        <img
+        <ManagedImage
           src={hero.mobileImage || "/banquet/01-hero/mobile.png"}
           alt="Porunai Grand Banquet Hall"
           className="block md:hidden h-full w-full object-cover object-center opacity-[0.88]"
@@ -168,12 +170,12 @@ export default function BanquetHeroSection({
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 opacity-20 mix-blend-screen"
         >
-          <img
+          <ManagedImage
             src={hero.lightDesktopUrl || "/banquet/01-hero/light-desktop.svg"}
             alt=""
             className="hidden md:block h-full w-full object-cover"
           />
-          <img
+          <ManagedImage
             src={hero.lightMobileUrl || "/banquet/01-hero/light-mobile.svg"}
             alt=""
             className="block md:hidden h-full w-full object-cover"
@@ -181,7 +183,7 @@ export default function BanquetHeroSection({
         </div>
 
         {/* Localised Porunai-Green Scrim Behind Center Text */}
-        <div
+        <ManagedSurface as="div"
           aria-hidden="true"
           style={{
             background: `radial-gradient(ellipse 75% 58% at 50% 56%, rgba(11, 27, 20, ${0.68 * overlayFactor}) 0%, rgba(11, 27, 20, ${0.32 * overlayFactor}) 65%, rgba(11, 27, 20, ${0.42 * overlayFactor}) 100%)`,
@@ -235,7 +237,7 @@ export default function BanquetHeroSection({
         aria-hidden="true"
         className="pointer-events-none absolute inset-y-0 left-0 w-[51%] z-30 will-change-transform overflow-hidden bg-[#122B21]"
       >
-        <img
+        <ManagedImage
           src={hero.curtainImage || "/banquet/01-hero/curtain.png"}
           alt=""
           className="h-full w-full object-cover object-right"
@@ -248,7 +250,7 @@ export default function BanquetHeroSection({
         aria-hidden="true"
         className="pointer-events-none absolute inset-y-0 right-0 w-[51%] z-30 will-change-transform overflow-hidden bg-[#122B21]"
       >
-        <img
+        <ManagedImage
           src={hero.curtainImage || "/banquet/01-hero/curtain.png"}
           alt=""
           className="h-full w-full object-cover object-right scale-x-[-1]"
@@ -259,7 +261,7 @@ export default function BanquetHeroSection({
       {/* Center Curtain Seal: Big Golden Goat Emblem + Clean Porunai Wordmark (No duplicate small goat) */}
       <div className="pointer-events-none absolute inset-0 z-40 flex flex-col items-center justify-center px-6 text-center">
         <div ref={crestRef} className="mb-3">
-          <img
+          <ManagedImage
             src={hero.goatLogoUrl || "/banquet/01-hero/goat.svg"}
             alt="Porunai Crest"
             className="h-24 sm:h-32 w-auto object-contain drop-shadow-[0_12px_30px_rgba(7,19,14,0.7)]"

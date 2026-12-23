@@ -1,4 +1,8 @@
 "use client";
+import { ManagedVideo } from "@/components/shared/ManagedMedia";
+
+import { ManagedImage } from "@/components/shared/ManagedMedia";
+
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import gsap from "gsap";
@@ -149,7 +153,7 @@ export default function AboutHero({
           className="absolute inset-0 w-full h-full will-change-transform"
         >
           {videoSrc ? (
-            <video
+            <ManagedVideo
               className="w-full h-full object-cover"
               src={videoSrc}
               poster={posterSrc || undefined}
@@ -163,8 +167,7 @@ export default function AboutHero({
           ) : (
             <>
               {desktopSrc && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
+                <ManagedImage
                   src={desktopSrc}
                   alt={section.desktopImageAlt || "Porunai Club panorama"}
                   className="hidden md:block w-full h-full object-cover"
@@ -173,8 +176,7 @@ export default function AboutHero({
                 />
               )}
               {mobileSrc && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
+                <ManagedImage
                   src={mobileSrc}
                   alt={section.mobileImageAlt || section.desktopImageAlt || "Porunai Club entrance"}
                   className="block md:hidden w-full h-full object-cover"
@@ -190,7 +192,7 @@ export default function AboutHero({
         </div>
 
         {/* Readability Gradient */}
-        <div
+        <div 
           ref={scrimRef}
           className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B1B14]/90 via-[#0B1B14]/35 to-[#0B1B14]/20"
           style={{ opacity: staticMode ? 1 : 0.25 }}
@@ -295,7 +297,7 @@ export default function AboutHero({
         {/* Single Accessible H1 */}
         <div className="relative z-20 w-full max-w-[1320px] mx-auto px-4 sm:px-8 lg:px-16 pb-12 sm:pb-16 lg:pb-20 pt-32">
           <h1 className="font-serif text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-semibold tracking-tight text-white leading-[1.06] max-w-4xl">
-            <span
+            <span 
               ref={line1Ref}
               className="block"
               style={{ opacity: staticMode ? 1 : 0 }}
@@ -303,7 +305,7 @@ export default function AboutHero({
               {line1}
             </span>
             {line2 && (
-              <span
+              <span 
                 ref={line2Ref}
                 className="block text-[#F5C724] mt-1 sm:mt-2"
                 style={{ opacity: staticMode ? 1 : 0 }}

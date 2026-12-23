@@ -1,4 +1,6 @@
 "use client";
+import { ManagedImage } from "@/components/shared/ManagedMedia";
+
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -312,9 +314,9 @@ export default function BookNowCheckoutDrawer({
         <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-4">
           <div className="flex items-center gap-3">
             {step === "confirmed" && confirmedSvgUrl ? (
-              <img src={confirmedSvgUrl} alt="Confirmed" className="h-9 w-9 object-contain" />
+              <ManagedImage src={confirmedSvgUrl} alt="Confirmed" className="h-9 w-9 object-contain" />
             ) : passSvgUrl ? (
-              <img src={passSvgUrl} alt="" className="h-9 w-9 object-contain" />
+              <ManagedImage src={passSvgUrl} alt="" className="h-9 w-9 object-contain" />
             ) : null}
             <div>
               <h2 className="font-editorial text-2xl font-semibold text-white">

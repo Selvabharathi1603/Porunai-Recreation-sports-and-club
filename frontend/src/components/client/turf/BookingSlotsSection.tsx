@@ -1,5 +1,5 @@
 "use client";
-import Image from "next/image";
+import Image from "@/components/shared/ManagedMedia";
 
 import { API_BASE_URL } from "@/lib/api";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";

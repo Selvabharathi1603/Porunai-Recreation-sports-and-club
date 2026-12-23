@@ -1,4 +1,6 @@
 "use client";
+import { ManagedImage } from "@/components/shared/ManagedMedia";
+
 
 import React, { useEffect, useRef, useState } from "react";
 import { getGsap } from "@/lib/gsap";
@@ -152,9 +154,9 @@ export default function CafeGallerySection({
             }
           }}
         >
-          <div ref={cropLayerRef} className="relative w-full overflow-hidden" style={{height:"clamp(150px,46vw,"+Math.min(480,Math.max(200,data.photoHeight??320))+"px)"}}>
+          <div  ref={cropLayerRef} className="relative w-full overflow-hidden" style={{height:"clamp(150px,46vw,"+Math.min(480,Math.max(200,data.photoHeight??320))+"px)"}}>
             <div ref={fadeContentRef} className="h-full w-full">
-              <img
+              <ManagedImage
                 src={activeItem.image_url}
                 alt={activeItem.alt_text_en || activeItem.title_en}
                 style={{
@@ -204,7 +206,7 @@ export default function CafeGallerySection({
                   }`}
                 >
                   <div className="aspect-[2/1] w-full overflow-hidden">
-                    <img
+                    <ManagedImage
                       src={item.image_url}
                       alt={item.alt_text_en || item.title_en}
                       className="h-full w-full object-cover"
@@ -245,7 +247,7 @@ export default function CafeGallerySection({
               </button>
             </div>
             <div className="bg-black/40 p-2 sm:p-4">
-              <img
+              <ManagedImage
                 src={activeItem.image_url}
                 alt={activeItem.alt_text_en || activeItem.title_en}
                 className="mx-auto max-h-[70vh] w-auto object-contain rounded-lg"

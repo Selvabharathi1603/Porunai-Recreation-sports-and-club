@@ -1,5 +1,6 @@
 "use client";
 
+
 import React, { useEffect, useRef, useState } from "react";
 import { CheckCircle2, Clock, Sparkles, X } from "lucide-react";
 import { FlexEndOption, FlexStartOption } from "./turfData";
@@ -62,7 +63,7 @@ export default function EndTimeSheet({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div
+      <div 
         style={{
           transform: dragY > 0 ? `translateY(${dragY}px)` : undefined,
           transition: dragY === 0 ? "transform 240ms cubic-bezier(0.32, 0.72, 0, 1)" : undefined,

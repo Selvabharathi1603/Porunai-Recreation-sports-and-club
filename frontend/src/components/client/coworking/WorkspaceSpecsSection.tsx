@@ -1,4 +1,6 @@
 "use client";
+import { ManagedImage, useManagedMedia } from "@/components/shared/ManagedMedia";
+
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -181,14 +183,15 @@ export default function WorkspaceSpecsSection({
     return () => window.removeEventListener("scroll", handleScrollSync);
   }, [specs.length]);
 
+  const resolveMedia = useManagedMedia();
   // Preload next image cleanly
   useEffect(() => {
     if (specs.length === 0 || typeof window === "undefined") return;
     const nextSpec = specs[Math.min(specs.length - 1, activeIdx + 1)];
     if (!nextSpec) return;
     const img = new Image();
-    img.src = resolveSpecImage(nextSpec);
-  }, [activeIdx, specs]);
+    img.src = resolveMedia(resolveSpecImage(nextSpec)).url;
+  }, [activeIdx, specs, resolveMedia]);
 
   if (loading && !data) {
     return (
@@ -252,7 +255,7 @@ export default function WorkspaceSpecsSection({
                 const imgSrc = resolveSpecImage(spec);
                 const isShown = idx === safeIdx;
                 return (
-                  <div
+                  <div 
                     key={`preview-${spec.id}`}
                     style={{
                       opacity: isShown ? 1 : 0,
@@ -262,7 +265,7 @@ export default function WorkspaceSpecsSection({
                     }}
                     className="absolute inset-0 will-change-transform"
                   >
-                    <img
+                    <ManagedImage
                       src={imgSrc}
                       alt={spec.title}
                       className="h-full w-full object-cover"
@@ -287,7 +290,7 @@ export default function WorkspaceSpecsSection({
                 {String(specs.length).padStart(2, "0")}
               </span>
               <div className="h-1 flex-1 overflow-hidden rounded-full bg-white/15">
-                <div
+                <div 
                   style={{ width: `${progressPct}%` }}
                   className="h-full rounded-full bg-[#F5C724] transition-all duration-500 ease-out"
                 />
@@ -316,7 +319,7 @@ export default function WorkspaceSpecsSection({
             const isActive = idx === safeIdx;
 
             return (
-              <article
+              <article 
                 key={spec.id}
                 ref={(el) => {
                   cardRefs.current[idx] = el;

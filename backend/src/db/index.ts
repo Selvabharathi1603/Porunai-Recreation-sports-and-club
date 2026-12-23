@@ -9,9 +9,13 @@ if (!process.env.DATABASE_URL) {
   throw new Error(`DATABASE_URL is missing in ${envFile}`);
 }
 
+const dbUrl = process.env.DATABASE_URL;
+const isLocalDb = /localhost|127\.0\.0\.1/i.test(dbUrl);
+
 export const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
-  max: 50,
+  connectionString: dbUrl,
+  ssl: isLocalDb ? undefined : { rejectUnauthorized: false },
+  max: process.env.VERCEL ? 10 : 50,
   idleTimeoutMillis: 30_000,
   connectionTimeoutMillis: 25_000,
 });

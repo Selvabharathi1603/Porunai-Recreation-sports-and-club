@@ -1,4 +1,6 @@
 "use client";
+import { ManagedSurface } from "@/components/shared/ManagedMedia";
+
 
 import { useLayoutEffect, useRef } from "react";
 import gsap from "gsap";
@@ -134,13 +136,13 @@ export default function GoldenSignatureIntro({
   return (
     <div hidden ref={stage} aria-hidden="true" className="pointer-events-none fixed inset-0 z-[1000] overflow-hidden">
       {forceReplayKey > 0 && posterUrl && (
-        <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: "url(" + JSON.stringify(posterUrl) + ")" }} />
+        <ManagedSurface as="div" className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: "url(" + JSON.stringify(posterUrl) + ")" }} />
       )}
       <div data-background className="absolute inset-0 bg-[#142d27]" />
       <div className="absolute inset-0 grid place-items-center">
-        <div data-mark className="relative" style={{ width: "min(72vw,480px,95svh)", aspectRatio: "5545/3024" }}>
+        <div  data-mark className="relative" style={{ width: "min(72vw,480px,95svh)", aspectRatio: "5545/3024" }}>
           <GoldenLeapMark />
-          <div data-sheen className="absolute inset-0" style={{
+          <ManagedSurface as="div" data-sheen className="absolute inset-0" style={{
             mask: "url(/golden-leap/porunai.svg) center / contain no-repeat",
             background: "linear-gradient(110deg,transparent 43%,#ffffff85 50%,transparent 57%) 120% 50% / 300% 100%",
           }} />

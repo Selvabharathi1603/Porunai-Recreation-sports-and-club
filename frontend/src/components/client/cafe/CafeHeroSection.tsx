@@ -1,4 +1,6 @@
 "use client";
+import { ManagedImage, ManagedSurface } from "@/components/shared/ManagedMedia";
+
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { getGsap } from "@/lib/gsap";
@@ -150,12 +152,12 @@ export default function CafeHeroSection({
           aria-hidden="true"
           className="hidden md:block pointer-events-none absolute -top-4 -bottom-4 inset-x-0 opacity-95"
         >
-          <img
+          <ManagedImage
             src={data.desktopImageUrl}
             alt=""
             className="h-full w-full object-cover object-right"
           />
-          <div
+          <ManagedSurface as="div"
             className="absolute inset-0"
             style={{
               opacity: Math.min(1,(data.overlayPercent??100)/100),
@@ -189,7 +191,7 @@ export default function CafeHeroSection({
                 ref={bgMobileRef}
                 className="md:hidden relative overflow-hidden rounded-2xl border border-white/15 aspect-[16/9]"
               >
-                <img
+                <ManagedImage
                   src={data.mobileImageUrl}
                   alt="Porunai Café interior"
                   className="h-full w-full object-cover"
@@ -234,7 +236,7 @@ export default function CafeHeroSection({
 
                   {/* Rising steam attached to rim — hidden for cold drinks */}
                   {!activeDrink.isCold && data.steamSvgUrl && (
-                    <img
+                    <ManagedImage
                       src={data.steamSvgUrl}
                       alt=""
                       aria-hidden="true"
@@ -244,7 +246,7 @@ export default function CafeHeroSection({
                     />
                   )}
 
-                  <img
+                  <ManagedImage
                     ref={cupImgRef}
                     src={activeDrink.imageUrl}
                     alt={activeDrink.altText || activeDrink.label}

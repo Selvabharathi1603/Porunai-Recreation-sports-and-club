@@ -1,4 +1,6 @@
 "use client";
+import { ManagedImage, ManagedSurface } from "@/components/shared/ManagedMedia";
+
 import React,{useEffect,useRef,useState} from "react";
 import {API_BASE_URL} from "@/lib/api";
 import {DEFAULT_HOME_MOTION_SETTINGS,HomeMotionSettings} from "@/types/homeCms";
@@ -19,24 +21,23 @@ export default function TestimonialsSection({motionSettings=DEFAULT_HOME_MOTION_
  const ribbon=[google?data.googleRating.toFixed(1)+" rated":"",google?data.googleReviewCount+" Google reviews":"","Turf · Pool · Co-working · Banquet · Café","Porunai"].filter(Boolean).join("   •   ");
  const card=(r:Review,i:number,copy:boolean)=><article key={r.id+"-"+i} className={styles.card}>
  <div className={styles.photo}>
- {/* eslint-disable-next-line @next/next/no-img-element */}
- <img src={cover(r.amenity_tag)} alt="" loading="lazy" draggable={false}/>
+ <ManagedImage src={cover(r.amenity_tag)} alt="" loading="lazy" draggable={false}/>
  <span className={styles.tag}>{r.amenity_tag||"Porunai"}</span><span className={styles.serial}>{r.source==="GOOGLE_GBP"?"GOOGLE":"MEMBER"} · {String(i+1).padStart(3,"0")}</span>
  </div>
  <div className={styles.body}><div className={styles.stars} aria-label={r.rating+" out of 5"}>{"★".repeat(Math.max(0,Math.min(5,Math.round(r.rating))))}</div>
  <blockquote className="font-editorial">“{r.quote}”</blockquote>
  <div className={styles.author}>{r.author_avatar_url?
  /* eslint-disable-next-line @next/next/no-img-element */
- <img src={r.author_avatar_url} alt="" loading="lazy"/>:<span>{initials(r.author_name)}</span>}
+ <ManagedImage src={r.author_avatar_url} alt="" loading="lazy"/>:<span>{initials(r.author_name)}</span>}
  <div><strong>{r.author_name}</strong>{r.author_subtitle&&<p>{r.author_subtitle}</p>}</div></div></div><div className={styles.barcode} aria-hidden="true"/>
  {copy&&<span className={styles.sr}>Repeated review</span>}
  </article>;
- return <section ref={section} id="testimonials" className={styles.section} data-paused={paused||!visible} style={{"--duration":duration+"s"} as React.CSSProperties}>
+ return <ManagedSurface as="section" ref={section} id="testimonials" className={styles.section} data-paused={paused||!visible} style={{"--duration":duration+"s"} as React.CSSProperties}>
  <div className={styles.header}><h2>Voices of our<br/><span>community</span></h2>{google&&<a className={styles.rating} href={data.writeReviewUrl} target="_blank" rel="noopener noreferrer"><strong>{data.googleRating.toFixed(1)}<small>out of 5</small></strong><span><b aria-hidden="true">★★★★★</b>{data.googleReviewCount} Google reviews</span></a>}</div>
  <div className={styles.controls}><div className={styles.filters} aria-label="Filter reviews">{tags.map(t=><button type="button" aria-pressed={t===tag} key={t} onClick={()=>{setTag(t);if(stage.current)stage.current.scrollLeft=0}}>{t}</button>)}</div></div>
  {!data?<p role="status" className={styles.status}>{error?"Reviews could not load. Please try again later.":"Loading community reviews…"}</p>:items.length===0?<p className={styles.status}>No reviews to display yet.</p>:
  <div ref={stage} className={styles.stage} tabIndex={0} aria-label="Customer reviews. Swipe or use arrow keys to browse." onPointerDown={()=>setPaused(true)} onPointerUp={()=>setPaused(false)} onPointerCancel={()=>setPaused(false)} onKeyDown={e=>{if(e.key==="ArrowRight"||e.key==="ArrowLeft"){e.preventDefault();stage.current?.scrollBy({left:e.key==="ArrowRight"?320:-320,behavior:"smooth"})}}} >
  <div key={tag} className={styles.track} data-animated={animate}><div className={styles.group}>{items.map((r,i)=>card(r,i,false))}</div>{animate&&<div className={styles.group+" "+styles.copy} aria-hidden="true" inert>{items.map((r,i)=>card(r,i,true))}</div>}</div></div>}
  {items.length>0&&<div className={styles.ribbon} aria-hidden="true"><div data-animated={animate}><span>{ribbon}   •   </span><span>{ribbon}   •   </span></div></div>}
- </section>
+ </ManagedSurface>
 }

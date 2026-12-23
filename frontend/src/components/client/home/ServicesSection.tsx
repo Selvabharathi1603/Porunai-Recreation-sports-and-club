@@ -1,4 +1,6 @@
 "use client";
+import { ManagedImage, ManagedSurface } from "@/components/shared/ManagedMedia";
+
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -159,8 +161,7 @@ function ScrollServiceCard({
           <div className="relative">
             <div className="relative h-48 xl:h-52 w-full rounded-[18px] bg-[#0e221a] overflow-hidden border border-white/10">
               {service.imageUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
+                <ManagedImage
                   src={encodeURI(service.imageUrl)}
                   alt={service.title}
                   className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105 group-focus-visible:scale-105"
@@ -172,7 +173,7 @@ function ScrollServiceCard({
               )}
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0b1c15]/45 via-transparent to-black/10" />
               {/* Facility-specific ambient light clipped inside image bounds */}
-              <div
+              <ManagedSurface as="div"
                 aria-hidden="true"
                 style={{ backgroundImage: ambientBg }}
                 className="pointer-events-none absolute inset-0 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-500"

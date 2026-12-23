@@ -1,4 +1,6 @@
 "use client";
+import { ManagedImage } from "@/components/shared/ManagedMedia";
+
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
@@ -226,7 +228,7 @@ export default function PoolAcademyEnquiry() {
             {PROGRAMMES.map((prog) => {
               const isCurrent = prog.id === activeProg.id;
               return (
-                <img
+                <ManagedImage
                   key={prog.id}
                   src={prog.image}
                   alt={prog.alt}

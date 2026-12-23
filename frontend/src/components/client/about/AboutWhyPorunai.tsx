@@ -1,4 +1,6 @@
 "use client";
+import { ManagedImage } from "@/components/shared/ManagedMedia";
+
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
@@ -179,15 +181,13 @@ export default function AboutWhyPorunai({
           {(!canUse3d || !modelReady) && (
             <div className="absolute inset-0 flex items-center justify-center p-10">
               {svgUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
+                <ManagedImage
                   src={svgUrl}
                   alt={section.emblemAlt || "Porunai emblem"}
                   className="w-40 h-40 object-contain drop-shadow"
                 />
               ) : fallbackPng ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
+                <ManagedImage
                   src={fallbackPng}
                   alt={section.emblemAlt || "Porunai emblem"}
                   className="w-44 h-44 object-contain"
@@ -200,8 +200,7 @@ export default function AboutWhyPorunai({
         {/* Circular Mask Reveal Image */}
         {revealUrl && (
           <div className="absolute inset-0 animate-[fadeIn_280ms_ease-out]">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <ManagedImage
               src={revealUrl}
               alt={selectedItem?.revealImageAlt || selectedItem?.title || "Benefit"}
               className="w-full h-full object-cover"

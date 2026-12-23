@@ -1,4 +1,6 @@
 "use client";
+import { ManagedImage } from "@/components/shared/ManagedMedia";
+
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
@@ -352,7 +354,7 @@ export default function FindYourSpaceSection({
           {/* Stationary Central Realistic Laptop (z-20) */}
           <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-20 w-[clamp(480px,37vw,550px)] pointer-events-none">
             <div className="relative w-full">
-              <img
+              <ManagedImage
                 src={data.laptopImageUrl || "/coworking/laptop-frame.png"}
                 alt="Porunai Workspace Preview Laptop"
                 className="block w-full h-auto select-none drop-shadow-[0_28px_48px_rgba(7,19,14,0.6)]"
@@ -365,7 +367,7 @@ export default function FindYourSpaceSection({
                     const isShown = item.id === activeItem.id;
                     const screenImg = item.laptopImageUrl || item.imageUrl;
                     return (
-                      <div
+                      <div 
                         key={`screen-${item.id}`}
                         style={{
                           opacity: isShown ? 1 : 0,
@@ -375,7 +377,7 @@ export default function FindYourSpaceSection({
                         }}
                         className="absolute inset-0"
                       >
-                        <img
+                        <ManagedImage
                           src={screenImg}
                           alt={item.title}
                           className="h-full w-full object-cover"
@@ -404,7 +406,7 @@ export default function FindYourSpaceSection({
             const category = getCategoryLabel(item);
             const enquiryMode = isEnquiryWorkspace(item);
             return (
-              <div
+              <div 
                 key={item.id}
                 ref={(el) => {
                   cardRefs.current[idx] = el;
@@ -439,7 +441,7 @@ export default function FindYourSpaceSection({
                     : "border-white/15 hover:border-[#F5C724]/70"
                 }`}
               >
-                <img
+                <ManagedImage
                   src={item.imageUrl}
                   alt={item.title}
                   className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
@@ -482,14 +484,14 @@ export default function FindYourSpaceSection({
         <div className="lg:hidden space-y-5">
           <div className="mx-auto w-[84vw] max-w-[460px]">
             <div className="relative w-full">
-              <img
+              <ManagedImage
                 src={data.laptopImageUrl || "/coworking/laptop-frame.png"}
                 alt="Porunai Workspace Preview Laptop"
                 className="block w-full h-auto drop-shadow-[0_20px_34px_rgba(7,19,14,0.5)]"
               />
               {activeItem ? (
                 <div className="absolute top-[16.8%] left-[24.3%] right-[24.3%] bottom-[38.6%] overflow-hidden rounded-[2px] bg-[#0B1B14]">
-                  <img
+                  <ManagedImage
                     src={activeItem.laptopImageUrl || activeItem.imageUrl}
                     alt={activeItem.title}
                     className="h-full w-full object-cover transition-opacity duration-300"
@@ -531,7 +533,7 @@ export default function FindYourSpaceSection({
                       : "border-white/15"
                   }`}
                 >
-                  <img
+                  <ManagedImage
                     src={item.imageUrl}
                     alt={item.title}
                     className="absolute inset-0 h-full w-full object-cover"

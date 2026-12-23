@@ -1,4 +1,6 @@
 "use client";
+import { ManagedSurface } from "@/components/shared/ManagedMedia";
+
 
 import React, { useEffect, useRef, useState } from "react";
 import styles from "./Navbar.module.css";
@@ -8,7 +10,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown, LogOut, Menu, Ticket, X } from "lucide-react";
 import { useAuth } from "@/components/client/auth/AuthContext";
 
-import Image from "next/image";
+import Image from "@/components/shared/ManagedMedia";
 import {FACILITY_ITEMS,fields} from "../turf/presentation";
 import {usePresentation} from "../turf/usePresentation";
 
@@ -164,7 +166,7 @@ export default function Navbar({ onOpenBooking }: NavbarProps) {
 
   return (
     <>
-      <header
+      <ManagedSurface as="header"
         ref={headerRef} style={glassStyle}
         className={`transition-all duration-300 ${
           isMergedHeroTop
@@ -523,7 +525,7 @@ export default function Navbar({ onOpenBooking }: NavbarProps) {
             </div>
           </nav>
         )}
-      </header>
+      </ManagedSurface>
 
       {/* Centered Crystal-Glass Logout Confirmation Modal */}
       <AnimatePresence>

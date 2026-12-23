@@ -17,6 +17,7 @@ function scope(path: string, write: boolean, adminCancel: boolean) {
       );
     const keys: Record<string, string> = {
       "customer-connect": "integrations",
+      "managed-images": "cms",
       tv: "cms",
       overview: "overview",
       accounts: "finance",

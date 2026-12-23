@@ -1,4 +1,8 @@
 "use client";
+import { ManagedVideo } from "@/components/shared/ManagedMedia";
+
+import { ManagedImage, ManagedSurface } from "@/components/shared/ManagedMedia";
+
 
 import React, { useEffect, useRef } from "react";
 import { ArrowRight, Calendar, ArrowDown } from "lucide-react";
@@ -79,12 +83,12 @@ export default function PoolHero({
         aria-hidden="true"
         className="pool-hero-media pointer-events-none absolute inset-0 z-0"
       >
-        <img
+        <ManagedImage
           src={posterUrl}
           alt=""
           className="h-full w-full object-cover object-center opacity-45"
         />
-        <video
+        <ManagedVideo
           ref={videoRef}
           autoPlay
           loop
@@ -98,7 +102,7 @@ export default function PoolHero({
           }}
           className="absolute inset-0 h-full w-full object-cover object-center"
         />
-        <div
+        <ManagedSurface as="div"
           className="absolute inset-0"
           style={{
             background:

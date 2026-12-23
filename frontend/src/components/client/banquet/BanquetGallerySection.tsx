@@ -1,4 +1,6 @@
 "use client";
+import { ManagedImage } from "@/components/shared/ManagedMedia";
+
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
@@ -131,7 +133,7 @@ export default function BanquetGallerySection({
               }}
               className="relative mx-auto w-full pt-6 sm:pt-8 pb-5 px-4 sm:px-7 rounded-3xl border border-[#F5C724]/80 bg-[#122B21]/90 shadow-[0_20px_50px_rgba(7,19,14,0.6)] overflow-hidden"
             >
-              <img
+              <ManagedImage
                 src="/banquet/05-gallery/pocket-back.svg"
                 alt=""
                 aria-hidden="true"
@@ -178,7 +180,7 @@ export default function BanquetGallerySection({
                         isCenter ? "border-[#F5C724]" : "border-white/20"
                       }`}
                     >
-                      <img
+                      <ManagedImage
                         src={item.imageUrl}
                         alt={item.altText || item.title}
                         style={{ objectPosition: item.focalPosition || "50% 50%" }}
@@ -198,7 +200,7 @@ export default function BanquetGallerySection({
               {/* Compact Frosted Pocket Footer */}
               <div className="relative z-40 -mx-4 sm:-mx-7 -mb-5 mt-3 border-t border-[#F5C724]/35 bg-[#0B1B14]/90 backdrop-blur-md px-4 sm:px-6 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-start gap-2.5 min-w-0">
-                  <img
+                  <ManagedImage
                     src="/banquet/01-hero/goat.svg"
                     alt=""
                     className="h-7 w-7 object-contain shrink-0 mt-0.5"
@@ -291,7 +293,7 @@ export default function BanquetGallerySection({
             </div>
 
             <div className="flex items-center justify-center overflow-hidden rounded-2xl border border-white/15 bg-[#0B1B14] max-h-[48svh] sm:max-h-[54svh]">
-              <img
+              <ManagedImage
                 src={activeItem.imageUrl}
                 alt={activeItem.altText || activeItem.title}
                 className="max-h-[48svh] sm:max-h-[54svh] w-auto max-w-full object-contain"

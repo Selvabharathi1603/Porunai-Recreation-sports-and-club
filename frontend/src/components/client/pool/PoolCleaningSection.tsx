@@ -1,4 +1,6 @@
 "use client";
+import { ManagedImage } from "@/components/shared/ManagedMedia";
+
 
 import React, { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
@@ -145,7 +147,7 @@ export default function PoolCleaningSection() {
           <div className="lg:col-span-6 lg:sticky lg:top-28">
             <div className="relative aspect-[16/11] w-full rounded-[24px] overflow-hidden border border-white/12 bg-[#142D27] shadow-2xl">
               {MAINTENANCE_STEPS.map((step, idx) => (
-                <img
+                <ManagedImage
                   key={step.id}
                   ref={(el) => {
                     imageRefs.current[idx] = el;
@@ -180,7 +182,7 @@ export default function PoolCleaningSection() {
 
               {/* Thin accent progress line */}
               <div className="absolute bottom-0 inset-x-0 z-20 h-1 bg-white/10">
-                <div
+                <div 
                   className="h-full bg-[#FED93C] transition-all duration-500 ease-out"
                   style={{ width: `${progressPercent}%` }}
                 />

@@ -1,4 +1,8 @@
 "use client";
+import { ManagedVideo } from "@/components/shared/ManagedMedia";
+
+import { ManagedImage } from "@/components/shared/ManagedMedia";
+
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Quote, Star } from "lucide-react";
@@ -131,7 +135,7 @@ export default function CoworkingTestimonialsSection({
           <div className="lg:col-span-5">
             <div className="relative overflow-hidden rounded-3xl border border-white/12 bg-[#122B21] aspect-[4/3] shadow-[0_24px_60px_rgba(7,19,14,0.55)]">
               {current.video_url ? (
-                <video
+                <ManagedVideo
                   src={current.video_url}
                   poster={current.avatar_url || "/coworking/5-workspace.png"}
                   controls
@@ -139,7 +143,7 @@ export default function CoworkingTestimonialsSection({
                   className="h-full w-full object-cover"
                 />
               ) : (
-                <img
+                <ManagedImage
                   src={current.avatar_url || "/coworking/5-workspace.png"}
                   alt={current.author_name}
                   loading="lazy"

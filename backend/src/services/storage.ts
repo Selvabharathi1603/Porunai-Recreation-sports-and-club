@@ -448,6 +448,12 @@ export async function findMediaUsage(rawUrl: string): Promise<MediaUsageReferenc
   const cleanUrl = rawUrl.split("?")[0];
   if (!cleanUrl) return refs;
 
+  const managed = await query<{source:string;label:string}>(
+    "SELECT source,label FROM managed_images WHERE enabled=true AND (split_part(url,'?',1)=$1 OR split_part(source,'?',1)=$1)",
+    [cleanUrl]
+  ).catch((error) => { if(error.code==="42P01")return {rows:[]};throw error });
+  for(const image of managed.rows)refs.push({location:"managed_images:"+image.source,label:"Website Images: "+image.label});
+
   const cmsRes = await query<{ page_key: string; section_key: string }>(
     `SELECT page_key, section_key FROM cms_sections WHERE content_json::text LIKE $1`,
     [`%${cleanUrl}%`]

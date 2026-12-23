@@ -1,4 +1,6 @@
 "use client";
+import { ManagedImage } from "@/components/shared/ManagedMedia";
+
 
 import React, { useMemo, useState } from "react";
 import { ArrowRight, CheckCircle2 } from "lucide-react";
@@ -96,14 +98,14 @@ export default function BanquetPackagesSection({
                   style={{ perspective: "1200px" }}
                 >
                   {/* Layer 01: Envelope Back */}
-                  <img
+                  <ManagedImage
                     src="/banquet/04-packages/back.svg"
                     alt=""
                     className="absolute inset-0 h-full w-full object-contain drop-shadow-[0_20px_42px_rgba(7,19,14,0.65)]"
                   />
 
                   {/* Layer 02: White Invitation Insert (Completely hidden inside when closed) */}
-                  <div
+                  <div 
                     style={{
                       transform: isOpen ? "translateY(-24%)" : "translateY(8%)",
                       opacity: isOpen ? 1 : 0,
@@ -113,7 +115,7 @@ export default function BanquetPackagesSection({
                     }}
                     className="pointer-events-none absolute inset-x-[6%] top-[6%] bottom-[10%] rounded-lg overflow-hidden shadow-xl"
                   >
-                    <img
+                    <ManagedImage
                       src="/banquet/04-packages/insert.svg"
                       alt=""
                       className="h-full w-full object-cover"
@@ -138,7 +140,7 @@ export default function BanquetPackagesSection({
                   </div>
 
                   {/* Layer 03: Envelope Front Pocket */}
-                  <img
+                  <ManagedImage
                     src={frontSvg}
                     alt=""
                     style={{ zIndex: 30 }}
@@ -146,7 +148,7 @@ export default function BanquetPackagesSection({
                   />
 
                   {/* Layer 04: Triangular Opening Flap */}
-                  <div
+                  <div 
                     style={{
                       transformOrigin: "top center",
                       transform: isOpen ? "rotateX(175deg)" : "rotateX(0deg)",
@@ -156,7 +158,7 @@ export default function BanquetPackagesSection({
                     }}
                     className="absolute inset-x-0 top-0 h-[55%] pointer-events-none"
                   >
-                    <img
+                    <ManagedImage
                       src="/banquet/04-packages/flap.svg"
                       alt=""
                       className="h-full w-full object-contain object-top"
@@ -164,7 +166,7 @@ export default function BanquetPackagesSection({
                   </div>
 
                   {/* Layer 05: Golden Goat Crest Seal */}
-                  <img
+                  <ManagedImage
                     src="/banquet/04-packages/seal.svg"
                     alt=""
                     style={{

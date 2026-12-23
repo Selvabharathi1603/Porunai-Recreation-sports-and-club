@@ -1,4 +1,8 @@
 "use client";
+import { ManagedVideo } from "@/components/shared/ManagedMedia";
+
+import { ManagedImage } from "@/components/shared/ManagedMedia";
+
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -170,7 +174,7 @@ export default function HeroSection({
           className="absolute inset-0 h-full w-full will-change-transform"
         >
           {data.videoUrl ? (
-            <video
+            <ManagedVideo
               key={data.videoUrl}
               autoPlay
               muted
@@ -180,10 +184,9 @@ export default function HeroSection({
               className="h-full w-full object-cover opacity-100"
             >
               <source src={data.videoUrl} />
-            </video>
+            </ManagedVideo>
           ) : data.posterUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
+            <ManagedImage
               src={data.posterUrl}
               alt="Porunai Sports and Recreation Club"
               className="h-full w-full object-cover"
@@ -203,7 +206,7 @@ export default function HeroSection({
         className="relative z-10 mx-auto max-w-4xl w-full px-5 sm:px-8 flex flex-col items-center text-center space-y-8 will-change-transform"
       >
         <h1 className="text-4xl sm:text-5xl lg:text-6xl xl:text-[66px] font-bold tracking-tight leading-[1.12] text-white space-y-1.5 drop-shadow-[0_6px_24px_rgba(0,0,0,0.72)]">
-          <span
+          <span 
             data-hero-line
             className="block text-white font-sans font-extrabold text-2xl sm:text-4xl xl:text-[42px]"
             style={{ fontFamily: "var(--font-tamil), sans-serif" }}

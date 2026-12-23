@@ -1,3 +1,4 @@
+import { managedImagesRouter } from "./routes/managedImages";
 import { connectRouter, processConnect } from "./routes/customerConnect";
 import {managePool} from './routes/managePool';
 import { adminAccess } from './middleware/adminAccess';
@@ -70,6 +71,8 @@ app.use("/api", async (_req, _res, next) => {
     await ensureDbReady();
   } catch (err) {
     console.error("ensureDbReady error:", err);
+    _res.status(503).json({ error: "Database unavailable. Please try again shortly." });
+    return;
   }
   next();
 });
@@ -98,6 +101,7 @@ app.use("/api", bookNowRouter);
 app.use("/api", turfAdminRouter);
 app.use("/api", coworkingCmsRouter);
 app.use("/api", banquetCmsRouter);
+app.use("/api", managedImagesRouter);
 app.use("/api", cmsRouter);
 app.use("/api", facilitiesRouter);
 app.use("/api", staffRouter);

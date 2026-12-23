@@ -1,4 +1,8 @@
 "use client";
+import { ManagedVideo } from "@/components/shared/ManagedMedia";
+
+import { ManagedImage } from "@/components/shared/ManagedMedia";
+
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -100,8 +104,7 @@ function ReelCardPlayer({
     <div className="relative h-full w-full overflow-hidden bg-[#0e221a]">
       {/* Card Template Only: Poster / Thumbnail (full embed opens cleanly in Lightbox on tap) */}
       {poster ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
+        <ManagedImage
           src={poster}
           alt={reel.title}
           className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-300 ${
@@ -123,7 +126,7 @@ function ReelCardPlayer({
       )}
 
       {directVideo && cleanUrl && (isCenter || !poster) && (
-        <video
+        <ManagedVideo
           ref={videoRef}
           key={cleanUrl}
           src={poster ? cleanUrl : `${cleanUrl}#t=0.5`}
@@ -465,7 +468,7 @@ export default function ReelsGridSection({
                 }
                 if (isDirectVideoUrl(cleanUrl) && cleanUrl) {
                   return (
-                    <video
+                    <ManagedVideo
                       src={cleanUrl}
                       poster={lightboxReel.posterUrl || undefined}
                       autoPlay
@@ -478,8 +481,7 @@ export default function ReelsGridSection({
                 }
                 if (lightboxReel.posterUrl) {
                   return (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
+                    <ManagedImage
                       src={lightboxReel.posterUrl}
                       alt={lightboxReel.title}
                       className="h-full w-full object-cover"

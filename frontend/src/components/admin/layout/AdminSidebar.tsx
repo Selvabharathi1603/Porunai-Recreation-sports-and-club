@@ -1,5 +1,5 @@
 "use client";
-import Image from "next/image";
+import Image from "@/components/shared/ManagedMedia";
 import { motion, useReducedMotion } from "framer-motion";
 import {
   LayoutDashboard,

@@ -1,4 +1,6 @@
 "use client";
+import { ManagedImage, ManagedSurface } from "@/components/shared/ManagedMedia";
+
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -456,13 +458,13 @@ export default function BookNowExperience({ initialSnapshot }: BookNowExperience
       >
         {hero.heroImageUrl && (
           <div ref={heroBgRef} className="pointer-events-none absolute -top-4 -bottom-4 inset-x-0">
-            <img
+            <ManagedImage
               src={hero.heroImageUrl}
               alt="Porunai Sports Club sunrise"
               style={{ objectPosition: `${hero.focalX ?? 65}% ${hero.focalY ?? 60}%` }}
               className="h-full w-full object-cover"
             />
-            <div
+            <ManagedSurface as="div"
               className="absolute inset-0"
               style={{
                 background:
@@ -560,7 +562,7 @@ export default function BookNowExperience({ initialSnapshot }: BookNowExperience
                   setSvcError("");
                 }}>
                 <span className={styles.passImage}>
-                  <img src={svc.imageUrl || "/uploads/book-now/services/"+artwork[svc.slug]+".png"} alt="" />
+                  <ManagedImage src={svc.imageUrl || "/uploads/book-now/services/"+artwork[svc.slug]+".png"} alt="" />
                   <span className={styles.window}>{svc.capability === "ENQUIRY_ONLY" ? "By enquiry" : "Book up to "+svc.horizonDays+" days ahead"}</span>
                 </span>
                 <span className={styles.copy}>
@@ -658,7 +660,7 @@ export default function BookNowExperience({ initialSnapshot }: BookNowExperience
                       <div>
                         {combo.cover_image_url && (
                           <div className="aspect-[16/9] bg-[#122B21]">
-                            <img src={combo.cover_image_url} alt={combo.title} className="h-full w-full object-cover" />
+                            <ManagedImage src={combo.cover_image_url} alt={combo.title} className="h-full w-full object-cover" />
                           </div>
                         )}
                         <div className="p-5 space-y-2.5">
@@ -702,7 +704,7 @@ export default function BookNowExperience({ initialSnapshot }: BookNowExperience
               <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-4">
                 <div className="flex items-center gap-3">
                   {uiAssets.compassSvgUrl && (
-                    <img src={uiAssets.compassSvgUrl} alt="" className="h-9 w-9 object-contain" />
+                    <ManagedImage src={uiAssets.compassSvgUrl} alt="" className="h-9 w-9 object-contain" />
                   )}
                   <div>
                     <div className="text-xs font-bold uppercase tracking-wider text-[#F5C724]">

@@ -1,4 +1,8 @@
 "use client";
+import { ManagedVideo } from "@/components/shared/ManagedMedia";
+
+import { ManagedImage } from "@/components/shared/ManagedMedia";
+
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Expand, X } from "lucide-react";
@@ -135,7 +139,7 @@ export default function CoworkingGallerySection({
               {items.map((item, idx) => {
                 const isShown = idx === safeIdx;
                 return (
-                  <div
+                  <div 
                     key={item.id}
                     style={{
                       opacity: isShown ? 1 : 0,
@@ -146,7 +150,7 @@ export default function CoworkingGallerySection({
                     className="absolute inset-0"
                   >
                     {item.mediaType === "video" && item.videoUrl ? (
-                      <video
+                      <ManagedVideo
                         src={item.videoUrl}
                         poster={item.imageUrl}
                         autoPlay
@@ -156,7 +160,7 @@ export default function CoworkingGallerySection({
                         className="h-full w-full object-cover"
                       />
                     ) : (
-                      <img
+                      <ManagedImage
                         src={item.imageUrl}
                         alt={item.alt || item.title}
                         style={{ objectPosition: item.focalPosition || "50% 50%" }}
@@ -206,7 +210,7 @@ export default function CoworkingGallerySection({
                       isWide ? "w-24 h-16" : "w-20 h-16"
                     }`}
                   >
-                    <img
+                    <ManagedImage
                       src={item.imageUrl}
                       alt={item.alt || item.title}
                       loading="lazy"
@@ -266,7 +270,7 @@ export default function CoworkingGallerySection({
 
             <div className="relative overflow-hidden rounded-2xl border border-white/15 bg-[#122B21] aspect-[16/10]">
               {activeItem.mediaType === "video" && activeItem.videoUrl ? (
-                <video
+                <ManagedVideo
                   src={activeItem.videoUrl}
                   poster={activeItem.imageUrl}
                   controls
@@ -274,7 +278,7 @@ export default function CoworkingGallerySection({
                   className="h-full w-full object-contain"
                 />
               ) : (
-                <img
+                <ManagedImage
                   src={activeItem.imageUrl}
                   alt={activeItem.alt || activeItem.title}
                   className="h-full w-full object-contain"

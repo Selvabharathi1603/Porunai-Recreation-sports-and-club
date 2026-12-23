@@ -24,6 +24,7 @@ import BanquetCmsStudio from "../cms/BanquetCmsStudio";
 import CafeCmsStudio from "../cms/CafeCmsStudio";
 import CoworkingCmsStudio from "../cms/CoworkingCmsStudio";
 import CustomerConnect from "../cms/CustomerConnect";
+import WebsiteImages from "../cms/WebsiteImages";
 import TvDisplayAdminPanel from "../cms/TvDisplayAdminPanel";
 import BookNowAdminStudio from "../bookings/BookNowAdminStudio";
 import "./workspace.css";
@@ -276,6 +277,7 @@ export default function AdminCommandStudio() {
     if (k === "calendar") return <Agenda go={go} f={filters} change={change} />;
     if (k === "cms" || k === "settings")
       return <Studio items={items} go={go} settings={k === "settings"} />;
+    if (k === "website-images") return <WebsiteImages />;
     if (k === "media") return <Library />;
     if (k === "staff") return <StaffRbacPanel />;
     if (k === "integrations") return <IntegrationsMembersPanel />;

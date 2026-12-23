@@ -1,5 +1,6 @@
 "use client";
 
+
 import React, { useMemo, useRef, useState } from "react";
 import { BlockedIntervalItem } from "./turfData";
 
@@ -169,7 +170,7 @@ export default function FlexibleTimeline({
           {/* Selected tooltip above track */}
           {selectedStartOffset != null && selectedEndOffset != null && (
             <div className="relative h-6">
-              <div
+              <div 
                 style={{ left: `${Math.min(82, Math.max(0, toPct(selectedStartOffset)))}%` }}
                 className="absolute top-0 inline-flex items-center gap-1.5 rounded-full bg-[#FED93C] px-2.5 py-0.5 text-[10px] font-black text-[#142D27] shadow tabular-nums whitespace-nowrap"
               >
@@ -197,11 +198,11 @@ export default function FlexibleTimeline({
             {/* Day / Night shading split */}
             {nightBoundaryPct > 0 && nightBoundaryPct < 100 && (
               <>
-                <div
+                <div 
                   style={{ left: `${nightBoundaryPct}%`, width: `${100 - nightBoundaryPct}%` }}
                   className="absolute inset-y-0 bg-[#0B1F19]/45 pointer-events-none"
                 />
-                <div
+                <div 
                   style={{ left: `${nightBoundaryPct}%` }}
                   title="Nighttime pricing begins"
                   className="absolute inset-y-0 w-px bg-[#FED93C]/55 pointer-events-none z-10"
@@ -224,7 +225,7 @@ export default function FlexibleTimeline({
                   ? "bg-amber-400/35 border-x border-amber-300/50"
                   : "bg-rose-500/40 border-x border-rose-400/50";
               return (
-                <div
+                <div 
                   key={b.id}
                   style={{ left: `${left}%`, width: `${width}%` }}
                   title={`${b.label}: ${format12h(b.startOffset)} – ${format12h(b.endOffset)}`}
@@ -237,7 +238,7 @@ export default function FlexibleTimeline({
             {currentIstOffset != null &&
               currentIstOffset >= openTimeMins &&
               currentIstOffset <= closeTimeMins && (
-                <div
+                <div 
                   style={{ left: `${toPct(currentIstOffset)}%`, width: 2 }}
                   title="Current Time"
                   className="absolute top-0 bottom-0 bg-emerald-400 z-20 pointer-events-none"
@@ -248,7 +249,7 @@ export default function FlexibleTimeline({
 
             {/* Selected Range Bar */}
             {selectedStartOffset != null && selectedEndOffset != null && (
-              <div
+              <div 
                 style={{
                   left: `${toPct(selectedStartOffset)}%`,
                   width: `${Math.max(2, toPct(selectedEndOffset) - toPct(selectedStartOffset))}%`,
@@ -288,7 +289,7 @@ export default function FlexibleTimeline({
           {/* Hour Tick Labels */}
           <div className="relative h-4 text-[10px] font-semibold text-[#ADC6BC] tabular-nums">
             {hourTicks.map((t, i) => (
-              <span
+              <span 
                 key={t}
                 style={{
                   left: `${toPct(t)}%`,

@@ -1,4 +1,6 @@
 "use client";
+import { ManagedImage } from "@/components/shared/ManagedMedia";
+
 import styles from "./Cafe.module.css";
 
 import React, { useEffect, useMemo, useRef } from "react";
@@ -113,7 +115,7 @@ export default function CafeFavouritesSection({
               >
                 {fav.image_url && (
                   <div className="aspect-[4/3] w-full overflow-hidden bg-[#0B1B14]">
-                    <img
+                    <ManagedImage
                       src={fav.image_url}
                       alt={fav.alt_text_en || fav.title_en}
                       className="h-full w-full object-cover"

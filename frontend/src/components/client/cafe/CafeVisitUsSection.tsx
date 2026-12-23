@@ -1,4 +1,6 @@
 "use client";
+import { ManagedImage, ManagedSurface } from "@/components/shared/ManagedMedia";
+
 
 import React, { useEffect, useRef, useState } from "react";
 import styles from "./Visit.module.css";
@@ -179,7 +181,7 @@ export default function CafeVisitUsSection({
                     cardsRef.current?.querySelectorAll("button")[next]?.focus({preventScroll:true});
                   }
                 }}>
-                <img src={photo.image_url} alt={photo.alt_text_en||""} loading="lazy"
+                <ManagedImage src={photo.image_url} alt={photo.alt_text_en||""} loading="lazy"
                   style={{objectPosition:(photo.focal_x??50)+"% "+(photo.focal_y??50)+"%"}}/>
                 <span>{photo.title_en}</span>
               </button>
@@ -204,9 +206,9 @@ export default function CafeVisitUsSection({
 
         {/* Selectable HTML Receipt */}
         <div className={styles.machine+" lg:col-span-6"}>
-          <img className={styles.printer} src={data.printerImageUrl||"/uploads/cafe/visit/printer-f73075a6.png"} alt="" />
+          <ManagedImage className={styles.printer} src={data.printerImageUrl||"/uploads/cafe/visit/printer-f73075a6.png"} alt="" />
           <div className={styles.slot}>
-          <div
+          <ManagedSurface as="div"
             ref={receiptRef}
             className={styles.receipt+" text-[#122B21] space-y-4"}
             style={{backgroundImage:"url("+JSON.stringify(data.paperImageUrl||"/uploads/cafe/visit/paper-d4836fa6.png")+")"}}
@@ -279,7 +281,7 @@ export default function CafeVisitUsSection({
               </div>
             )}
             <div className={styles.stamp} aria-hidden="true">{data.stampLabel||data.brandLine||"Porunai Café"}</div>
-          </div>
+          </ManagedSurface>
           </div>
         </div>
       </div>

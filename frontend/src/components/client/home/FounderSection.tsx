@@ -1,4 +1,6 @@
 "use client";
+import { ManagedImage } from "@/components/shared/ManagedMedia";
+
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
@@ -111,8 +113,7 @@ export default function FounderSection({
             >
               {data.portraitUrl ? (
                 <div className="relative w-full max-w-[420px] mx-auto rounded-2xl overflow-hidden">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
+                  <ManagedImage
                     src={data.portraitUrl}
                     alt={founderName}
                     className="block w-full h-auto object-contain"

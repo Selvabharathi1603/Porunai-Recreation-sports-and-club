@@ -1,4 +1,6 @@
 "use client";
+import { ManagedSurface, ManagedImage } from "@/components/shared/ManagedMedia";
+
 
 import React, { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
@@ -138,7 +140,7 @@ export default function CoworkingHeroSection({
   };
 
   return (
-    <div
+    <div 
       ref={scrollTrackRef}
       style={{ height: `${Math.max(175, scenes.length * 42)}svh` }}
       className="relative w-full bg-[#122B21]"
@@ -152,7 +154,7 @@ export default function CoworkingHeroSection({
           {scenes.map((scene, idx) => {
             const isActive = idx === activeSceneIdx;
             return (
-              <div
+              <div 
                 key={scene.id}
                 aria-hidden={!isActive}
                 style={{
@@ -163,7 +165,7 @@ export default function CoworkingHeroSection({
                 }}
                 className="absolute inset-0 will-change-transform"
               >
-                <img
+                <ManagedImage
                   src={scene.imageUrl}
                   alt={scene.title || scene.label}
                   style={{ objectPosition: scene.focalPosition || "50% 50%" }}
@@ -175,14 +177,14 @@ export default function CoworkingHeroSection({
           })}
 
           {/* Subtle Porunai-Green Overlays for Natural Architectural Visibility */}
-          <div
+          <ManagedSurface as="div"
             aria-hidden="true"
             style={{
               background: `linear-gradient(to top, rgba(11, 27, 20, ${0.7 * overlayFactor}) 0%, rgba(11, 27, 20, ${0.14 * overlayFactor}) 52%, rgba(11, 27, 20, ${0.1 * overlayFactor}) 100%)`,
             }}
             className="pointer-events-none absolute inset-0"
           />
-          <div
+          <ManagedSurface as="div"
             aria-hidden="true"
             style={{
               background: `linear-gradient(to right, rgba(11, 27, 20, ${0.6 * overlayFactor}) 0%, rgba(11, 27, 20, ${0.2 * overlayFactor}) 48%, rgba(11, 27, 20, 0) 100%)`,

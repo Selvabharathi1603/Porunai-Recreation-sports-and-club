@@ -1,4 +1,6 @@
 "use client";
+import { ManagedSurface, ManagedImage } from "@/components/shared/ManagedMedia";
+
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -147,7 +149,7 @@ function MetallicTierCard({
       }
       className={`w-[80vw] max-w-[320px] shrink-0 snap-center sm:w-full sm:max-w-none transition-transform duration-300 ${style.spiralClass}`}
     >
-      <div
+      <div 
         ref={wrapRef}
         onPointerEnter={() => setHovered(true)}
         onPointerLeave={handlePointerLeave}
@@ -158,7 +160,7 @@ function MetallicTierCard({
         style={{ perspective: "1000px" }}
         className="group relative h-full"
       >
-        <div
+        <div 
           style={{
             transform:
               reflectionsEnabled && hovered
@@ -170,7 +172,7 @@ function MetallicTierCard({
           }}
           className="relative h-full transition-transform duration-200 ease-out"
         >
-          <div
+          <ManagedSurface as="div"
             style={{
               background: style.rimGradient,
               boxShadow: hovered
@@ -182,7 +184,7 @@ function MetallicTierCard({
             <div className="relative h-full rounded-[20px] bg-[#0d2018] flex flex-col justify-between overflow-hidden">
               <div>
                 <div className="relative drop-shadow-[0_8px_14px_rgba(0,0,0,0.5)]">
-                  <div
+                  <ManagedSurface as="div"
                     style={{
                       background: style.shieldGradient,
                       clipPath: "polygon(0 0, 100% 0, 100% 76%, 50% 100%, 0 76%)",
@@ -191,7 +193,7 @@ function MetallicTierCard({
                   >
                     {/* Single CSS reflection clipped to the upper metallic shield */}
                     {reflectionsEnabled && (
-                      <span
+                      <ManagedSurface as="span"
                         aria-hidden="true"
                         style={{
                           opacity: hovered ? 0.9 : 0.45,
@@ -218,7 +220,7 @@ function MetallicTierCard({
                         {tier.period}
                       </span>
                     </div>
-                  </div>
+                  </ManagedSurface>
                 </div>
 
                 <p className="mt-2.5 px-3 text-center text-xs sm:text-[11px] font-medium text-[#c2d4cc]">
@@ -256,7 +258,7 @@ function MetallicTierCard({
                 </Link>
               </div>
             </div>
-          </div>
+          </ManagedSurface>
         </div>
       </div>
     </motion.div>
@@ -318,8 +320,7 @@ export default function MembershipSection({
       {/* Optional Admin-Uploaded Background Image */}
       {data?.backgroundImageUrl && (
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+          <ManagedImage
             src={data.backgroundImageUrl}
             alt=""
             className="h-full w-full object-cover object-center opacity-100"
