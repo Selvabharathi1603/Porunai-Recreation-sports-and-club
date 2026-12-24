@@ -197,7 +197,7 @@ export default function SplitBookingPanel({
         ? "banquet"
         : facility === "Club Cafe"
         ? "cafe"
-        : facility === "Saltwater Pool"
+        : facility === "Swimming Pool"
         ? "pool"
         : "turf";
 

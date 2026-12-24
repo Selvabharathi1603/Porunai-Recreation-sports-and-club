@@ -2,7 +2,7 @@
 import {staffFetch} from '../staffFetch';
 
 import { API_BASE_URL } from "@/lib/api";
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   CheckCircle2,
   ChevronDown,
@@ -19,6 +19,13 @@ import {
   Video,
 } from "lucide-react";
 import { compressImageFile, formatBytes } from "@/lib/mediaCompress";
+
+function PoolHoursEditor(){
+const [open,setOpen]=useState(6),[close,setClose]=useState(18),[message,setMessage]=useState(""),[ready,setReady]=useState(false);
+useEffect(()=>{const controller=new AbortController();staffFetch(API_BASE_URL+"/api/admin/pool/hours",{signal:controller.signal}).then(async r=>{if(!r.ok)throw Error("Unable to load pool hours");return r.json()}).then(d=>{setOpen(Number(d.schedule.open_hour));setClose(Number(d.schedule.close_hour));setReady(true)}).catch(e=>{if(e.name!=="AbortError")setMessage(e.message)});return()=>controller.abort()},[]);
+async function save(){setMessage("Saving…");try{const r=await staffFetch(API_BASE_URL+"/api/admin/pool/hours",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({open_hour:open,close_hour:close})});const d=await r.json();if(!r.ok)throw Error(d.error||"Unable to save pool hours");setMessage("Saved. Public hours and booking availability updated.")}catch(e){setMessage(e instanceof Error?e.message:"Unable to save pool hours")}}
+return <div className="border-b border-white/10 p-5"><h3 className="font-bold">Pool operating hours</h3><div className="mt-3 flex flex-wrap items-end gap-3"><label>Opening hour<input aria-label="Pool opening hour" type="number" min="0" max="23" value={open} onChange={e=>setOpen(Number(e.target.value))} className="ml-2 w-20 rounded border border-white/20 bg-transparent p-2"/></label><label>Closing hour<input aria-label="Pool closing hour" type="number" min="1" max="24" value={close} onChange={e=>setClose(Number(e.target.value))} className="ml-2 w-20 rounded border border-white/20 bg-transparent p-2"/></label><button type="button" disabled={!ready} onClick={save} className="rounded-lg bg-yellow-400 px-4 py-2 font-bold text-black disabled:opacity-50">Save hours</button></div><p className="mt-2 text-sm" role="status">{message||"24-hour format. Every session must finish by closing time."}</p></div>
+}
 
 const API_BASE = API_BASE_URL;
 
@@ -169,8 +176,8 @@ export default function PoolCmsStudio() {
   const [heroData, setHeroData] = useState({
     eyebrow: "PORUMAI SWIMMING ACADEMY",
     tamilTag: "நீச்சல் அகாடமி",
-    title: "Zero-Harsh-Chlorine Saltwater Lap Swimming.",
-    subtitle: "25m 6-lane UV-sanitized saltwater pool with live telemetry & NIS coaching.",
+    title: "Zero-Harsh-Chlorine Lap Swimming.",
+    subtitle: "25m 6-lane UV-sanitized swimming pool with live telemetry & NIS coaching.",
     videoUrl: "/videos/pool/hero-blue-water.webm",
     posterUrl: "/images/swiiming pool.jpg",
     primaryCtaLabel: "Book Swim Slot",
@@ -181,7 +188,7 @@ export default function PoolCmsStudio() {
       { id: "length", label: "Pool Length", value: "25m · 6 Lanes" },
       { id: "depth", label: "Depth", value: "4ft – 6ft Depth" },
       { id: "sanitation", label: "Sanitation", value: "UV + Low-Chlorine Ozone" },
-      { id: "hours", label: "Timings", value: "06:00 AM – 09:00 PM" },
+      { id: "hours", label: "Timings", value: "06:00 AM – 06:00 PM" },
     ],
   });
 
@@ -359,6 +366,7 @@ export default function PoolCmsStudio() {
 
   return (
     <div className="rounded-[22px] border border-white/15 bg-[rgba(25,58,48,0.58)] backdrop-blur-2xl text-white shadow-[0_24px_60px_rgba(0,0,0,0.45)] overflow-hidden">
+<PoolHoursEditor />
       <select className="m-3 rounded-lg bg-[#122B21] p-2" aria-label="Restore revision" value="" onChange={e=>{if(e.target.value&&confirm("Load this revision into the editor? Save to retain it."))void load(e.target.value)}}><option value="">Restore revision</option>{history.map(r=><option key={r.version} value={r.version}>#{r.version} · {r.editor} · {r.published?"Published":"Draft"}</option>)}</select>
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/15 bg-[rgba(20,45,39,0.72)] backdrop-blur-xl px-5 py-4">
         <div className="flex items-center gap-3">

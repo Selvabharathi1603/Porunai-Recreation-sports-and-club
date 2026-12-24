@@ -1,3 +1,4 @@
+import { poolWindowError } from "../services/poolHours";
 import crypto from "node:crypto";
 import { Request, Response, Router } from "express";
 import type { PoolClient } from "pg";
@@ -213,7 +214,7 @@ async function computeActivityQuote(item: QuoteActivityInput) {
 
   const schedule = schedRes.rows[0] || {
     open_hour: 6,
-    close_hour: 22,
+    close_hour: item.service_slug === "pool" ? 18 : 22,
     slot_duration_mins: 60,
     peak_start_hour: 18,
     peak_end_hour: 22,
@@ -228,6 +229,7 @@ async function computeActivityQuote(item: QuoteActivityInput) {
   const totalPaise = Math.round(unitPrice * participantCount * 100);
   const duration = Number(item.duration_mins || schedule.slot_duration_mins || 60);
   const endTime = item.end_time || minutesToHHMM(parseTimeToMinutes(item.start_time) + duration);
+ if(item.service_slug === "pool"){const error=poolWindowError(schedule,item.start_time,endTime,duration);if(error)throw new BookingConflictError(error,400);}
 
   return {
     service_slug: item.service_slug,
@@ -393,7 +395,7 @@ bookNowRouter.get("/book-now", async (_req: Request, res: Response) => {
       },
       {
         slug: "pool",
-        name: "25m Saltwater Pool",
+        name: "25m Swimming Pool",
         description: "Zero-harsh-chlorine 6-lane lap swimming with open public sessions.",
         actionLabel: "Book Slot",
         capability: "RESERVABLE",
@@ -562,7 +564,7 @@ bookNowRouter.post("/book-now/availability", async (req: Request, res: Response)
       ),
     ]);
 
-    const schedule = schedRes.rows[0] || { open_hour: 6, close_hour: 22, slot_duration_mins: 60 };
+    const schedule = schedRes.rows[0] || { open_hour: 6, close_hour: service_slug === "pool" ? 18 : 22, slot_duration_mins: 60 };
     const pricing = priceRes.rows[0] || { base_rate: 300, peak_rate: 400 };
     const windows = generateTimeWindows(
       Number(schedule.open_hour ?? 6),

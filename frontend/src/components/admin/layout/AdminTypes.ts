@@ -111,11 +111,11 @@ export const INITIAL_CMS_SECTIONS: CmsSectionItem[] = [
   {
     page_key: "pool",
     section_key: "hero",
-    label: "Pool · 25m Saltwater Pool Hero",
+    label: "Pool · 25m Swimming Pool Hero",
     is_visible: true,
     content_json: {
-      eyebrow: "25m 6-Lane Saltwater Pool",
-      title: "Zero-Harsh-Chlorine Saltwater Lap Swimming.",
+      eyebrow: "25m 6-Lane Swimming Pool",
+      title: "Zero-Harsh-Chlorine Lap Swimming.",
     },
   },
   {

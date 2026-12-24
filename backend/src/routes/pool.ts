@@ -1,3 +1,5 @@
+import { DEFAULT_POOL_HOURS, cleanPoolWording, poolContentHours, poolWindowError } from "../services/poolHours";
+import { requireStaffPermission } from "../middleware/staffAuth";
 import { Router } from "express";
 import { query } from "../db";
 
@@ -6,7 +8,8 @@ export const poolRouter = Router();
 poolRouter.get("/pool/cms", async (_req, res) => {
   try {
     const { rows } = await query(`SELECT * FROM pool_cms_sections ORDER BY section_key ASC`);
-    res.json({ sections: rows });
+    const schedule=(await query("SELECT * FROM facility_schedules WHERE service_slug='pool'")).rows[0] || DEFAULT_POOL_HOURS;
+res.json({sections:rows.map(row=>({...row,content_json:poolContentHours(cleanPoolWording(row.content_json),schedule)})),schedule});
   } catch (err) {
     console.error("GET /api/pool/cms failed:", err);
     res.status(500).json({ error: "Failed to fetch pool CMS" });
@@ -24,7 +27,7 @@ poolRouter.put("/pool/cms/:sectionKey", async (req, res) => {
        ON CONFLICT (section_key)
        DO UPDATE SET is_visible = EXCLUDED.is_visible, content_json = EXCLUDED.content_json, updated_at = NOW()
        RETURNING *`,
-      [sectionKey, Boolean(is_visible), JSON.stringify(content_json)]
+      [sectionKey, Boolean(is_visible), JSON.stringify(poolContentHours(cleanPoolWording(content_json),(await query("SELECT * FROM facility_schedules WHERE service_slug='pool'")).rows[0]||DEFAULT_POOL_HOURS))]
     );
     res.json({ section: rows[0] });
   } catch (err) {
@@ -49,6 +52,7 @@ poolRouter.get("/pool/slots", async (_req, res) => {
 poolRouter.post("/pool/academy-blocks", async (req, res) => {
   try {
     const { batch_name, days_pattern, start_time, end_time, lanes } = req.body ?? {};
+const schedule=(await query("SELECT * FROM facility_schedules WHERE service_slug='pool'")).rows[0];const error=poolWindowError(schedule,start_time,end_time);if(error){res.status(400).json({error});return;}
     const { rows } = await query(
       `INSERT INTO pool_academy_blocks (batch_name, days_pattern, start_time, end_time, lanes, is_active)
        VALUES ($1, $2, $3, $4, $5, TRUE)
@@ -101,6 +105,7 @@ poolRouter.get("/pool/bookings", async (_req, res) => {
 poolRouter.post("/pool/bookings", async (req, res) => {
   try {
     const { swimmer_name, phone, swimmers_count = 1, total_amount = 300, gst_amount = 0, whatsapp_delivery_mode = "AUTO" } = req.body ?? {};
+    const slot=(await query("SELECT * FROM pool_slots WHERE id=$1",[req.body?.slot_id||null])).rows[0];if(!slot){res.status(400).json({error:"Choose an available swimming slot."});return;}const schedule=(await query("SELECT * FROM facility_schedules WHERE service_slug='pool'")).rows[0];const error=poolWindowError(schedule,String(slot.start_time),String(slot.end_time));if(error){res.status(400).json({error});return;}
     const booking_ref = `POR-POO-${Math.floor(100000 + Math.random() * 900000)}`;
     const qr_code_token = `QR-POOL-${Date.now().toString(36).toUpperCase()}`;
     const whatsapp_status = whatsapp_delivery_mode === "AUTO" ? "SENT" : "MANUAL_PENDING";
@@ -168,3 +173,10 @@ poolRouter.post("/pool/ledger", async (req, res) => {
     res.status(500).json({ error: "Failed to record pool ledger entry" });
   }
 });
+
+poolRouter.get("/admin/pool/hours",requireStaffPermission("pool"),async(_req,res)=>{res.json({schedule:(await query("SELECT * FROM facility_schedules WHERE service_slug='pool'")).rows[0]||DEFAULT_POOL_HOURS});});
+poolRouter.put("/admin/pool/hours",requireStaffPermission("pool"),async(req,res)=>{
+const open=Number(req.body.open_hour),close=Number(req.body.close_hour);
+if(!Number.isInteger(open)||!Number.isInteger(close)||open<0||close>24||close<=open){res.status(400).json({error:"Choose valid opening and closing hours."});return;}
+const blocks=await query("SELECT start_time,end_time FROM pool_academy_blocks WHERE is_active=TRUE");if(blocks.rows.some(row=>poolWindowError({open_hour:open,close_hour:close},row.start_time,row.end_time))){res.status(409).json({error:"Update academy sessions outside these hours before saving."});return;}
+const saved=await query("UPDATE facility_schedules SET open_hour=$1,close_hour=$2,peak_start_hour=GREATEST($1,LEAST(peak_start_hour,$2-1)),peak_end_hour=$2,updated_at=NOW() WHERE service_slug='pool' RETURNING *",[open,close]);if(!saved.rows[0]){res.status(409).json({error:"Pool schedule is missing. Run database migrations."});return;}res.json({schedule:saved.rows[0]});});

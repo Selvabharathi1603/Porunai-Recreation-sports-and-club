@@ -4,7 +4,6 @@ import { ManagedImage } from "@/components/shared/ManagedMedia";
 import styles from "./Cafe.module.css";
 
 import React, { useEffect, useMemo, useRef } from "react";
-import { getGsap } from "@/lib/gsap";
 import {
   CafeFavourite,
   CafeFavouritesCms,
@@ -37,37 +36,37 @@ export default function CafeFavouritesSection({
   const validMenuIds = useMemo(() => new Set(menuItems.map((it) => it.id)), [menuItems]);
 
   useEffect(() => {
-    if (!isMotionOn || !sectionRef.current || favourites.length === 0) return;
-    const { gsap } = getGsap();
-    const mm = gsap.matchMedia();
-    mm.add(
-      { reduceMotion: "(prefers-reduced-motion: reduce)", animate: "(prefers-reduced-motion: no-preference)" },
-      (context) => {
-        const { reduceMotion } = context.conditions as { reduceMotion: boolean };
-        if (reduceMotion) return;
-        gsap.fromTo(
-          ".cafe-fav-card",
-          { y: isSubtle ? 8 : 14, autoAlpha: 0 },
-          {
-            y: 0,
-            autoAlpha: 1,
-            duration: 0.42,
-            stagger: 0.05,
-            ease: "power2.out",
-            clearProps: "transform",
-            scrollTrigger: {
-              trigger: sectionRef.current,
-              start: "top 85%",
-              once: true,
-            },
-          }
-        );
-      },
-      sectionRef
-    );
-    return () => mm.revert();
+    const section = sectionRef.current;
+    if (!section || !isMotionOn || !favourites.length || !Element.prototype.animate) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let dispose = () => {};
+    const setup = () => {
+      dispose();
+      if (reduced.matches || !("IntersectionObserver" in window)) return;
+      const animations = new Set<Animation>();
+      const observer = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (!entry.isIntersecting) return;
+          observer.unobserve(entry.target);
+          const animation = (entry.target as HTMLElement).animate(
+            [{ translate: "0 " + (isSubtle ? 8 : 12) + "px", opacity: 0.45 },
+             { translate: "0 0", opacity: 1 }],
+            { duration: 280, easing: "cubic-bezier(.22,1,.36,1)" }
+          );
+          animations.add(animation);
+          animation.finished.then(() => { animations.delete(animation); animation.cancel(); }, () => animations.delete(animation));
+        });
+      }, { threshold: 0.12, rootMargin: "0px 0px -5% 0px" });
+      section.querySelectorAll(".cafe-fav-card").forEach(card => observer.observe(card));
+      dispose = () => {
+        observer.disconnect();
+        animations.forEach(animation => animation.cancel());
+      };
+    };
+    setup();
+    reduced.addEventListener("change", setup);
+    return () => { reduced.removeEventListener("change", setup); dispose(); };
   }, [isMotionOn, isSubtle, favourites.length]);
-
   if (favourites.length === 0) {
     return null;
   }

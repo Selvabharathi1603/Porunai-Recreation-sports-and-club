@@ -12,6 +12,7 @@ export default function PoolHero({
   tamilTag,
   title,
   subtitle,
+  operatingHours = "06:00 AM – 06:00 PM",
   videoUrl = "/videos/pool/hero-blue-water.webm",
   posterUrl = "/images/swiiming pool.jpg",
 }: {
@@ -19,6 +20,7 @@ export default function PoolHero({
   tamilTag: string;
   title: string;
   subtitle: string;
+  operatingHours?: string;
   videoUrl?: string;
   posterUrl?: string;
 }) {
@@ -160,7 +162,7 @@ export default function PoolHero({
           <span className="text-white/25" aria-hidden="true">|</span>
           <span>UV + Low-Chlorine Ozone</span>
           <span className="text-white/25" aria-hidden="true">|</span>
-          <span className="font-mono tabular-nums text-[#FED93C]">06:00 AM – 09:00 PM</span>
+          <span className="font-mono tabular-nums text-[#FED93C]">{operatingHours}</span>
         </div>
 
         <button

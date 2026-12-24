@@ -11,7 +11,7 @@ import { useToast } from "@/components/shared/ToastContext";
 
 export interface TrayItem {
   id: string;
-  facility: "Co-Work" | "Saltwater Pool" | "Grand Banquet" | "Club Cafe" | "Club Pass";
+  facility: "Co-Work" | "Swimming Pool" | "Grand Banquet" | "Club Cafe" | "Club Pass";
   title: string;
   subtitle: string;
   dateLabel: string;
@@ -45,7 +45,7 @@ export function TrayProvider({ children }: { children: React.ReactNode }) {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) setItems(parsed);
+        if (Array.isArray(parsed)) setItems(parsed.map(item => ({...item,facility: typeof item.facility === "string" && /^saltwater pool$/i.test(item.facility) ? "Swimming Pool" : item.facility})));
       }
     } catch {
       // ignore storage errors

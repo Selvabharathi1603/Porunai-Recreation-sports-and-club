@@ -353,7 +353,7 @@ export default function BookNowAdminStudio({initial="today"}:{initial?:BookingAd
                     subtitle: "Turf + Pool",
                     items: [
                       { service_slug: "turf", title: "FIFA Turf Arena", default_duration_mins: 75 },
-                      { service_slug: "pool", title: "25m Saltwater Pool", default_duration_mins: 60 },
+                      { service_slug: "pool", title: "25m Swimming Pool", default_duration_mins: 60 },
                     ],
                   }),
                 });

@@ -1,3 +1,4 @@
+import { poolWindowError } from "./poolHours";
 import crypto from "node:crypto";
 import { PoolClient } from "pg";
 import { query } from "../db";
@@ -1086,6 +1087,8 @@ export async function createUnifiedBookingTransaction(
   }> = [];
 
   for (const item of params.slots) {
+ if(params.service_slug === "pool"){const error=poolWindowError(schedule,item.start_time,item.end_time,item.duration_mins);if(error)throw new BookingConflictError(error,400);}
+
     if (!params.allow_past && isSlotPastIst(item.booking_date, item.start_time)) {
       throw new BookingConflictError(
         `Slot ${item.start_time} on ${item.booking_date} is in the past.`,
@@ -1145,7 +1148,7 @@ export async function createUnifiedBookingTransaction(
       );
     }
 
-    const durationMins = Number(schedule?.slot_duration_mins ?? 60);
+    const durationMins = Number(item.duration_mins || schedule?.slot_duration_mins || 60);
     const computedEnd =
       item.end_time || minutesToHHMM(parseTimeToMinutes(item.start_time) + durationMins);
 

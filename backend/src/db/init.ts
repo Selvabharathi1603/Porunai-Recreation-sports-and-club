@@ -97,7 +97,7 @@ export async function initDatabase(options?: { force?: boolean }) {
   // Idempotent facility schedules (opening hours, slot length, mode, peak & refund policy)
   const schedules = [
     { slug: "turf", mode: "EXCLUSIVE", open: 6, close: 26, dur: 75, pStart: 18, pEnd: 26, wknd: false, rFull: 24, rPart: 6, rPct: 50 },
-    { slug: "pool", mode: "CAPACITY", open: 6, close: 21, dur: 60, pStart: 17, pEnd: 21, wknd: true, rFull: 24, rPart: 6, rPct: 50 },
+    { slug: "pool", mode: "CAPACITY", open: 6, close: 18, dur: 60, pStart: 17, pEnd: 18, wknd: true, rFull: 24, rPart: 6, rPct: 50 },
     { slug: "coworking", mode: "CAPACITY", open: 8, close: 22, dur: 60, pStart: 10, pEnd: 18, wknd: false, rFull: 24, rPart: 6, rPct: 50 },
     { slug: "banquet", mode: "EXCLUSIVE", open: 7, close: 23, dur: 360, pStart: 17, pEnd: 23, wknd: true, rFull: 48, rPart: 24, rPct: 50 },
     { slug: "cafe", mode: "CAPACITY", open: 7, close: 22, dur: 60, pStart: 18, pEnd: 22, wknd: true, rFull: 24, rPart: 6, rPct: 50 },
@@ -458,7 +458,7 @@ export async function initDatabase(options?: { force?: boolean }) {
         },
         {
           id: "saltwater-pool",
-          title: "Saltwater Pool",
+          title: "Swimming Pool",
           topBadge: "36m",
           bannerText: "Salt Lanes · 6 AM – 9 PM",
           bannerIcon: "Waves",
@@ -551,8 +551,8 @@ export async function initDatabase(options?: { force?: boolean }) {
         },
         {
           id: "reel-2",
-          title: "Crystal Saltwater Laps",
-          serviceTag: "Saltwater Pool",
+          title: "Crystal Laps",
+          serviceTag: "Swimming Pool",
           videoUrl: "/videos/pool/hero-blue-water.webm",
           posterUrl: "/uploads/swim-new-7a069d31.png",
           ctaHref: "/pool#pool-booking",
@@ -594,11 +594,11 @@ export async function initDatabase(options?: { force?: boolean }) {
     founder_section: {
       headingPrimary: "Built for Tirunelveli's",
       headingAccent: "Next Generation of Champions",
-      bio: "Porunai Sports & Recreation Club was founded with a singular vision: to bring Olympic-grade athletic infrastructure, tranquil saltwater swimming, executive work lounges, and warm community dining together on one riverfront campus.",
+      bio: "Porunai Sports & Recreation Club was founded with a singular vision: to bring Olympic-grade athletic infrastructure, tranquil swimming, executive work lounges, and warm community dining together on one riverfront campus.",
       founderQuote:
         "Great spaces don't just host athletes—they shape the discipline, camaraderie, and pride of an entire city.",
       aboutHeroTitle: "PORUNAI",
-      pillars: ["FIFA Eco Turf", "Saltwater Pool", "Co-Working", "Community Wellness"],
+      pillars: ["FIFA Eco Turf", "Swimming Pool", "Co-Working", "Community Wellness"],
       locationText: "Tirunelveli, Tamil Nadu · Porunai Riverfront",
       aboutCtaLabel: "About Us",
       aboutCtaHref: "/about",
@@ -628,7 +628,7 @@ export async function initDatabase(options?: { force?: boolean }) {
       ],
       milestones: [
         { id: "m1", title: "FIFA Eco Turf & Box Cricket", detail: "Glare-free LED floodlights", href: "/turf" },
-        { id: "m2", title: "25m Saltwater 6-Lane Pool", detail: "UV + Ozone zero-chlorine sting", href: "/pool" },
+        { id: "m2", title: "25m 6-Lane Pool", detail: "UV + Ozone zero-chlorine sting", href: "/pool" },
         { id: "m3", title: "Executive Co-Work & 4K Pods", detail: "1 Gbps dual-fiber workspace", href: "/cowork" },
         { id: "m4", title: "Grand Banquet & Club Cafe", detail: "250-guest hall & artisan dining", href: "/banquet" },
       ],
@@ -671,7 +671,7 @@ export async function initDatabase(options?: { force?: boolean }) {
           featured: true,
           tone: "gold",
           perks: [
-            "Unlimited Saltwater Pool Access (all open hours)",
+            "Unlimited Swimming Pool Access (all open hours)",
             "8 Prime Peak Turf Match Hours / month",
             "10 Co-Working Flexi-Desk Day Passes / month",
             "10% Discount on Refuel Cafe & Smoothies",
@@ -715,7 +715,7 @@ export async function initDatabase(options?: { force?: boolean }) {
           perks: [
             "4 Individual Member NFC Keycards",
             "24 Pooled Peak Turf Match Hours / month",
-            "Unlimited Saltwater Pool for all 4 members",
+            "Unlimited Swimming Pool for all 4 members",
             "15 Hrs 4K Conference Room & Scrum Pod usage",
             "1 Free Mini-Banquet session every 6 months",
             "12% Flat Cafe Discount + VIP Account Liaison",
@@ -738,7 +738,7 @@ export async function initDatabase(options?: { force?: boolean }) {
           title: "Arenas",
           links: [
             { label: "FIFA Turf & Cricket", href: "/turf" },
-            { label: "Saltwater Pool", href: "/pool" },
+            { label: "Swimming Pool", href: "/pool" },
             { label: "Tech Co-Work", href: "/cowork" },
             { label: "Grand Banquet", href: "/banquet" },
             { label: "Club Cafe", href: "/cafe" },
@@ -1139,7 +1139,7 @@ export async function initDatabase(options?: { force?: boolean }) {
           icon: "Coffee",
           title: "Porunai Club Perks",
           description:
-            "Direct access to the Artisanal Club Cafe and optional after-hours Turf or Saltwater Pool sessions.",
+            "Direct access to the Artisanal Club Cafe and optional after-hours Turf or Swimming Pool sessions.",
           accentImage: "/coworking/9-cafe.png",
         },
       ],
@@ -1374,13 +1374,13 @@ export async function initDatabase(options?: { force?: boolean }) {
       slug: "silver",
       category: "ALL_INCLUSIVE",
       name: "Silver Club Pass",
-      subtitle: "Essential access to Saltwater Pool & Co-Work Lounge.",
+      subtitle: "Essential access to Swimming Pool & Co-Work Lounge.",
       badge: "Starter",
       monthly_price: 3500,
       highlighted: false,
       sort_order: 1,
       features: [
-        "12 Saltwater Pool sessions / month",
+        "12 Swimming Pool sessions / month",
         "6 Co-Work Day Passes / month",
         "5% Club Cafe privilege",
         "₹0.00 direct booking fee",
@@ -1396,7 +1396,7 @@ export async function initDatabase(options?: { force?: boolean }) {
       highlighted: true,
       sort_order: 2,
       features: [
-        "Unlimited Saltwater Pool lap sessions",
+        "Unlimited Swimming Pool lap sessions",
         "Unlimited Co-Work Flexi-Desk access",
         "15% Club Cafe & Banquet discount",
         "2 Guest Passes / month",
@@ -1437,13 +1437,13 @@ export async function initDatabase(options?: { force?: boolean }) {
     {
       slug: "pool-monthly",
       category: "SERVICE_PASS",
-      name: "Saltwater Pool Monthly Pass",
-      subtitle: "Unlimited 25m 6-lane saltwater lap sessions (Morning & Evening).",
+      name: "Swimming Pool Monthly Pass",
+      subtitle: "Unlimited 25m 6-lane lap sessions (Morning & Evening).",
       badge: "Pool",
       monthly_price: 2400,
       highlighted: false,
       sort_order: 1,
-      features: ["Unlimited Morning & Evening Lap Sessions", "Saltwater UV-sanitized pool access"],
+      features: ["Unlimited Morning & Evening Lap Sessions", "UV-sanitized pool access"],
     },
     {
       slug: "cowork-monthly",
@@ -1481,8 +1481,8 @@ export async function initDatabase(options?: { force?: boolean }) {
     {
       slug: "bundle-pool",
       category: "BUNDLE_ADDON",
-      name: "Saltwater Pool (Unlimited Laps)",
-      subtitle: "Unlimited saltwater lap lane access",
+      name: "Swimming Pool (Unlimited Laps)",
+      subtitle: "Unlimited lap lane access",
       badge: "Add-on",
       monthly_price: 2400,
       highlighted: false,

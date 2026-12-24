@@ -31,7 +31,7 @@ const API_BASE = API_BASE_URL;
 
 const SERVICES = [
   { slug: "turf", label: "FIFA Turf & Cricket" },
-  { slug: "pool", label: "Saltwater Pool" },
+  { slug: "pool", label: "Swimming Pool" },
   { slug: "coworking", label: "Tech Co-Work" },
   { slug: "banquet", label: "Grand Banquet" },
 

@@ -34,7 +34,7 @@ const DEFAULT_FOOTER: FooterCmsData = {
       title: "Arenas",
       links: [
         { label: "FIFA Turf & Cricket", href: "/turf" },
-        { label: "Saltwater Pool", href: "/pool" },
+        { label: "Swimming Pool", href: "/pool" },
         { label: "Tech Co-Work", href: "/coworking" },
         { label: "Grand Banquet", href: "/banquet" },
         { label: "Club Cafe", href: "/cafe" },
@@ -138,7 +138,6 @@ function renderSocialBrandIcon(platform: string) {
 
 export default function ClubFooter() {
   const pathname = usePathname();
-  const isCafe = pathname === "/cafe";
   const isHome = pathname === "/";
   const prefersReducedMotion = useReducedMotion();
   const { showToast } = useToast();
@@ -206,20 +205,14 @@ export default function ClubFooter() {
       <div className="bg-[#122B21] py-5 sm:py-7 px-4 sm:px-6">
         <div className="mx-auto max-w-7xl space-y-5 sm:space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
-            {/* Brand: Plain typography on /cafe; logo elsewhere */}
+            {/* Shared brand logo */}
             <div className="md:col-span-4 space-y-2.5">
               <Link href="/" className="inline-block" aria-label="Porunai Sports & Recreation Club">
-                {isCafe ? (
-                  <span className="font-editorial text-2xl sm:text-3xl font-semibold text-[#F5C724]">
-                    Porunai
-                  </span>
-                ) : (
-                  <ManagedImage
+                <ManagedImage
                     src="/images/porunai-logo-en.png"
                     alt="Porunai Sports and Recreation Club"
                     className="w-[115px] sm:w-[140px] h-auto object-contain"
                   />
-                )}
               </Link>
               <p className="text-xs sm:text-sm text-[#F7F4EB]/90 max-w-xs leading-snug font-medium">
                 {footer.tagline}
@@ -339,15 +332,13 @@ export default function ClubFooter() {
                   <span className="text-xs font-extrabold text-[#122B21] mt-1">™</span>
                 </div>
 
-                {!isCafe && (
-                  <Link
+                <Link
                     href={footer.ctaHref || "/book-now"}
                     className="inline-flex items-center gap-2 rounded-full bg-[#F5C724] hover:bg-[#ffd644] px-5 py-2 text-xs sm:text-sm font-bold text-[#122B21] shadow-md transition"
                   >
                     <span>{footer.ctaLabel || "Book Your Visit"}</span>
                     {!isHome && <ArrowRight className="h-4 w-4" />}
                   </Link>
-                )}
               </div>
 
               {/* Bottom Row: Compact Email Box (Left) + Mascot & Big Social Icons (Right) */}
@@ -374,10 +365,10 @@ export default function ClubFooter() {
                       disabled={submitting}
                       aria-label="Subscribe for club updates"
                       className={`shrink-0 rounded-full bg-[#F5C724] hover:bg-[#ffd644] text-[#122B21] inline-flex items-center justify-center transition cursor-pointer disabled:opacity-50 ${
-                        isCafe || isHome ? "px-3.5 py-1.5 text-[11px] font-bold" : "h-8 w-8"
+                        isHome ? "px-3.5 py-1.5 text-[11px] font-bold" : "h-8 w-8"
                       }`}
                     >
-                      {isCafe || isHome ? (
+                      {isHome ? (
                         submitting ? "Saving..." : "Join"
                       ) : submitting ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -389,7 +380,7 @@ export default function ClubFooter() {
 
                   {subscribedMsg && (
                     <div className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-800">
-                      {!isCafe && <CheckCircle2 className="h-3.5 w-3.5" />}
+                      <CheckCircle2 className="h-3.5 w-3.5" />
                       <span>{subscribedMsg}</span>
                     </div>
                   )}
@@ -404,7 +395,7 @@ export default function ClubFooter() {
 
                 {/* Mascot (Center) */}
                 <div className="lg:col-span-3 flex items-center justify-center">
-                  {!isCafe && footer.mascotVisible !== false && footer.mascotUrl ? (
+                  {footer.mascotVisible !== false && footer.mascotUrl ? (
                     <motion.div
                       initial={{ opacity: 0, scale: 0.96 }}
                       whileInView={{ opacity: 1, scale: 1 }}
@@ -424,30 +415,15 @@ export default function ClubFooter() {
                   ) : null}
                 </div>
 
-                {/* Big Social Media Links right beside the mascot (labelled text on /cafe; brand icons elsewhere) */}
+                {/* Shared social media links */}
                 <div className="lg:col-span-5 flex flex-col items-center lg:items-start gap-2.5">
-                  {!isCafe && (
-                    <span className="text-xs font-extrabold uppercase tracking-wider text-[#122B21]/75">
+                  <span className="text-xs font-extrabold uppercase tracking-wider text-[#122B21]/75">
                       Connect With Us
                     </span>
-                  )}
                   <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3">
                     {(footer.socialLinks || [])
                       .filter((s) => Boolean((s.href || "").trim()))
                       .map((s) => {
-                        if (isCafe) {
-                          return (
-                            <a
-                              key={`${s.platform}-${s.label}`}
-                              href={s.href}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="rounded-full border border-[#122B21]/25 bg-white/80 hover:bg-[#F5C724] px-3.5 py-2 text-xs font-semibold text-[#122B21] transition"
-                            >
-                              {s.label}
-                            </a>
-                          );
-                        }
                         return (
                           <a
                             key={`${s.platform}-${s.label}`}

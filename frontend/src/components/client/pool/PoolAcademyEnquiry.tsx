@@ -38,7 +38,7 @@ const PROGRAMMES: AcademyProgramme[] = [
     fee: "₹2,500 / month",
     ageGroups: ["5–8 yrs", "9–12 yrs"],
     days: ["Mon–Fri", "Sat–Sun"],
-    times: ["04:30 PM – 05:30 PM", "05:30 PM – 06:30 PM"],
+    times: ["04:30 PM – 05:30 PM", "05:00 PM – 06:00 PM"],
     goalKey: "learn",
   },
   {
@@ -54,7 +54,7 @@ const PROGRAMMES: AcademyProgramme[] = [
     fee: "₹3,000 / month",
     ageGroups: ["9–14 yrs", "15+ yrs"],
     days: ["Tue–Thu–Sat"],
-    times: ["06:00 AM – 07:00 AM", "05:45 PM – 06:45 PM"],
+    times: ["06:00 AM – 07:00 AM", "05:00 PM – 06:00 PM"],
     goalKey: "technique",
   },
   {

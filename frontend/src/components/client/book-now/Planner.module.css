@@ -19,7 +19,82 @@
 .name small{font-size:12px;color:var(--gold)}
 .add{padding:11px 15px;display:grid;place-items:center;border:1px solid #f5c72480;border-radius:30px;color:var(--gold);font-size:13px;font-weight:700;transition:background .25s,color .25s}
 .pick[aria-expanded=true] .add,.pick:hover .add{background:var(--gold);color:var(--ink)}
-.options{padding:18px;display:grid;gap:14px;border-top:1px solid #ffffff25}
+.options{padding:18px;display:grid;gap:16px;border-top:1px solid #ffffff25}
+.wizardBar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.wizardTab{min-height:40px;padding:8px 10px;border-radius:11px;background:#0a2018;border:1px solid #ffffff24;color:#a8c5b6;font-size:12px;font-weight:700;text-align:center}
+.wizardTab[data-done=true]{border-color:#f5c72466;color:#f5e6aa}
+.wizardTab[data-active=true]{background:var(--gold);border-color:var(--gold);color:var(--ink)}
+.wizardBody{display:grid;gap:16px}
+.wizardNav{display:flex;gap:10px;align-items:center}
+.secondary{min-height:48px;padding:10px 18px;border-radius:28px;border:1px solid #ffffff38;background:#0a2018;color:#eef6f0;font-weight:700;font-size:14px;white-space:nowrap}
+.secondary:hover:not(:disabled){border-color:var(--gold);color:var(--gold)}
+.reviewBox{display:grid;gap:10px;padding:14px 16px;border-radius:14px;background:#0a2018;border:1px solid #f5c72455}
+.reviewRow{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:13px;color:#b8d1c4;border-bottom:1px dashed #ffffff1a;padding-bottom:8px}
+.reviewRow:last-child{border-bottom:0;padding-bottom:0}
+.reviewRow strong{color:#fff9e8;text-align:right}
+.reviewPrice{color:var(--gold)!important;font-size:16px}
+.group{display:grid;gap:8px;min-width:0}
+.groupHeader{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.groupLabel{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#cde0d4}
+.pillRow{display:flex;flex-wrap:wrap;gap:8px}
+.optionCardGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.choicePill{display:grid;gap:3px;text-align:left;padding:12px 14px;min-height:54px;border-radius:14px;background:#0a2018;border:1px solid #ffffff30;color:#eef6f0;font-size:13px;font-weight:600}
+.choicePill strong{font-size:14px;font-weight:700}
+.choicePill small{font-size:11px;font-weight:500;color:#9fc0b0}
+.choicePill[data-active=true]{background:var(--gold);border-color:var(--gold);color:var(--ink)}
+.choicePill[data-active=true] small{color:#274738}
+.dateOpen{font-size:10px;font-weight:600;color:#6de1a5}
+.datePill[data-active=true] .dateOpen{color:#154b32}
+.timelineBox{display:grid;gap:8px;padding:12px 14px;border-radius:14px;background:#0a2018;border:1px solid #ffffff24}
+.timelineHeader{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.legend{display:flex;align-items:center;gap:10px;font-size:11px;color:#cde0d4}
+.legend span{display:inline-flex;align-items:center;gap:4px}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:3px}
+.dotOpen{background:#1b4d38;border:1px solid #4ade8088}
+.dotSelected{background:var(--gold)}
+.dotBooked{background:#ffffff1c}
+.timelineBar{display:flex;gap:3px;height:26px;align-items:stretch}
+.timelineSegment{flex:1 1 0;min-width:6px;border-radius:5px;background:#ffffff1c;border:1px solid transparent}
+.timelineSegment[data-available=true]{background:#174734;border-color:#4ade8055}
+.timelineSegment[data-available=true]:hover{border-color:var(--gold)}
+.timelineSegment[data-active=true]{background:var(--gold);border-color:var(--gold)}
+.timelineTicks{display:flex;justify-content:space-between;font-size:10px;color:#9fc0b0;font-variant-numeric:tabular-nums}
+.periodList{display:grid;gap:10px}
+.periodCard{border-radius:14px;border:1px solid #ffffff24;background:#0a2018;overflow:hidden}
+.periodToggle{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;min-height:46px;color:#eef6f0;font-size:12px;text-align:left}
+.periodToggle strong{letter-spacing:.08em;color:var(--gold)}
+.periodToggle small{color:#a8c5b6;font-weight:500}
+.chevron{color:var(--gold);font-size:14px}
+.periodCard .slotGrid{padding:0 12px 12px}
+.miniPill{padding:7px 12px;min-height:36px;border-radius:999px;background:#0a2018;border:1px solid #ffffff2c;color:#dce9df;font-size:12px;font-weight:600}
+.miniPill[data-active=true]{background:var(--gold);border-color:var(--gold);color:var(--ink)}
+.dateAndPeople{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(138px,.8fr);gap:14px;align-items:start}
+.dateStrip{display:flex;gap:7px;overflow-x:auto;padding-bottom:2px;scrollbar-width:thin}
+.datePill{flex:0 0 auto;min-width:64px;padding:8px 10px;border-radius:12px;background:#0a2018;border:1px solid #ffffff30;color:#eef6f0;display:grid;place-items:center;gap:2px}
+.datePill small{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#a8c5b6}
+.datePill strong{font-size:13px;font-weight:700}
+.datePill[data-active=true]{background:var(--gold);border-color:var(--gold);color:var(--ink)}
+.datePill[data-active=true] small{color:#274738}
+.moreDates{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--gold);font-weight:600}
+.moreDates input{width:auto;min-height:30px;padding:3px 8px;border-radius:8px;font-size:12px;background:#0a2018;border:1px solid #f5c72466;color:#fff;color-scheme:dark}
+.stepper{display:grid;grid-template-columns:42px 1fr 42px;align-items:center;background:#0a2018;border:1px solid #ffffff40;border-radius:12px;overflow:hidden;min-height:46px}
+.stepper button{min-height:44px;font-size:18px;font-weight:700;color:var(--gold);background:transparent}
+.stepper button:hover:not(:disabled){background:#ffffff14}
+.stepper input{border:0;background:transparent;text-align:center;min-height:44px;padding:4px;font-size:15px;font-weight:700;color:#fff}
+.slotCount{font-size:11px;font-weight:700;color:var(--gold);background:#f5c7241a;border:1px solid #f5c72455;border-radius:999px;padding:2px 9px}
+.slotGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:9px;max-height:290px;overflow-y:auto;padding-right:2px}
+.slotCard{display:grid;gap:4px;text-align:left;padding:10px 12px;min-height:56px;border-radius:12px;background:#0a2018;border:1px solid #ffffff2e;color:#f5f9f6}
+.slotCard:hover:not(:disabled){border-color:#f5c724aa;background:#102b21}
+.slotCard[data-active=true]{background:var(--gold);border-color:var(--gold);color:var(--ink);box-shadow:0 6px 16px #f5c72433}
+.slotCard[data-unavailable=true]{opacity:.45;background:#071711;cursor:not-allowed}
+.slotTime{font-size:13px;font-weight:700;line-height:1.25}
+.slotMeta{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:11px}
+.slotPrice{font-weight:700;color:var(--gold)}
+.slotCard[data-active=true] .slotPrice,.slotCard[data-active=true] .slotRemaining{color:var(--ink)}
+.slotRemaining{color:#a8d5be;font-weight:600}
+.slotReason{color:#e0a08d}
+.statusMsg{font-size:13px;color:#dce9df;padding:10px 12px;border-radius:10px;background:#0a2018;border:1px dashed #ffffff30}
+.statusMsg button{text-decoration:underline;color:var(--gold);font-weight:700;margin-left:6px}
 .fields{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:12px}
 .options label{font-size:13px;font-weight:600;display:grid;gap:6px;min-width:0}
 .options input,.options select{display:block;min-width:0;width:100%;color-scheme:dark;background:#0a2018;border:1px solid #ffffff40;min-height:46px;padding:8px 10px;border-radius:12px;font-size:16px}
@@ -60,6 +135,8 @@
  .name{gap:4px;font-size:12px}
  .itinerary{top:89px}
  .options{padding:12px}
+ .dateAndPeople{grid-template-columns:1fr;gap:12px}
+ .slotGrid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
  .fields{gap:8px}
  .fields input{padding-inline:5px}
 }
@@ -103,7 +180,7 @@
 .ticket:focus-visible {outline:3px solid #ffdb54;outline-offset:4px}
 @media(max-width:520px){.action {width:100%}.stub{gap:9px}.copy{font-size:14px}}
 @media(prefers-reduced-motion:no-preference) {
-  .booking button {transition:transform .22s ease-out,background-color .22s,border-color .25s,box-shadow .25s}
+  .booking button {transition:transform .2s cubic-bezier(.22,1,.36,1),opacity .2s}
   .booking button:active:not(:disabled) {transform:scale(.98)}
   .passImage img,.title,.action {transition:transform .55s cubic-bezier(.22,1,.36,1),color .32s,background .32s}
   .ticket:is(:focus-visible,:active,[data-lit]) {border-color:#ffda45bb;box-shadow:0 14px 34px #0003}
@@ -143,4 +220,78 @@
   .stub {padding:12px 16px 14px;gap:9px;font-size:13px}
   .stub strong {font-size:17px}
   .action {width:100%;padding:10px 12px;min-height:40px}
+}
+
+/* Text-first action feedback. Motion uses transform and opacity. */
+.booking{--gold:#f5c724;--ink:#102b21;--cream:#fff9e8}
+.booking :is(.cta,.primary,.action){position:relative;isolation:isolate;overflow:hidden}
+.booking :is(.cta,.primary,.action)::after{
+ content:"";position:absolute;inset:-35% -12%;pointer-events:none;
+ background:linear-gradient(105deg,transparent 35%,#fff9d68c 48%,transparent 62%);
+ transform:translate3d(-140%,0,0) skewX(-12deg);opacity:0;
+}
+.ticket{position:relative}
+.copy:after{
+ content:"";width:42px;height:2px;background:#ffda45;opacity:.75;
+ transform:scaleX(.35);transform-origin:left;
+}
+.booking :is(.cta,.primary,.secondary,.choicePill,.slotCard,.wizardTab){-webkit-tap-highlight-color:transparent}
+.booking :is(.cta,.primary,.secondary):disabled::after{display:none}
+@media(prefers-reduced-motion:no-preference){
+ .booking :is(.cta,.primary,.action),.copy:after{transition:transform .24s cubic-bezier(.22,1,.36,1),opacity .2s}
+ .booking :is(.cta,.primary,.secondary):active:not(:disabled){transform:translateY(1px) scale(.97)}
+ .ticket:active{transform:scale(.985)}
+ .ticket:is(:focus-visible,:active,[data-lit]) .copy:after{transform:scaleX(1);opacity:1}
+ .ticket:is(:focus-visible,:active,[data-lit]) .action:after,
+ .booking :is(.cta,.primary):focus-visible::after{animation:actionGlint .65s ease-out both}
+ .choicePill[data-active=true],.slotCard[data-active=true]{animation:selectionSettle .24s cubic-bezier(.22,1,.36,1)}
+ .wizardBody{animation:bookingStepIn .28s cubic-bezier(.22,1,.36,1) both}
+}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ .booking :is(.cta,.primary,.secondary):hover:not(:disabled){transform:translateY(-2px)}
+ .booking :is(.cta,.primary):hover:not(:disabled)::after{animation:actionGlint .65s ease-out both}
+ .ticket[data-lit]{transform:translateY(-4px)}
+}
+@media(hover:none) and (prefers-reduced-motion:no-preference){
+ .booking :is(.cta,.primary):active:not(:disabled)::after{animation:actionGlint .5s ease-out both}
+ .ticket:active .passImage img{transform:scale(1.045)}
+}
+@keyframes actionGlint{
+ 0%{transform:translate3d(-140%,0,0) skewX(-12deg);opacity:0}
+ 22%{opacity:.65}
+ 100%{transform:translate3d(140%,0,0) skewX(-12deg);opacity:0}
+}
+@keyframes selectionSettle{from{transform:scale(.965);opacity:.8}to{transform:scale(1);opacity:1}}
+@keyframes bookingStepIn{from{transform:translateY(7px);opacity:0}to{transform:translateY(0);opacity:1}}
+@media(prefers-reduced-motion:reduce){
+ .booking *,.booking *::before,.booking *::after{animation:none!important;transition:none!important}
+ .booking :is(.cta,.primary,.action)::after{display:none}
+ .ticket,.ticket img,.ticket .title,.ticket .action,.copy:after{transform:none!important}
+ .booking button:active:not(:disabled){transform:none}
+}
+/* Drawn direction marks remain visible before interaction. */
+.direction{position:relative;display:inline-block;flex:none;width:22px;height:16px;margin-left:10px;vertical-align:-2px;color:currentColor}
+.direction:before{content:"";position:absolute;left:0;top:7px;width:18px;height:2px;border-radius:2px;background:currentColor}
+.direction:after{content:"";position:absolute;right:2px;top:3px;width:9px;height:9px;border-top:2px solid currentColor;border-right:2px solid currentColor;transform:rotate(45deg)}
+.action{display:flex;align-items:center;justify-content:center}
+.booking .primary{position:relative;padding-right:42px;min-height:46px}
+.booking .primary:before{content:"";position:absolute;right:19px;top:calc(50% - 4px);width:8px;height:8px;border-top:2px solid currentColor;border-right:2px solid currentColor;transform:rotate(45deg);pointer-events:none}
+@media(prefers-reduced-motion:no-preference){
+ .ticket[data-inview] .direction,.cta[data-inview] .direction{animation:directionInvite 2.6s ease-in-out 3}
+ .ticket[data-inview] .action:after,.booking .cta[data-inview]:after{animation:arrivalGlint 3.2s ease-out 3}
+ .ticket[data-inview]{animation:cardArrival .5s cubic-bezier(.22,1,.36,1) backwards}
+ .ticket:nth-child(2){animation-delay:70ms}.ticket:nth-child(3){animation-delay:140ms}.ticket:nth-child(4){animation-delay:210ms}
+ .ticket:is(:active,:focus-visible,[data-lit]) .direction,.booking .cta:is(:active,:focus-visible) .direction{transform:translateX(5px)}
+ .direction{transition:transform .25s cubic-bezier(.22,1,.36,1)}
+}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ .ticket:hover .direction,.booking .cta:hover .direction{animation:none;transform:translateX(5px)}
+ .ticket:hover .action:after,.booking .cta:hover:after{animation:actionGlint .65s ease-out both}
+}
+@keyframes directionInvite{0%,65%,100%{transform:translateX(0)}76%{transform:translateX(5px)}87%{transform:translateX(1px)}}
+@keyframes arrivalGlint{0%{transform:translate3d(-140%,0,0) skewX(-12deg);opacity:0}8%{opacity:.7}30%,100%{transform:translate3d(140%,0,0) skewX(-12deg);opacity:0}}
+@keyframes cardArrival{from{opacity:.5;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){
+ .booking .direction{animation:none!important;transform:none!important}
+ .booking .direction:after,.booking .primary:before{transform:rotate(45deg)!important}
 }

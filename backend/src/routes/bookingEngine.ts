@@ -71,7 +71,7 @@ bookingEngineRouter.get("/services/:serviceSlug/slots", async (req: Request, res
       service_slug: serviceSlug,
       mode: serviceSlug === "pool" || serviceSlug === "coworking" || serviceSlug === "cafe" ? "CAPACITY" : "EXCLUSIVE",
       open_hour: 6,
-      close_hour: 22,
+      close_hour: serviceSlug === "pool" ? 18 : 22,
       slot_duration_mins: 60,
       peak_start_hour: 18,
       peak_end_hour: 22,
@@ -216,7 +216,7 @@ bookingEngineRouter.get("/integrations/playspots/availability", async (req: Requ
     const schedule = schedRes.rows[0] || {
       mode: serviceSlug === "pool" || serviceSlug === "coworking" || serviceSlug === "cafe" ? "CAPACITY" : "EXCLUSIVE",
       open_hour: 6,
-      close_hour: 22,
+      close_hour: serviceSlug === "pool" ? 18 : 22,
       slot_duration_mins: 60,
       peak_start_hour: 18,
       peak_end_hour: 22,

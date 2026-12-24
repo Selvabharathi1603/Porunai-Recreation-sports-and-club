@@ -5,9 +5,9 @@ import { ManagedSurface } from "@/components/shared/ManagedMedia";
 import {useEffect, useState, useRef} from "react";
 import { API_BASE_URL } from "@/lib/api";
 import {formatPaise, type BookNowQuote, type BookNowServiceInfo as Service, type ItineraryDraftItem as Item} from "@/types/bookNow";
+import ServiceStepBooking from "./ServiceStepBooking";
 import s from "./Planner.module.css";
 
-type Slot={start_time:string;end_time:string;available:boolean;resource_id?:string;label:string};
 type Props={
   services:Service[];items:Item[];today:string;packageId:string|null;
   onChange:(next:Item[],changedServices:boolean)=>void;
@@ -57,52 +57,6 @@ function useResult<T,>(path:string,payload:object|null){
   return {data:current?.data,error:current?.error,retry:()=>setAttempt(n=>n+1)};
 }
 
-function Options({service,today,initial,onSave}:{service:Service;today:string;initial?:Item;onSave:(item:Item)=>void}){
-  const [date,setDate]=useState(initial?.booking_date||today);
-  const [count,setCount]=useState(String(initial?.participant_count||1));
-  const [resource,setResource]=useState(initial?.resource_id||service.resources?.[0]?.id||"");
-  const [sport,setSport]=useState(initial?.sport_slug||service.sports?.[0]?.slug||"");
-  const [occasion,setOccasion]=useState(initial?.occasion||"");
-  const [time,setTime]=useState(initial?.start_time||"");
-  const maxDate=new Date(today+"T00:00:00Z");
-  maxDate.setUTCDate(maxDate.getUTCDate()+service.horizonDays);
-  const max=maxDate.toISOString().slice(0,10);
-  const valid=date>=today&&date<=max&&Number.isInteger(+count)&&+count>=1&&+count<=(service.maxGuests||50);
-  const {data,error,retry}=useResult<{slots:Slot[];reason?:string}>("availability",valid?{
-    service_slug:service.slug,date,resource_id:resource||undefined,participant_count:+count
-  }:null);
-  const slots=data?.slots?.filter(slot=>slot.available)||[];
-  const slot=slots.find(slot=>slot.start_time===time);
-  return <form className={s.options} onSubmit={e=>{
-    e.preventDefault();
-    if(!valid||!slot)return;
-    const duration=(minutes(slot.end_time)-minutes(slot.start_time)+1440)%1440;
-    onSave({...initial,clientId:initial?.clientId||crypto.randomUUID(),service_slug:service.slug,
-      title:service.name,booking_date:date,participant_count:+count,start_time:slot.start_time,
-      end_time:slot.end_time,duration_mins:duration,resource_id:slot.resource_id||resource||undefined,
-      sport_slug:sport||undefined,occasion:occasion.trim()||undefined});
-  }}>
-    {service.slug==="turf"&&!!service.sports?.length&&<label>Sport<select value={sport} onChange={e=>setSport(e.target.value)}>
-      {service.sports.map(x=><option key={x.slug} value={x.slug}>{x.name_en}</option>)}
-    </select></label>}
-    {service.slug==="banquet"&&<label>Occasion<input value={occasion} maxLength={100} placeholder="Birthday, reunion…" onChange={e=>setOccasion(e.target.value)}/></label>}
-    {service.slug!=="turf"&&!!service.resources?.length&&<label>{service.slug==="pool"?"Pool area":"Space"}<select value={resource} onChange={e=>{setResource(e.target.value);setTime("")}}>
-      {service.resources.map(r=><option key={r.id} value={r.id}>{r.name}</option>)}
-    </select></label>}
-    <div className={s.fields}>
-      <label>Date<input type="date" required min={today} max={max} value={date} onChange={e=>{setDate(e.target.value);setTime("")}}/></label>
-      <label>People<input type="number" inputMode="numeric" required min={1} max={service.maxGuests||50} value={count} onChange={e=>setCount(e.target.value)}/></label>
-    </div>
-    {!valid?<p>Choose a valid date and group size (1–{service.maxGuests||50}).</p>:error?<p role="alert">{error} <button type="button" onClick={retry}>Retry</button></p>:!data?<p role="status">Checking availability…</p>:!slots.length?
-      <p>{data.reason||"No slots available. Try a different date or group size."}</p>:
-      <label>Available times · IST<select required value={slot?time:""} onChange={e=>setTime(e.target.value)}>
-        <option value="">Select a time</option>
-        {slots.map(x=><option key={x.start_time} value={x.start_time}>{x.label}</option>)}
-      </select></label>}
-    <button className={s.primary} disabled={!slot||!valid}>{initial?"Save changes":service.capability==="ENQUIRY_ONLY"?"Add enquiry":"Add to my day"}</button>
-  </form>;
-}
-
 export default function DayPlanner({services,items,today,packageId,onChange,onCheckout}:Props){
   const [open,setOpen]=useState<{slug:string;id?:string}>();
   const [expanded,setExpanded]=useState(false);
@@ -147,7 +101,7 @@ export default function DayPlanner({services,items,today,packageId,onChange,onCh
             </span>
             <span className={s.add}>{active?"Close":added.length?"Add again":service.actionLabel||"Add"}</span>
           </button>
-          {active&&<Options service={service} today={today} initial={edit} key={edit?.clientId||"add"} onSave={row=>{
+          {active&&<ServiceStepBooking service={service} today={today} initial={edit} key={edit?.clientId||"add"} onComplete={row=>{
             if(pending)return;
             onChange(edit?items.map(x=>x.clientId===row.clientId?row:x):[...items,row],!edit);
             setOpen(undefined);

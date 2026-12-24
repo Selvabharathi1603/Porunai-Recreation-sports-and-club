@@ -16,14 +16,14 @@ export function useManagedMedia(){
  const entries=useContext(Context);
  return useCallback((src:string)=>{const entry=entries.get(key(src));const url=entry?(entry.enabled?entry.url:""):src;return {url:url.startsWith("/uploads/")?API_BASE_URL+url:url,alt:entry?.alt_text}},[entries]);
 }
-export function ManagedImage({src,alt,...props}:React.ComponentProps<"img">){
+export function ManagedImage({src,alt,loading,decoding,...props}:React.ComponentProps<"img">){
  const resolve=useManagedMedia();const m=typeof src==="string"?resolve(src):{url:src,alt:undefined};if(!m.url)return null;
  // eslint-disable-next-line @next/next/no-img-element
- return <img {...props} src={m.url} alt={m.alt||alt||""}/>
+ return <img {...props} src={m.url} alt={m.alt||alt||""} loading={loading||"lazy"} decoding={decoding||"async"}/>
 }
 export default function ManagedNextImage({src,alt,...props}:ImageProps & {ref?:React.Ref<HTMLImageElement>}){
  const resolve=useManagedMedia();const m=typeof src==="string"?resolve(src):{url:src,alt:undefined};if(!m.url)return null;
- return <NextImage {...props} src={m.url} alt={m.alt||alt} unoptimized/>
+ return <NextImage {...props} src={m.url} alt={m.alt||alt}/>
 }
 export function ManagedSvgImage({href,...props}:React.ComponentProps<"image">){
  const resolve=useManagedMedia();const m=href?resolve(href):null;if(!m?.url)return null;return <image {...props} href={m.url}/>;

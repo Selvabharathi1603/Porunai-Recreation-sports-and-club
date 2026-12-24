@@ -3,6 +3,7 @@ import { ManagedImage, ManagedSurface } from "@/components/shared/ManagedMedia";
 
 
 import React, { useEffect, useRef, useState } from "react";
+import { useReducedMotion } from "framer-motion";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowDown, ArrowRight } from "lucide-react";
@@ -31,27 +32,24 @@ export default function BanquetHeroSection({
   const scrollHintRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const [revealed, setRevealed] = useState(false);
+  const reducedMotion = useReducedMotion();
 
   useEffect(() => {
     const sec = sectionRef.current;
     if (!sec) return;
 
-    const prefersReduced =
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    if (prefersReduced || hero.curtainEnabled === false) {
-      setRevealed(true);
-      if (leftCurtainRef.current) gsap.set(leftCurtainRef.current, { xPercent: -102 });
-      if (rightCurtainRef.current) gsap.set(rightCurtainRef.current, { xPercent: 102 });
-      if (crestRef.current) gsap.set(crestRef.current, { opacity: 0 });
-      if (wordmarkRef.current) gsap.set(wordmarkRef.current, { opacity: 0 });
-      if (scrollHintRef.current) gsap.set(scrollHintRef.current, { opacity: 0 });
-      if (lightRef.current) gsap.set(lightRef.current, { opacity: 0.95 });
-      if (contentRef.current) gsap.set(contentRef.current, { opacity: 1, y: 0 });
-      return;
+    if (reducedMotion || hero.curtainEnabled === false) {
+      const context = gsap.context(() => {
+        if (leftCurtainRef.current) gsap.set(leftCurtainRef.current, { xPercent: -102 });
+        if (rightCurtainRef.current) gsap.set(rightCurtainRef.current, { xPercent: 102 });
+        if (crestRef.current) gsap.set(crestRef.current, { opacity: 0 });
+        if (wordmarkRef.current) gsap.set(wordmarkRef.current, { opacity: 0 });
+        if (scrollHintRef.current) gsap.set(scrollHintRef.current, { opacity: 0 });
+        if (lightRef.current) gsap.set(lightRef.current, { opacity: 0.95 });
+        if (contentRef.current) gsap.set(contentRef.current, { opacity: 1, y: 0 });
+      }, sec);
+      return () => context.revert();
     }
-
     const mm = gsap.matchMedia();
 
     mm.add(
@@ -124,7 +122,7 @@ export default function BanquetHeroSection({
     );
 
     return () => mm.revert();
-  }, [hero.curtainEnabled]);
+  }, [hero.curtainEnabled, reducedMotion]);
 
   const skipReveal = () => {
     const sec = sectionRef.current;
@@ -196,7 +194,7 @@ export default function BanquetHeroSection({
       <div
         ref={contentRef}
         className={`relative z-20 mx-auto flex h-full max-w-5xl flex-col items-center justify-center px-5 sm:px-8 text-center pt-16 ${
-          revealed ? "pointer-events-auto" : "pointer-events-none opacity-0"
+          (revealed || reducedMotion || hero.curtainEnabled === false) ? "pointer-events-auto" : "pointer-events-none opacity-0"
         }`}
       >
         <h1 className="font-[var(--font-display)] font-semibold tracking-[-0.02em] leading-[1.03] text-[clamp(40px,7vw,112px)] text-balance">
@@ -281,7 +279,7 @@ export default function BanquetHeroSection({
       >
         <div className="flex items-center gap-2 text-xs font-semibold tracking-widest uppercase text-[#F5C724]/90">
           <span>Scroll to Enter</span>
-          <ArrowDown className="h-3.5 w-3.5 animate-bounce" />
+          <ArrowDown className="h-3.5 w-3.5 motion-safe:animate-bounce" />
         </div>
         <button
           type="button"

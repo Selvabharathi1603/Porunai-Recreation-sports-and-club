@@ -534,7 +534,7 @@ export default function PassesExperience({ hero }: { hero: PassesHeroData }) {
               </thead>
               <tbody className="divide-y divide-white/10 text-[#F4F6F5]/90">
                 <tr>
-                  <td className="p-4 font-semibold">Saltwater Pool</td>
+                  <td className="p-4 font-semibold">Swimming Pool</td>
                   <td className="p-4">12 / mo</td>
                   <td className="p-4 text-emerald-300 font-semibold">Unlimited</td>
                   <td className="p-4 text-emerald-300 font-semibold">Unlimited + Coach</td>

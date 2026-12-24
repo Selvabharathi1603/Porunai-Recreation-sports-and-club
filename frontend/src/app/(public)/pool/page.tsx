@@ -5,11 +5,11 @@ import PoolExperience, {
 import { fetchCmsSection } from "@/lib/cms";
 
 const DEFAULT_HERO: PoolHeroData = {
-  eyebrow: "25m 6-Lane Saltwater Pool",
+  eyebrow: "25m 6-Lane Swimming Pool",
   tamilTag: "உப்பு நீர் நீச்சல் குளம்",
-  title: "Zero-Harsh-Chlorine Saltwater Lap Swimming.",
+  title: "Zero-Harsh-Chlorine Lap Swimming.",
   subtitle:
-    "Swim in skin-gentle, UV-sanitized saltwater with live telemetry monitoring, dedicated pace lanes, and NIS-certified coaching.",
+    "Swim in skin-gentle, UV-sanitized with live telemetry monitoring, dedicated pace lanes, and NIS-certified coaching.",
 };
 
 const DEFAULT_OVERVIEW: PoolOverviewData = {

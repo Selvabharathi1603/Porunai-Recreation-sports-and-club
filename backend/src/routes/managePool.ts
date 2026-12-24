@@ -1,3 +1,4 @@
+import { cleanPoolWording, poolContentHours } from "../services/poolHours";
 import { Router } from "express";
 import { pool, query } from "../db";
 import {
@@ -38,7 +39,7 @@ managePool.get(path, requireStaffPermission("pool"), async (req, res) => {
   });
 });
 managePool.put(path, requireStaffPermission("pool"), async (req, res) => {
-  const { snapshot, version, publish } = req.body;
+  const { version, publish } = req.body;const schedule=(await query("SELECT * FROM facility_schedules WHERE service_slug='pool'")).rows[0];const snapshot=poolContentHours(cleanPoolWording(req.body.snapshot),schedule) as typeof req.body.snapshot;
   if (
     !snapshot ||
     !sections.every((k) => typeof snapshot.visibility?.[k] === "boolean") ||

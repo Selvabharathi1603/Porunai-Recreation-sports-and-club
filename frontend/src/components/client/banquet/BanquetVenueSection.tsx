@@ -162,7 +162,7 @@ export default function BanquetVenueSection({
           {/* Bottom-Left HUD Caption Plaque */}
           <div className="absolute bottom-5 left-5 z-20 max-w-sm rounded-2xl border border-[#F5C724]/50 bg-[#122B21]/90 backdrop-blur-xl p-4 sm:p-5 shadow-2xl">
             <div className="flex items-center gap-2 text-xs font-bold text-[#F5C724] tabular-nums">
-              <MapPin className="h-3.5 w-3.5 text-[#F5C724] animate-[pulse_1.8s_ease-in-out_infinite]" />
+              <MapPin className="h-3.5 w-3.5 text-[#F5C724] motion-safe:animate-[pulse_1.8s_ease-in-out_infinite]" />
               <span>
                 {String(safeIdx + 1).padStart(2, "0")} / {String(stops.length).padStart(2, "0")}
               </span>

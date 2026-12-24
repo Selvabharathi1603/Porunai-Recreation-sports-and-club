@@ -1068,28 +1068,28 @@ export async function seedBookNowPlatformOnce(): Promise<boolean> {
           slug: "squad-goals",
           title: "Squad Goals",
           subtitle: "Turf + Swimming",
-          description: "75-minute floodlit turf session followed by a cooling saltwater pool swim with transition buffer.",
+          description: "75-minute floodlit turf session followed by a cooling swimming pool swim with transition buffer.",
           min_participants: 4,
           max_participants: 16,
           total_duration_mins: 150,
           buffer_mins: 15,
           items: [
             { service_slug: "turf", title: "FIFA Turf Arena", default_duration_mins: 75 },
-            { service_slug: "pool", title: "25m Saltwater Pool", default_duration_mins: 60 },
+            { service_slug: "pool", title: "25m Swimming Pool", default_duration_mins: 60 },
           ],
         },
         {
           slug: "work-unwind",
           title: "Work & Unwind",
           subtitle: "Co-working + Swimming",
-          description: "Focused co-working pass followed by an evening saltwater lap session.",
+          description: "Focused co-working pass followed by an evening lap session.",
           min_participants: 1,
           max_participants: 6,
           total_duration_mins: 195,
           buffer_mins: 15,
           items: [
             { service_slug: "coworking", title: "Tech Co-Work", default_duration_mins: 120 },
-            { service_slug: "pool", title: "25m Saltwater Pool", default_duration_mins: 60 },
+            { service_slug: "pool", title: "25m Swimming Pool", default_duration_mins: 60 },
           ],
         },
         {
@@ -1104,7 +1104,7 @@ export async function seedBookNowPlatformOnce(): Promise<boolean> {
           items: [
             { service_slug: "coworking", title: "Tech Co-Work", default_duration_mins: 120 },
             { service_slug: "turf", title: "FIFA Turf Arena", default_duration_mins: 75 },
-            { service_slug: "pool", title: "25m Saltwater Pool", default_duration_mins: 60 },
+            { service_slug: "pool", title: "25m Swimming Pool", default_duration_mins: 60 },
           ],
         },
       ];
@@ -1220,7 +1220,7 @@ export async function seedAboutCmsOnce(): Promise<boolean> {
 
     const lifeSectionContent = {
       heading: "Many Moments. One Porunai.",
-      subtitle: "Explore moments across our turf, saltwater pool, co-working lounges, banquet hall and café.",
+      subtitle: "Explore moments across our turf, swimming pool, co-working lounges, banquet hall and café.",
       isVisible: true,
     };
 
@@ -1351,7 +1351,7 @@ export async function seedAboutCmsOnce(): Promise<boolean> {
 
     const gallery = [
       { slug: "sports-turf", title: "Sports Turf", category: "Turf", caption: "Floodlit FIFA-standard eco turf built for crisp evening play.", imageAlt: "Floodlit FIFA eco turf at Porunai Club" },
-      { slug: "swimming-pool", title: "Swimming Pool", category: "Pool", caption: "25m saltwater 6-lane lap pool with UV and ozone filtration.", imageAlt: "25m saltwater swimming pool at Porunai Club" },
+      { slug: "swimming-pool", title: "Swimming Pool", category: "Pool", caption: "25m 6-lane lap pool with UV and ozone filtration.", imageAlt: "25m swimming pool at Porunai Club" },
       { slug: "coworking", title: "Co-working", category: "Workspace", caption: "Quiet acoustic desks, meeting pods and dual-fiber connectivity.", imageAlt: "Co-working lounge and focus pods at Porunai Club" },
       { slug: "banquet-hall", title: "Banquet Hall", category: "Events", caption: "Warm, adaptable celebration space for milestones and club gatherings.", imageAlt: "Banquet hall prepared for a community celebration" },
       { slug: "cafe", title: "Café", category: "Café", caption: "Specialty coffee, fresh bakes and unhurried conversation beside the greens.", imageAlt: "Porunai Café counter and sunlit seating" },

@@ -37,12 +37,14 @@ export default function PoolExperience({
   hero: PoolHeroData;
   overview: PoolOverviewData;
 }) {
+  const [operatingHours,setOperatingHours]=useState("06:00 AM – 06:00 PM");
   const [cmsMap, setCmsMap] = useState<Record<string, CmsSectionRow>>({});
 
   useEffect(() => {
     fetch(`${API_BASE}/api/pool/cms`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
+        if(data?.schedule){const clock=(h:number)=>`${String(h%12||12).padStart(2,"0")}:00 ${h>=12?"PM":"AM"}`;setOperatingHours(`${clock(Number(data.schedule.open_hour))} – ${clock(Number(data.schedule.close_hour))}`);}
         if (Array.isArray(data?.sections)) {
           const next: Record<string, CmsSectionRow> = {};
           for (const row of data.sections as CmsSectionRow[]) {
@@ -77,6 +79,7 @@ export default function PoolExperience({
           tamilTag={heroJson.tamilTag || hero.tamilTag}
           title={heroJson.title || hero.title}
           subtitle={heroJson.subtitle || hero.subtitle}
+          operatingHours={operatingHours}
           videoUrl={heroJson.videoUrl}
           posterUrl={heroJson.posterUrl}
         />

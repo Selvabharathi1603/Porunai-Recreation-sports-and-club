@@ -115,7 +115,7 @@ const SPORTS: Record<
 
 export const FACILITY_ITEMS = [
   { label: "Turf", desc: "7s Football, Box Cricket & Volleyball", href: "/turf" },
-  { label: "Swimming Pool", desc: "25m Saltwater 6-Lane Pool & Academy", href: "/pool" },
+  { label: "Swimming Pool", desc: "25m 6-Lane Pool & Academy", href: "/pool" },
   { label: "Co-Work", desc: "1 Gbps Desks & 4K Meeting Pods", href: "/coworking" },
   { label: "Banquet", desc: "Grand Reception & Corporate Events", href: "/banquet" },
   { label: "Cafe", desc: "Artisan Coffee, Fresh Bakes & Visit Info", href: "/cafe" },

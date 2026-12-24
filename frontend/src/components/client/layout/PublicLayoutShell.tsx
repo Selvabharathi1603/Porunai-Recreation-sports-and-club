@@ -2,6 +2,7 @@
 
 import React from "react";
 import { usePathname } from "next/navigation";
+import MobileInteractions from "./MobileInteractions";
 import Navbar from "@/components/client/layout/Navbar";
 
 export default function PublicLayoutShell({
@@ -18,6 +19,7 @@ export default function PublicLayoutShell({
 
   return (
     <div className="club-public min-h-screen bg-[#122B21] text-[#F4F6F5] flex flex-col">
+      <MobileInteractions />
       <div className="fixed top-0 left-0 right-0 z-50">
         <Navbar />
       </div>

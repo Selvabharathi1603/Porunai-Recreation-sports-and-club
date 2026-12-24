@@ -12,7 +12,7 @@ export const metadata: Metadata = {
     template: "%s | Porunai Sports & Recreation Club",
   },
   description:
-    "FIFA-standard turf, saltwater pool, co-working space, mini banquet, and refuel cafe in Tirunelveli.",
+    "FIFA-standard turf, swimming pool, co-working space, mini banquet, and refuel cafe in Tirunelveli.",
   alternates: {
     canonical: "/",
   },
@@ -23,13 +23,13 @@ export const metadata: Metadata = {
     siteName: "Porunai Sports & Recreation Club",
     title: "Porunai Sports & Recreation Club | Tirunelveli",
     description:
-      "FIFA-standard turf, saltwater pool, co-working space, mini banquet, and refuel cafe in Tirunelveli.",
+      "FIFA-standard turf, swimming pool, co-working space, mini banquet, and refuel cafe in Tirunelveli.",
   },
   twitter: {
     card: "summary_large_image",
     title: "Porunai Sports & Recreation Club | Tirunelveli",
     description:
-      "FIFA-standard turf, saltwater pool, co-working space, mini banquet, and refuel cafe in Tirunelveli.",
+      "FIFA-standard turf, swimming pool, co-working space, mini banquet, and refuel cafe in Tirunelveli.",
   },
   robots: {
     index: true,

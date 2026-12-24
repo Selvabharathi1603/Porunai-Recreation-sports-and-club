@@ -1,6 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  images: {
+    formats: ["image/avif", "image/webp"],
+    remotePatterns: [{ protocol: "https", hostname: "**" }],
+  },
   async rewrites() {
     const backend = process.env.BACKEND_URL?.replace(/\/+$/, "");
     if (!backend) return [];

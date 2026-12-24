@@ -11,7 +11,7 @@ export default function PoolSlotsAcademyPanel() {
 
   const [blocks, setBlocks] = useState([
     { id: 1, batch: "Junior Dolphins", lanes: "Lanes 1–3", days: "Tue, Thu, Sat", time: "04:30 PM – 05:30 PM", active: true },
-    { id: 2, batch: "Competitive Squad", lanes: "Lanes 4–6", days: "Daily", time: "05:45 PM – 06:45 PM", active: true },
+    { id: 2, batch: "Competitive Squad", lanes: "Lanes 4–6", days: "Daily", time: "05:00 PM – 06:00 PM", active: true },
   ]);
   const [newBatch, setNewBatch] = useState("");
   const [newTime, setNewTime] = useState("06:30 AM – 07:30 AM");

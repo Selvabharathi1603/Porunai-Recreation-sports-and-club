@@ -223,7 +223,7 @@ export default function PoolBookingSection({
         id: code,
         resourceId: r.id,
         name: r.name,
-        level: fb?.level || "Saltwater Lap Lane",
+        level: fb?.level || "Lap Lane",
         rate: Number(r.metadata_json?.base_rate ?? fb?.rate ?? 300),
         avail: `${r.capacity} spots`,
         capacity: r.capacity,
