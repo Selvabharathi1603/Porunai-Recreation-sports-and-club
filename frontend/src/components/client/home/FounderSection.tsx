@@ -51,7 +51,7 @@ export default function FounderSection({
     );
   }
 
-  const founderName = data.founderName || "THAYAL ASHOK";
+  const founderName = data.founderName || "Thayal Ashok";
   const founderRole = data.founderRole || "Founder & Managing Director";
   const founderQuote =
     data.founderQuote ||

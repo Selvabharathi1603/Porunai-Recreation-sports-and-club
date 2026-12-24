@@ -13,14 +13,6 @@ export async function ensureDbReady(): Promise<void> {
     inFlightInit = (async () => {
       await initDatabase();
       await runPendingMigrations();
-      await query(
-        `UPDATE cms_sections
-         SET content_json = jsonb_set(content_json, '{founderName}', '"THAYAL ASHOK"'::jsonb),
-             updated_at = NOW()
-         WHERE page_key = 'global'
-           AND section_key = 'founder_section'
-           AND content_json->>'founderName' ILIKE '%selva%kumar%'`
-      );
       verifiedInMemory = true;
     })().finally(() => {
       inFlightInit = null;
@@ -612,7 +604,7 @@ export async function initDatabase(options?: { force?: boolean }) {
       aboutCtaHref: "/about",
       secondaryCtaLabel: "Explore Memberships",
       secondaryCtaHref: "/membership",
-      founderName: "THAYAL ASHOK",
+      founderName: "Thayal Ashok",
       founderRole: "Founder & Managing Director",
       badgeTitle: "FOUNDER · PORUNAI CLUB",
       badgeCode: "PSC-FND-001",
