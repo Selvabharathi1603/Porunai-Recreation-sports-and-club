@@ -23,7 +23,7 @@ export function ManagedImage({src,alt,loading,decoding,...props}:React.Component
 }
 export default function ManagedNextImage({src,alt,...props}:ImageProps & {ref?:React.Ref<HTMLImageElement>}){
  const resolve=useManagedMedia();const m=typeof src==="string"?resolve(src):{url:src,alt:undefined};if(!m.url)return null;
- return <NextImage {...props} src={m.url} alt={m.alt||alt}/>
+ return <NextImage {...props} src={m.url} alt={m.alt||alt} unoptimized/>
 }
 export function ManagedSvgImage({href,...props}:React.ComponentProps<"image">){
  const resolve=useManagedMedia();const m=href?resolve(href):null;if(!m?.url)return null;return <image {...props} href={m.url}/>;
