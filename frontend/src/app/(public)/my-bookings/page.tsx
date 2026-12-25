@@ -3,15 +3,15 @@
 import { API_BASE_URL } from "@/lib/api";
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
 import { QRCodeSVG } from "qrcode.react";
+import styles from "./MyBookings.module.css";
+import BookingDepthCard from "./BookingDepthCard";
 import {
   Calendar,
   CheckCircle2,
   Clock,
   Loader2,
   LogIn,
-  QrCode,
   RefreshCw,
   Ticket,
   XCircle,
@@ -45,9 +45,45 @@ interface UserBookingItem {
 
 type BookingTab = "upcoming" | "past" | "cancelled";
 
+function BookingQrPass({ token, active, status }: { token: string; active: boolean; status?: string | null }) {
+  const [revealed, setRevealed] = useState(false);
+
+  if (!active) {
+    return (
+      <div className="sm:w-40 shrink-0 rounded-2xl border border-[#F5C724]/30 bg-[#081116] p-3 flex flex-col items-center justify-center text-center gap-2">
+        <div className="rounded-xl bg-white p-2"><QRCodeSVG value={token} size={92} level="M" /></div>
+        <div className="text-[10px] font-bold uppercase tracking-wider text-[#F5C724]">{status || "QR Pass"}</div>
+        <div className="font-mono text-[9px] text-[#B5C7BF] break-all">{token}</div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="sm:w-40 shrink-0 rounded-2xl border border-[#F5C724]/30 bg-[#081116] p-3 flex flex-col items-center justify-center text-center gap-2">
+      <div className={styles.passPerspective}>
+        <div className={`${styles.passFlip} ${revealed ? styles.passRevealed : ""}`}>
+          <div className={`${styles.passFace} ${styles.passFront}`} aria-hidden={revealed}>
+            <Ticket className="h-8 w-8 text-[#F5C724]" />
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[#F5C724]">Club Pass</span>
+          </div>
+          <div className={`${styles.passFace} ${styles.passBack}`} aria-hidden={!revealed}>
+            <QRCodeSVG value={token} size={92} level="M" bgColor="#ffffff" fgColor="#081116" />
+          </div>
+        </div>
+      </div>
+      <button type="button" aria-expanded={revealed} onClick={() => setRevealed(!revealed)}
+        className={`${styles.actionButton} rounded-full border border-[#F5C724]/45 px-3 py-1.5 text-xs font-bold text-[#F5C724] hover:bg-[#F5C724]/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F5C724]`}>
+        {revealed ? "Hide QR" : "View QR Pass"}
+      </button>
+      <span className="text-[10px] font-bold uppercase tracking-wider text-[#F5C724]">One-Time QR Pass</span>
+    </div>
+  );
+}
+
 export default function MyBookingsPage() {
   const { user, token, loading: authLoading, openAuthModal } = useAuth();
   const [activeTab, setActiveTab] = useState<BookingTab>("upcoming");
+  const [tabDirection, setTabDirection] = useState<"forward" | "backward">("forward");
   const [bookings, setBookings] = useState<{
     upcoming: UserBookingItem[];
     past: UserBookingItem[];
@@ -208,7 +244,7 @@ export default function MyBookingsPage() {
           type="button"
           onClick={() => void loadBookings()}
           disabled={fetching}
-          className="inline-flex items-center gap-2 rounded-full border border-[#F5C724]/35 bg-[#081116]/80 hover:bg-[#122B21] px-4 py-2 text-xs font-semibold text-[#F5C724] transition cursor-pointer"
+          className={`${styles.actionButton} inline-flex items-center gap-2 rounded-full border border-[#F5C724]/35 bg-[#081116]/80 hover:bg-[#122B21] px-4 py-2 text-xs font-semibold text-[#F5C724] cursor-pointer`}
         >
           <RefreshCw className={`h-3.5 w-3.5 ${fetching ? "animate-spin" : ""}`} />
           <span>Refresh</span>
@@ -216,12 +252,14 @@ export default function MyBookingsPage() {
       </div>
 
       {/* Tabs */}
-      <div className="inline-flex flex-wrap gap-2 rounded-full border border-[#F5C724]/25 bg-[#081116]/80 p-1.5">
+      <div className={styles.tabs} aria-label="Booking categories">
+        <span aria-hidden="true" className={styles.tabIndicator}
+          style={{ transform: `translateX(${["upcoming", "past", "cancelled"].indexOf(activeTab) * 100}%)` }} />
         {(
           [
-            { key: "upcoming", label: "Upcoming Bookings", count: bookings.upcoming.length },
-            { key: "past", label: "Past Bookings", count: bookings.past.length },
-            { key: "cancelled", label: "Cancelled Bookings", count: bookings.cancelled.length },
+            { key: "upcoming", label: "Upcoming", count: bookings.upcoming.length },
+            { key: "past", label: "Past", count: bookings.past.length },
+            { key: "cancelled", label: "Cancelled", count: bookings.cancelled.length },
           ] as { key: BookingTab; label: string; count: number }[]
         ).map((tab) => {
           const isActive = activeTab === tab.key;
@@ -229,10 +267,16 @@ export default function MyBookingsPage() {
             <button
               key={tab.key}
               type="button"
-              onClick={() => setActiveTab(tab.key)}
-              className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-bold transition cursor-pointer ${
+              aria-pressed={isActive}
+              onClick={() => {
+                if (isActive) return;
+                const order: BookingTab[] = ["upcoming", "past", "cancelled"];
+                setTabDirection(order.indexOf(tab.key) > order.indexOf(activeTab) ? "forward" : "backward");
+                setActiveTab(tab.key);
+              }}
+              className={`${styles.tabButton} inline-flex items-center justify-center gap-2 rounded-full px-2 sm:px-4 py-2.5 text-xs font-bold cursor-pointer ${
                 isActive
-                  ? "bg-[#F5C724] text-[#081116] shadow-md"
+                  ? "text-[#081116]"
                   : "text-[#B5C7BF] hover:text-white"
               }`}
             >
@@ -285,7 +329,7 @@ export default function MyBookingsPage() {
                   <button
                     type="button"
                     onClick={() => setExpandedGroupId(isExpanded ? null : g.id)}
-                    className="rounded-full border border-[#F5C724]/45 px-4 py-1.5 text-xs font-semibold text-[#F5C724] cursor-pointer"
+                    className={`${styles.actionButton} rounded-full border border-[#F5C724]/45 px-4 py-1.5 text-xs font-semibold text-[#F5C724] cursor-pointer`}
                   >
                     {isExpanded ? "Hide Activities" : `Expand (${g.activities.length})`}
                   </button>
@@ -320,13 +364,14 @@ export default function MyBookingsPage() {
         </div>
       )}
 
+      <section key={activeTab} aria-label={`${activeTab} bookings`}
+        className={`${styles.viewPanel} ${tabDirection === "backward" ? styles.backward : styles.forward}`}>
       {fetching && activeList.length === 0 ? (
         <div className="py-16 flex items-center justify-center">
           <Loader2 className="h-6 w-6 animate-spin text-[#F5C724]" />
         </div>
       ) : activeList.length === 0 ? (
-        <div className="rounded-3xl border border-[#F5C724]/20 bg-[#081116]/75 p-10 text-center space-y-4">
-          <QrCode className="mx-auto h-10 w-10 text-[#F5C724]/60" />
+        <div className={`${styles.art} ${styles[`art_${activeTab}`]} ${styles.emptyArt} rounded-3xl border border-[#F5C724]/20 bg-[#081116]/75 p-10 text-center space-y-4`}>
           <div className="space-y-1">
             <h2 className="text-lg font-bold text-white">
               No {activeTab} bookings yet
@@ -337,7 +382,7 @@ export default function MyBookingsPage() {
           </div>
           <Link
             href="/book-now"
-            className="inline-flex items-center gap-2 rounded-full bg-[#F5C724] hover:bg-[#ffd644] px-5 py-2.5 text-xs font-bold text-[#081116] transition"
+            className={`${styles.actionButton} inline-flex items-center gap-2 rounded-full bg-[#F5C724] hover:bg-[#ffd644] px-5 py-2.5 text-xs font-bold text-[#081116]`}
           >
             Book a Slot
           </Link>
@@ -352,12 +397,12 @@ export default function MyBookingsPage() {
               b.booking_status === "CONFIRMED";
 
             return (
-              <motion.div
+              <BookingDepthCard
                 key={b.id}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="rounded-3xl border border-[#F5C724]/25 bg-gradient-to-br from-[#122B21]/90 via-[#0b1b14]/95 to-[#081116] p-5 sm:p-6 flex flex-col sm:flex-row items-stretch justify-between gap-5 shadow-xl"
+                category={activeTab}
+                className={`${styles.ticket} ${styles.art} ${styles[`art_${activeTab}`]} ${styles[activeTab]} rounded-3xl border border-[#F5C724]/25 bg-gradient-to-br from-[#122B21]/90 via-[#0b1b14]/95 to-[#081116] p-5 sm:p-6 flex flex-col sm:flex-row items-stretch justify-between gap-5 shadow-xl`}
               >
+                {activeTab === "upcoming" && b.booking_status === "CONFIRMED" && <span className={styles.shimmer} aria-hidden="true" />}
                 <div className="flex-1 space-y-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-mono text-xs font-bold text-[#F5C724]">
@@ -425,7 +470,7 @@ export default function MyBookingsPage() {
                             type="button"
                             disabled={cancellingId === b.id}
                             onClick={() => void handleCancelBooking(b)}
-                            className="rounded-full border border-rose-400/35 bg-rose-500/10 hover:bg-rose-500/20 px-3 py-1 text-[11px] font-bold text-rose-200 transition cursor-pointer disabled:opacity-50"
+                            className={`${styles.actionButton} rounded-full border border-rose-400/35 bg-rose-500/10 hover:bg-rose-500/20 px-3 py-1 text-[11px] font-bold text-rose-200 cursor-pointer disabled:opacity-50`}
                           >
                             {cancellingId === b.id ? "Cancelling..." : "Cancel Booking"}
                           </button>
@@ -437,32 +482,13 @@ export default function MyBookingsPage() {
                   </div>
                 </div>
 
-                {b.qr_token && (
-                  <div className="sm:w-40 shrink-0 rounded-2xl border border-[#F5C724]/30 bg-[#081116] p-3 flex flex-col items-center justify-center text-center gap-2">
-                    <div className="rounded-xl bg-white p-2">
-                      <QRCodeSVG
-                        value={b.qr_token}
-                        size={92}
-                        level="M"
-                        bgColor="#ffffff"
-                        fgColor="#081116"
-                      />
-                    </div>
-                    <div className="space-y-0.5">
-                      <div className="text-[10px] font-bold uppercase tracking-wider text-[#F5C724]">
-                        {hasActiveQr ? "One-Time QR Pass" : b.qr_status || "QR Pass"}
-                      </div>
-                      <div className="font-mono text-[9px] text-[#B5C7BF] break-all">
-                        {b.qr_token}
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </motion.div>
+                {b.qr_token && <BookingQrPass token={b.qr_token} active={hasActiveQr} status={b.qr_status} />}
+              </BookingDepthCard>
             );
           })}
         </div>
       )}
+      </section>
     </div>
   );
 }

@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { AuthUser, useAuth } from "./AuthContext";
 import { useToast } from "@/components/shared/ToastContext";
+import otpStyles from "./OtpCode.module.css";
 
 const API_BASE = API_BASE_URL;
 
@@ -65,7 +66,6 @@ export default function AuthModal() {
   const [savingProfile, setSavingProfile] = useState(false);
 
   const otpInputRefs = useRef<(HTMLInputElement | null)[]>([]);
-  const otpClusterRef = useRef<HTMLDivElement | null>(null);
   const verifiedBadgeRef = useRef<HTMLDivElement | null>(null);
   const phoneInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -111,22 +111,6 @@ export default function AuthModal() {
     }, 1000);
     return () => window.clearInterval(timer);
   }, [isModalOpen, step, countdown]);
-
-  // GSAP stagger entrance for OTP clusters
-  useEffect(() => {
-    if (!isModalOpen || step !== "otp" || !otpClusterRef.current) return;
-    const prefersReduced =
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (prefersReduced) return;
-
-    const boxes = otpClusterRef.current.querySelectorAll("[data-otp-box]");
-    gsap.fromTo(
-      boxes,
-      { y: 10, opacity: 0, scale: 0.94 },
-      { y: 0, opacity: 1, scale: 1, duration: 0.28, stagger: 0.035, ease: "power3.out" }
-    );
-  }, [isModalOpen, step]);
 
   // GSAP verified pop
   useEffect(() => {
@@ -554,66 +538,33 @@ export default function AuthModal() {
                     </div>
                   )}
 
-                  {/* Grouped 3-digit clusters with shake on error */}
-                  <motion.div
+                  <div
                     key={shakeKey}
-                    ref={otpClusterRef}
-                    animate={
-                      shakeKey > 0 ? { x: [0, -10, 10, -8, 8, -4, 4, 0] } : undefined
-                    }
-                    transition={{ duration: 0.4 }}
-                    className="flex items-center justify-center gap-2 sm:gap-3"
+                    className={otpStyles.cluster}
+                    data-checking={checking}
+                    data-error={Boolean(errorMsg)}
                   >
-                    <div className="flex items-center gap-1.5">
-                      {[0, 1, 2].map((idx) => (
+                    {digits.map((digit, idx) => (
+                      <div key={idx} className={otpStyles.box} data-filled={Boolean(digit)}
+                        style={{ "--index": idx } as React.CSSProperties}>
                         <input
-                          key={idx}
-                          data-otp-box
-                          ref={(el) => {
-                            otpInputRefs.current[idx] = el;
-                          }}
+                          ref={(el) => { otpInputRefs.current[idx] = el; }}
                           type="text"
                           inputMode="numeric"
                           autoComplete={idx === 0 ? "one-time-code" : "off"}
                           maxLength={6}
                           aria-label={`OTP digit ${idx + 1}`}
-                          value={digits[idx]}
+                          aria-invalid={Boolean(errorMsg)}
+                          value={digit}
                           onChange={(e) => handleDigitChange(idx, e.target.value)}
                           onKeyDown={(e) => handleDigitKeyDown(idx, e)}
                           onPaste={handlePasteEvent}
-                          className="h-12 w-10 sm:h-14 sm:w-11 rounded-xl border border-[#F5C724]/30 bg-[#081116] text-center text-lg font-bold text-white tabular-nums focus:border-[#F5C724] focus:outline-none focus:ring-2 focus:ring-[#F5C724]/25 transition"
                         />
-                      ))}
-                    </div>
-
-                    <span className="text-[#F5C724]/60 font-bold text-lg select-none">—</span>
-
-                    <div className="flex items-center gap-1.5">
-                      {[3, 4, 5].map((idx) => (
-                        <input
-                          key={idx}
-                          data-otp-box
-                          ref={(el) => {
-                            otpInputRefs.current[idx] = el;
-                          }}
-                          type="text"
-                          inputMode="numeric"
-                          autoComplete="off"
-                          maxLength={6}
-                          aria-label={`OTP digit ${idx + 1}`}
-                          value={digits[idx]}
-                          onChange={(e) => handleDigitChange(idx, e.target.value)}
-                          onKeyDown={(e) => handleDigitKeyDown(idx, e)}
-                          onPaste={handlePasteEvent}
-                          className="h-12 w-10 sm:h-14 sm:w-11 rounded-xl border border-[#F5C724]/30 bg-[#081116] text-center text-lg font-bold text-white tabular-nums focus:border-[#F5C724] focus:outline-none focus:ring-2 focus:ring-[#F5C724]/25 transition"
-                        />
-                      ))}
-                    </div>
-                  </motion.div>
-
+                      </div>
+                    ))}
+                  </div>
                   {checking && (
-                    <div className="flex items-center justify-center gap-2 text-xs font-semibold text-[#F5C724]">
-                      <Loader2 className="h-4 w-4 animate-spin" />
+                    <div role="status" className="flex items-center justify-center gap-2 text-xs font-semibold text-[#F5C724]">
                       <span>Checking code...</span>
                     </div>
                   )}
@@ -640,7 +591,7 @@ export default function AuthModal() {
                     </button>
 
                     {countdown > 0 ? (
-                      <span className="text-xs font-medium text-[#B5C7BF] tabular-nums">
+                      <span className="text-xs font-medium text-[#F5C724] tabular-nums">
                         Resend in 0:{String(countdown).padStart(2, "0")}
                       </span>
                     ) : (
@@ -666,11 +617,8 @@ export default function AuthModal() {
                   exit={{ opacity: 0 }}
                   className="py-10 flex flex-col items-center text-center space-y-4"
                 >
-                  <div
-                    ref={verifiedBadgeRef}
-                    className="h-16 w-16 rounded-full bg-emerald-500/20 border border-emerald-400/50 flex items-center justify-center text-emerald-300 shadow-[0_0_32px_rgba(16,185,129,0.3)]"
-                  >
-                    <CheckCircle2 className="h-9 w-9" />
+                  <div ref={verifiedBadgeRef} className={otpStyles.success} aria-hidden="true">
+                    {Array.from({ length: 6 }, (_, idx) => <span key={idx} />)}
                   </div>
                   <div className="space-y-1">
                     <h3 className="text-xl font-bold text-white">Verified</h3>

@@ -8,6 +8,7 @@ import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import heroStyles from "./HeroSection.module.css";
 import {
   DEFAULT_HOME_MOTION_SETTINGS,
   HeroCmsData,
@@ -55,22 +56,28 @@ export default function HeroSection({
     const entrance = gsap.timeline({ paused: true });
     const reveal = () => { entrance.play(); };
     const ctx = gsap.context(() => {
-      // Initial masked vertical settle for intact lines + buttons
+      // Reveal each complete line so Tamil shaping stays intact.
       const lines = section.querySelectorAll("[data-hero-line]");
+      const gold = section.querySelector<HTMLElement>("[data-hero-gold]");
       const ctas = section.querySelector("[data-hero-ctas]");
       if (lines.length > 0) {
         entrance.fromTo(
           lines,
-          { opacity: 0, y: isSubtle ? 8 : 14 },
+          { opacity: 0, yPercent: isSubtle ? 45 : 85 },
           {
             opacity: 1,
-            y: 0,
-            duration: 0.55,
-            stagger: 0.075,
+            yPercent: 0,
+            duration: 0.65,
+            stagger: 0.12,
             ease: "power3.out",
             clearProps: "transform",
           }
         );
+      }
+      if (gold && !isSubtle) {
+        entrance.set(gold, { attr: { "data-shimmer": "true" }, backgroundPosition: "100% 50%" }, 0.22);
+        entrance.to(gold, { backgroundPosition: "0% 50%", duration: 0.7, ease: "power2.inOut" }, 0.3);
+        entrance.set(gold, { attr: { "data-shimmer": "false" }, clearProps: "backgroundPosition" }, 1.02);
       }
       if (ctas) {
         entrance.fromTo(
@@ -83,7 +90,7 @@ export default function HeroSection({
 
             ease: "power3.out",
             clearProps: "transform",
-          }, 0.16);
+          }, 0.65);
       }
 
       // Reversible scroll-exit scale, inset & copy soften
@@ -139,6 +146,7 @@ export default function HeroSection({
     return () => {
       window.removeEventListener("porunai:hero-ready", reveal);
       entrance.revert();
+      section.querySelector("[data-hero-gold]")?.removeAttribute("data-shimmer");
       ctx.revert();
     };
   }, [motionActive, motionSettings.intensity, loading, data]);
@@ -205,7 +213,8 @@ export default function HeroSection({
         ref={copyRef}
         className="relative z-10 mx-auto max-w-4xl w-full px-5 sm:px-8 flex flex-col items-center text-center space-y-8 will-change-transform"
       >
-        <h1 className="text-4xl sm:text-5xl lg:text-6xl xl:text-[66px] font-bold tracking-tight leading-[1.12] text-white space-y-1.5 drop-shadow-[0_6px_24px_rgba(0,0,0,0.72)]">
+        <h1 className="flex flex-col gap-1.5 text-4xl sm:text-5xl lg:text-6xl xl:text-[66px] font-bold tracking-tight leading-[1.12] text-white drop-shadow-[0_6px_24px_rgba(0,0,0,0.72)]">
+          <span className={heroStyles.lineMask}>
           <span 
             data-hero-line
             className="block text-white font-sans font-extrabold text-2xl sm:text-4xl xl:text-[42px]"
@@ -213,17 +222,23 @@ export default function HeroSection({
           >
             {data.headlineLine1 || "நம்ம நெல்லை, நம்ம கெத்து —"}
           </span>
+          </span>
+          <span className={heroStyles.lineMask}>
           <span
             data-hero-line
+            data-hero-gold
             className="block font-editorial italic font-semibold text-[#F5C724]"
           >
             {data.headlineLine2 || "Next-Gen Sports &"}
           </span>
+          </span>
+          <span className={heroStyles.lineMask}>
           <span
             data-hero-line
             className="block font-editorial font-semibold text-white"
           >
             {data.headlineLine3 || "Lifestyle Arena"}
+          </span>
           </span>
         </h1>
 

@@ -1,0 +1,187 @@
+.ticket {
+  position: relative;
+  isolation: isolate;
+  height: 100%;
+}
+
+.depthFrame {
+  min-width: 0;
+  perspective: 1100px;
+}
+
+.depthScroll, .depthTilt { height: 100%; }
+.depthTilt { transform-style: preserve-3d; }
+
+.edgeCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.art {
+  position: relative;
+  isolation: isolate;
+}
+
+.art::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background-image: var(--booking-art);
+  background-position: right center;
+  background-repeat: no-repeat;
+  background-size: 78% 100%;
+  opacity: .8;
+  pointer-events: none;
+}
+
+.art_upcoming { --booking-art: url("/booking-art/upcoming-orbits.svg"); }
+.art_past { --booking-art: url("/booking-art/past-waves.svg"); }
+.art_cancelled { --booking-art: url("/booking-art/cancelled-contours.svg"); }
+.ticket.art_upcoming {
+  background-image: linear-gradient(135deg, #193b2b, #0b1b14 58%, #101c16);
+}
+.ticket.art_past {
+  background-image: linear-gradient(135deg, #223a34, #14231f 52%, #101b1a);
+}
+.ticket.art_cancelled {
+  background-image: linear-gradient(135deg, #392a27, #241b19 55%, #171719);
+}
+.emptyArt::before { opacity: .3; background-size: 55% 100%; }
+
+@media (max-width: 640px) {
+  .art::before { background-size: 95% 100%; opacity: .4; }
+  .emptyArt::before { opacity: .2; }
+}
+
+.tabs {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: min(100%, 440px);
+  padding: 5px;
+  border: 1px solid rgb(245 199 36 / 25%);
+  border-radius: 999px;
+  background: #081116;
+}
+
+.tabIndicator {
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  left: 5px;
+  width: calc((100% - 10px) / 3);
+  border-radius: 999px;
+  background: linear-gradient(120deg, #ffdf69, #f5c724);
+  box-shadow: 0 3px 16px rgb(245 199 36 / 18%);
+  transition: transform 260ms cubic-bezier(0.23, 1, 0.32, 1);
+  pointer-events: none;
+}
+
+.tabButton {
+  position: relative;
+  transition: color 180ms ease, transform 140ms ease;
+}
+
+.tabButton:active, .actionButton:active { transform: scale(.96); }
+.tabButton:focus-visible, .actionButton:focus-visible {
+  outline: 2px solid #f5c724;
+  outline-offset: 3px;
+}
+
+.actionButton {
+  transition: transform 140ms ease-out, box-shadow 180ms ease, background-color 180ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .actionButton:hover { box-shadow: 0 0 0 3px rgb(245 199 36 / 10%); }
+  .tabButton[aria-pressed="false"]:hover { color: white; }
+}
+
+.viewPanel { animation: panelEnter 240ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+.forward { --panel-offset: 10px; }
+.backward { --panel-offset: -10px; }
+@keyframes panelEnter {
+  from { opacity: .35; transform: translateX(var(--panel-offset)); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.upcoming { border-top-color: rgb(245 199 36 / 45%); }
+.past { border-color: rgb(181 199 191 / 22%); }
+.cancelled { border-color: rgb(251 113 133 / 22%); }
+
+.shimmer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: -1;
+}
+
+.shimmer::after {
+  content: "";
+  position: absolute;
+  inset: -50% auto -50% 0;
+  width: 42%;
+  background: linear-gradient(90deg, transparent, rgb(245 199 36 / 12%), transparent);
+  transform: translateX(-160%) skewX(-20deg);
+  animation: goldSweep 650ms 280ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+@keyframes goldSweep {
+  to { transform: translateX(360%) skewX(-20deg); }
+}
+
+.passPerspective {
+  width: 112px;
+  height: 112px;
+  perspective: 700px;
+}
+
+.passFlip {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 300ms cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+.passRevealed { transform: rotateY(180deg); }
+
+.passFace {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 12px;
+  backface-visibility: hidden;
+}
+
+.passFront {
+  border: 1px solid rgb(245 199 36 / 35%);
+  background: linear-gradient(145deg, #183b2b, #0b1b14);
+}
+
+.passBack {
+  background: white;
+  transform: rotateY(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ticket, .shimmer::after, .viewPanel { animation: none; }
+  .edgeCanvas { display: none; }
+  .tabIndicator, .tabButton, .actionButton { transition: none; }
+  .tabButton:active, .actionButton:active { transform: none; }
+  .passFlip, .passRevealed, .passBack { transform: none; transition: none; }
+  .passFace[aria-hidden="true"] { visibility: hidden; }
+}

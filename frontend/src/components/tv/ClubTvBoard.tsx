@@ -12,6 +12,7 @@ import { useReducedMotion } from "framer-motion";
 import { Maximize2 } from "lucide-react";
 import { API_BASE_URL } from "@/lib/api";
 import { normalizeTvConfig, TvPoolSession, TvTurfSlot, TvStatusPayload } from "@/types/tv";
+import AvailabilityBoard from "./AvailabilityBoard";
 
 function formatRemaining(mins: number | null): string {
   if (mins === null || mins <= 0) return "";
@@ -86,12 +87,15 @@ function left(n:number,unit:string){
   return n+" "+unit+(n===1?"":"s")+" left";
 }
 
-export default function ClubTvBoard() {
+export default function ClubTvBoard({ availabilityView = false }: { availabilityView?: boolean }) {
 
   const [data, setData] = useState<TvStatusPayload | null>(null);
   const [reconnecting, setReconnecting] = useState(false);
   const [clockLabel, setClockLabel] = useState("");
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [origin, setOrigin] = useState("");
+
+  useEffect(() => { setOrigin(window.location.origin); }, []);
 
   const fetchStatus = useCallback(async () => {
     try {
@@ -167,7 +171,7 @@ export default function ClubTvBoard() {
   const cfg = data?.config;
   const promo=cfg?.animation;
   const qr=cfg?.bookingQrUrl;
-  const target=qr?.startsWith("/") ? window.location.origin+qr : qr;
+  const target=qr?.startsWith("/") ? origin ? origin+qr : undefined : qr;
   const turfLive=cfg?.services.turf.mode!=="COMING_SOON";
   const poolLive=cfg?.services.pool.mode!=="COMING_SOON";
   const coworkingLive = cfg?.services?.coworking?.mode === "LIVE" && Boolean(data?.coworking);
@@ -180,6 +184,8 @@ export default function ClubTvBoard() {
   const showPromo=promo?.enabled && promo.url && !reconnecting &&
     ((turfLive && !!turf?.availableCount) || (poolLive && pool?.sessions.some(s=>s.openSpots>0)));
   const spaces=data?.coworking?.spaces ?? [];
+  if (availabilityView) return <AvailabilityBoard data={data} reconnecting={reconnecting}
+    clockLabel={clockLabel} bookingUrl={origin ? `${origin}/book-now` : ""} retry={fetchStatus} />;
   return <div className={styles.board}>
     <header>
       <Image width={100} height={62} loading="eager" src="/images/porunai-logo-en.png" alt="Porunai"/>

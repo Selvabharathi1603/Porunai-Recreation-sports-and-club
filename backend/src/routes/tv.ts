@@ -103,9 +103,8 @@ function mergeTvConfig(raw: unknown): TvDisplayConfig {
   };
 }
 
-// Public read-only Lobby TV status feed (no customer PII)
-tvRouter.get("/tv", async (_req: Request, res: Response) => {
-  try {
+// Shared source for the lobby display and the public home summary.
+async function loadTvStatus() {
     await expireStalePendingBookings();
     const ist = getIstParts();
     const todayIso = ist.dateStr;
@@ -128,6 +127,7 @@ tvRouter.get("/tv", async (_req: Request, res: Response) => {
       isOngoing: boolean;
       remainingMins: number | null;
       reason: string | null;
+      bookingState: "AVAILABLE" | "HELD" | "BOOKED" | "CLOSED";
     }> = [];
 
     if (!turfRules.isClosed && turfRes) {
@@ -168,8 +168,7 @@ tvRouter.get("/tv", async (_req: Request, res: Response) => {
           status = "ONGOING";
           reason = conflict ? conflict.label || "In Play" : "Live Window";
         } else if (conflict) {
-          const kind = String(conflict.source || "").toUpperCase();
-          status = kind.includes("HOLD") || kind.includes("PENDING") ? "HELD" : "BOOKED";
+          status = conflict.kind === "MAINTENANCE" ? "CLOSED" : conflict.kind === "HELD" ? "HELD" : "BOOKED";
           reason = conflict.label || (status === "HELD" ? "Held" : "Reserved");
         }
 
@@ -181,6 +180,9 @@ tvRouter.get("/tv", async (_req: Request, res: Response) => {
           isOngoing,
           remainingMins,
           reason,
+          bookingState: conflict
+            ? conflict.kind === "MAINTENANCE" ? "CLOSED" : conflict.kind === "HELD" ? "HELD" : "BOOKED"
+            : "AVAILABLE",
         });
       }
     }
@@ -320,8 +322,7 @@ tvRouter.get("/tv", async (_req: Request, res: Response) => {
       };
     }
 
-    res.setHeader("Cache-Control", "no-store, max-age=0");
-    res.json({
+    return {
       date: todayIso,
       generatedAt: new Date().toISOString(),
       config,
@@ -344,10 +345,142 @@ tvRouter.get("/tv", async (_req: Request, res: Response) => {
       coworking: coworkingData,
       banquet: banquetData,
       cafe: cafeData,
-    });
+    };
+}
+
+// Public read-only Lobby TV status feed
+tvRouter.get("/tv", async (_req: Request, res: Response) => {
+  try {
+    const data = await loadTvStatus();
+    res.setHeader("Cache-Control", "no-store, max-age=0");
+    res.json(data);
   } catch (err) {
     console.error("GET /api/tv failed:", err);
     res.status(500).json({ error: "Failed to load Lobby TV status." });
+  }
+});
+
+type HomeAvailability = {
+  date: string;
+  updatedAt: string;
+  turf: { live: boolean; closed: boolean; available: number; total: number; next: string | null; slots: HomeSlot[] };
+  pool: { live: boolean; spots: number; capacity: number; session: string | null; ongoing: boolean; slots: HomeSlot[] };
+  coworking: { live: boolean; available: number | null; capacity: number | null };
+  banquet: { live: boolean };
+  cafe: { live: boolean; hours: string | null; open: boolean | null };
+};
+
+type HomeSlot = {
+  time: string;
+  state: "AVAILABLE" | "BOOKED" | "HELD" | "CLOSED" | "ONGOING";
+  spots?: number;
+  ongoing?: boolean;
+  remainingMins?: number | null;
+};
+
+let homeCache: { expires: number; data: HomeAvailability } | null = null;
+let homePending: Promise<HomeAvailability> | null = null;
+
+async function getHomeCafeHours(date: string, minutes: number): Promise<{ hours: string | null; open: boolean | null }> {
+  const day = new Date(date + "T00:00:00Z").getUTCDay();
+  const [schedule, closure] = await Promise.all([
+    query<{ day_of_week: number; is_closed: boolean; periods_json: unknown }>(
+      `SELECT day_of_week, is_closed, periods_json FROM cafe_operating_hours
+       WHERE scope = 'PUBLISHED' AND day_of_week IN ($1, $2)`, [day, (day + 6) % 7]
+    ),
+    query(`SELECT 1 FROM cafe_closed_dates WHERE scope = 'PUBLISHED' AND closed_date = $1::date LIMIT 1`, [date]),
+  ]);
+  if (closure.rows.length) return { hours: "Closed today", open: false };
+  const today = schedule.rows.find(row => row.day_of_week === day);
+  if (!today) return { hours: null, open: null };
+  function periods(row: { is_closed: boolean; periods_json: unknown } | undefined) {
+    if (!row || row.is_closed || !Array.isArray(row.periods_json)) return [];
+    return row.periods_json.filter((p): p is { open: string; close: string } =>
+      p && /^([01]\d|2[0-3]):[0-5]\d$/.test(String(p.open)) &&
+      /^([01]\d|2[0-3]):[0-5]\d$/.test(String(p.close))
+    );
+  }
+  const current = periods(today);
+  const previous = periods(schedule.rows.find(row => row.day_of_week === (day + 6) % 7));
+  const open = current.some(p => {
+    const start = parseTimeToMinutes(p.open), end = parseTimeToMinutes(p.close);
+    return end > start ? minutes >= start && minutes < end : end < start && minutes >= start;
+  }) || previous.some(p => parseTimeToMinutes(p.close) < parseTimeToMinutes(p.open) && minutes < parseTimeToMinutes(p.close));
+  const hours = current.length
+    ? current.map(p => `${formatTime12h(p.open)} – ${formatTime12h(p.close)}`).join(" / ")
+    : today.is_closed ? "Closed today" : null;
+  return { hours, open: current.length || previous.length || today.is_closed ? open : null };
+}
+
+async function loadHomeAvailability(): Promise<HomeAvailability> {
+  const tv = await loadTvStatus();
+  const live = (key: keyof TvDisplayConfig["services"]) => tv.config.services[key].mode === "LIVE";
+  const next = tv.turf.slots.find(s => s.status === "AVAILABLE" && !s.isOngoing);
+  const session = tv.pool.currentSession;
+  const ist = getIstParts();
+  const cafeHours = live("cafe") ? await getHomeCafeHours(ist.dateStr, ist.totalMinutes) : { hours: null, open: null };
+  let desks: { available: number; capacity: number } | null = null;
+  if (live("coworking")) {
+    const { rows } = await query<{ capacity: number; used: number }>(
+      `SELECT sr.capacity, COALESCE(SUM(CASE WHEN bs.is_exclusive OR bs.slot_status = 'BLOCKED_ADMIN'
+          THEN sr.capacity ELSE bs.guest_count END), 0)::int AS used
+       FROM service_resources sr
+       LEFT JOIN booking_slots bs ON bs.resource_id = sr.id
+         AND bs.booking_date = $1::date
+         AND bs.slot_status IN ('PENDING', 'CONFIRMED', 'CHECKED_IN', 'BLOCKED_ADMIN')
+         AND (split_part(bs.start_time, ':', 1)::int * 60 + split_part(bs.start_time, ':', 2)::int) <= $2
+         AND (split_part(bs.end_time, ':', 1)::int * 60 + split_part(bs.end_time, ':', 2)::int) > $2
+       WHERE sr.service_slug IN ('coworking', 'cowork') AND sr.is_active = TRUE
+       GROUP BY sr.id, sr.capacity`,
+      [ist.dateStr, ist.totalMinutes]
+    );
+    desks = rows.reduce((sum, row) => {
+      const capacity = Math.max(0, Number(row.capacity || 0));
+      return { capacity: sum.capacity + capacity, available: sum.available + Math.max(0, capacity - Number(row.used || 0)) };
+    }, { capacity: 0, available: 0 });
+  }
+  return {
+    date: tv.date,
+    updatedAt: tv.generatedAt,
+    turf: { live: live("turf"), closed: tv.turf.closed, available: tv.turf.availableCount,
+      total: tv.turf.totalCount, next: next?.label || null,
+      slots: tv.turf.slots.map(s => ({
+        time: s.label,
+        state: s.isOngoing && s.bookingState === "AVAILABLE" ? "ONGOING" : s.bookingState,
+        ongoing: s.isOngoing,
+        remainingMins: s.remainingMins,
+      })) },
+    pool: { live: live("pool"), spots: session?.openSpots || 0, capacity: session?.totalCapacity || 0,
+      session: session?.label || null, ongoing: Boolean(session?.isOngoing),
+      slots: tv.pool.sessions.map(s => ({
+        time: s.label,
+        state: s.status === "CLOSED" ? "CLOSED" : s.status === "HELD" ? "HELD" : s.openSpots === 0 ? "BOOKED" : s.isOngoing ? "ONGOING" : "AVAILABLE",
+        spots: s.openSpots,
+        ongoing: s.isOngoing,
+        remainingMins: s.remainingMins,
+      })) },
+    coworking: { live: live("coworking"), available: desks?.available ?? null, capacity: desks?.capacity ?? null },
+    banquet: { live: live("banquet") },
+    cafe: { live: live("cafe"), ...cafeHours },
+  };
+}
+
+tvRouter.get("/home/availability", async (_req: Request, res: Response) => {
+  try {
+    if (!homeCache || homeCache.expires <= Date.now()) {
+      if (!homePending) {
+        homePending = loadHomeAvailability().then(data => {
+          homeCache = { data, expires: Date.now() + 20_000 };
+          return data;
+        }).finally(() => { homePending = null; });
+      }
+      await homePending;
+    }
+    res.setHeader("Cache-Control", "no-store");
+    res.json(homeCache!.data);
+  } catch (err) {
+    console.error("GET /api/home/availability failed:", err);
+    res.status(503).json({ error: "Availability temporarily unavailable." });
   }
 });
 

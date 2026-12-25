@@ -7,6 +7,7 @@ import HeroSection from "@/components/client/home/HeroSection";
 import Announcements from "@/components/client/Announcements";
 import ServicesSection from "@/components/client/home/ServicesSection";
 import ReelsGridSection from "@/components/client/home/ReelsGridSection";
+import HomeAvailabilitySection from "@/components/client/home/HomeAvailabilitySection";
 import MembershipSection from "@/components/client/home/MembershipSection";
 import FounderSection from "@/components/client/home/FounderSection";
 import TestimonialsSection from "@/components/client/home/TestimonialsSection";
@@ -75,6 +76,7 @@ export default function HomePage() {
       <ServicesSection data={bundle.services} loading={loading} motionSettings={motionSettings} />
       <Announcements placement="home" />
       <ReelsGridSection data={bundle.reels_grid} loading={loading} motionSettings={motionSettings} />
+      <HomeAvailabilitySection motionEnabled={motionSettings.intensity !== "off"} />
       <MembershipSection data={bundle.membership_section} loading={loading} motionSettings={motionSettings} />
       <FounderSection data={bundle.founder_section} loading={loading} motionSettings={motionSettings} />
       <TestimonialsSection motionSettings={motionSettings} />
