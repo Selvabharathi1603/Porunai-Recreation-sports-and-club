@@ -1,4 +1,5 @@
 "use client";
+import { FacilityAction } from "../facility-launch/FacilityLaunch";
 import { ManagedVideo } from "@/components/shared/ManagedMedia";
 
 import { ManagedImage } from "@/components/shared/ManagedMedia";
@@ -140,14 +141,14 @@ export default function CoworkingFinalCtaSection({ data }: CoworkingFinalCtaSect
         />
 
         <div className="flex flex-wrap items-center justify-center gap-3.5">
-          <button
+          <FacilityAction facility="coworking"
             type="button"
             onClick={() => setVisitOpen(true)}
             className="group inline-flex items-center gap-2.5 rounded-full bg-[#F5C724] px-7 py-3.5 text-sm font-extrabold text-[#122B21] shadow-xl transition-all hover:-translate-y-0.5 hover:bg-[#FED93C] active:scale-[0.98] cursor-pointer"
           >
             <span>{data.primaryCta || "Schedule a Visit"}</span>
             <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-          </button>
+          </FacilityAction>
 
           {data.mapsUrl ? (
             <a
@@ -252,14 +253,14 @@ export default function CoworkingFinalCtaSection({ data }: CoworkingFinalCtaSect
                 onChange={(e) => setPreferredDate(e.target.value)}
                 className="w-full rounded-xl border border-white/15 bg-[#0B1B14] px-3.5 py-2.5 text-sm text-white focus:border-[#F5C724] focus:outline-none"
               />
-              <button
+              <FacilityAction facility="coworking"
                 type="submit"
                 disabled={submitting}
                 className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-[#F5C724] py-3 text-sm font-extrabold text-[#122B21] hover:bg-[#FED93C] disabled:opacity-60 cursor-pointer"
               >
                 {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
                 <span>Confirm Visit Request</span>
-              </button>
+              </FacilityAction>
             </form>
           </div>
         </div>

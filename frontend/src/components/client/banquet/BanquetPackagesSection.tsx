@@ -1,4 +1,5 @@
 "use client";
+import { FacilityAction } from "../facility-launch/FacilityLaunch";
 import { ManagedImage } from "@/components/shared/ManagedMedia";
 
 
@@ -83,6 +84,7 @@ export default function BanquetPackagesSection({
             return (
               <div
                 key={pkg.id}
+                data-phone-reveal
                 onMouseEnter={() => setHoveredId(pkg.id)}
                 onMouseLeave={() => setHoveredId("")}
                 className="flex flex-col items-center space-y-4"
@@ -252,14 +254,14 @@ export default function BanquetPackagesSection({
               <span className="text-xs text-white/70">
                 {activePkg.guestCapacity || "Up to 50 Guests"} · Single Multi-Purpose Hall
               </span>
-              <button
+              <FacilityAction facility="banquet"
                 type="button"
                 onClick={() => onSelectPackage(activePkg)}
                 className="inline-flex items-center gap-2 rounded-full bg-[#F5C724] hover:bg-[#FED93C] px-6 py-2.5 text-xs sm:text-sm font-extrabold text-[#122B21] transition cursor-pointer"
               >
                 <span>Select {activePkg.name}</span>
                 <ArrowRight className="h-4 w-4" />
-              </button>
+              </FacilityAction>
             </div>
           </div>
         ) : null}

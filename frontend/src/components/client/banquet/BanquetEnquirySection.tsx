@@ -1,4 +1,5 @@
 "use client";
+import { FacilityAction } from "../facility-launch/FacilityLaunch";
 import { ManagedImage } from "@/components/shared/ManagedMedia";
 
 
@@ -716,7 +717,7 @@ export default function BanquetEnquirySection({
               ) : null}
             </div>
 
-            <button
+            <FacilityAction facility="banquet"
               type="button"
               disabled={submitting}
               onClick={handleWhatsAppEnquiry}
@@ -725,7 +726,7 @@ export default function BanquetEnquirySection({
               {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
               <span>{data.ctaLabel || "Enquire on WhatsApp"}</span>
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-            </button>
+            </FacilityAction>
           </div>
         </div>
       </div>

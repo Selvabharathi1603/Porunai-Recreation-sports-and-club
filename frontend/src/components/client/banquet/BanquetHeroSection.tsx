@@ -1,4 +1,5 @@
 "use client";
+import { FacilityAction } from "../facility-launch/FacilityLaunch";
 import { ManagedImage, ManagedSurface } from "@/components/shared/ManagedMedia";
 
 
@@ -209,23 +210,23 @@ export default function BanquetHeroSection({
         </p>
 
         <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3.5 w-full sm:w-auto">
-          <button
+          <FacilityAction facility="banquet"
             type="button"
             onClick={onCheckAvailability}
             className="group w-full sm:w-auto inline-flex items-center justify-center gap-2.5 rounded-full bg-[#F5C724] px-7 py-3.5 text-[15px] font-extrabold text-[#122B21] shadow-[0_14px_34px_rgba(7,19,14,0.45),0_0_24px_rgba(245,199,36,0.28)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#FED93C] hover:shadow-[0_18px_40px_rgba(7,19,14,0.55),0_0_32px_rgba(245,199,36,0.45)] active:scale-[0.98] cursor-pointer"
           >
             <span>{hero.primaryCta || "Check Availability"}</span>
             <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
-          </button>
+          </FacilityAction>
 
-          <button
+          <FacilityAction facility="banquet"
             type="button"
             onClick={onExploreHall}
             className="group w-full sm:w-auto inline-flex items-center justify-center gap-2.5 rounded-full border border-white/25 bg-[#122B21]/72 backdrop-blur-md px-7 py-3.5 text-[15px] font-bold text-white transition-all duration-200 hover:-translate-y-0.5 hover:border-[#F5C724]/70 hover:bg-[#122B21]/90 active:scale-[0.98] cursor-pointer"
           >
             <span>{hero.secondaryCta || "Explore the Hall"}</span>
             <ArrowRight className="h-4 w-4 text-[#F5C724] transition-transform duration-200 group-hover:translate-x-1" />
-          </button>
+          </FacilityAction>
         </div>
       </div>
 

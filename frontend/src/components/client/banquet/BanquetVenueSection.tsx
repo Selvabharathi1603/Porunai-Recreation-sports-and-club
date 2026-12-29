@@ -1,4 +1,5 @@
 "use client";
+import { FacilityAction } from "../facility-launch/FacilityLaunch";
 import { ManagedVideo } from "@/components/shared/ManagedMedia";
 
 import { ManagedImage } from "@/components/shared/ManagedMedia";
@@ -283,14 +284,14 @@ export default function BanquetVenueSection({
                 </p>
 
                 <div className="pt-2">
-                  <button
+                  <FacilityAction facility="banquet"
                     type="button"
                     onClick={() => onEnquireZone(stop)}
                     className="group min-h-[44px] inline-flex items-center gap-2 rounded-full border border-[#F5C724]/55 bg-[#122B21]/85 px-5 py-2.5 text-sm font-bold text-[#F5C724] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#F5C724] hover:bg-[#17362A] hover:shadow-[0_8px_24px_rgba(245,199,36,0.22)] active:scale-[0.98] cursor-pointer"
                   >
                     <span>Enquire This Zone</span>
                     <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-                  </button>
+                  </FacilityAction>
                 </div>
               </div>
             </motion.article>

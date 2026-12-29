@@ -26,6 +26,7 @@ import CoworkingCmsStudio from "../cms/CoworkingCmsStudio";
 import CustomerConnect from "../cms/CustomerConnect";
 import WebsiteImages from "../cms/WebsiteImages";
 import TvDisplayAdminPanel from "../cms/TvDisplayAdminPanel";
+import FacilityLaunchPanel from "../cms/FacilityLaunchPanel";
 import BookNowAdminStudio from "../bookings/BookNowAdminStudio";
 import "./workspace.css";
 
@@ -312,6 +313,7 @@ export default function AdminCommandStudio() {
     if (k === "about-cms") return <AboutCmsStudio />;
     if (k === "customer-connect") return <CustomerConnect />;
     if (k === "tv-display") return <TvDisplayAdminPanel />;
+    if (k === "facility-launch") return <FacilityLaunchPanel />;
     if (k === "offers" || k === "book-cms")
       return <BookNowAdminStudio initial={k === "offers" ? "combos" : "cms"} />;
     if (["home-settings", "reviews", "membership", "footer"].includes(k))

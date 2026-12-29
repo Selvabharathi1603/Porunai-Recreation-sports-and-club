@@ -5,6 +5,7 @@ import TrayDrawer from "@/components/client/booking/TrayDrawer";
 import { AuthProvider } from "@/components/client/auth/AuthContext";
 import AuthModal from "@/components/client/auth/AuthModal";
 import PublicLayoutShell from "@/components/client/layout/PublicLayoutShell";
+import FacilityLaunchProvider from "@/components/client/facility-launch/FacilityLaunch";
 
 export default function PublicLayout({
   children,
@@ -13,14 +14,14 @@ export default function PublicLayout({
 }) {
   return (
     <AuthProvider>
-      <TrayProvider>
+      <FacilityLaunchProvider><TrayProvider>
         <PublicLayoutShell>
           <Suspense fallback={<div className="min-h-[60vh]" />}>{children}</Suspense>
           <ClubFooter />
         </PublicLayoutShell>
         <TrayDrawer />
         <AuthModal />
-      </TrayProvider>
+      </TrayProvider></FacilityLaunchProvider>
     </AuthProvider>
   );
 }

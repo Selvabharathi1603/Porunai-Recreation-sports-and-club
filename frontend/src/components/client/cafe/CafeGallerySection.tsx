@@ -136,6 +136,7 @@ export default function CafeGallerySection({
 
         {/* Featured Frame */}
         <div
+          data-phone-reveal
           className="relative overflow-hidden rounded-2xl border border-white/15 bg-[#0B1B14]"
           onTouchStart={(e) => {
             touchStartRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };

@@ -1,4 +1,5 @@
 "use client";
+import { FacilityAction } from "../facility-launch/FacilityLaunch";
 import { ManagedImage } from "@/components/shared/ManagedMedia";
 
 
@@ -462,7 +463,7 @@ export default function FindYourSpaceSection({
                       {item.priceLabel}
                     </span>
 
-                    <button
+                    <FacilityAction facility="coworking"
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
@@ -472,7 +473,7 @@ export default function FindYourSpaceSection({
                     >
                       <span>{enquiryMode ? "Enquire" : "Book"}</span>
                       <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5" />
-                    </button>
+                    </FacilityAction>
                   </div>
                 </div>
               </div>
@@ -518,6 +519,7 @@ export default function FindYourSpaceSection({
               return (
                 <div
                   key={`mob-${item.id}`}
+                  data-phone-reveal
                   role="button"
                   tabIndex={0}
                   onClick={() => bringCardToFront(idx, true)}
@@ -548,7 +550,7 @@ export default function FindYourSpaceSection({
                       <span className="text-xs font-bold text-white truncate">
                         {item.priceLabel}
                       </span>
-                      <button
+                      <FacilityAction facility="coworking"
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
@@ -558,7 +560,7 @@ export default function FindYourSpaceSection({
                       >
                         <span>{enquiryMode ? "Enquire" : "Book"}</span>
                         <ArrowUpRight className="h-3.5 w-3.5" />
-                      </button>
+                      </FacilityAction>
                     </div>
                   </div>
                 </div>

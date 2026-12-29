@@ -1,4 +1,5 @@
 "use client";
+import { FacilityAction } from "../facility-launch/FacilityLaunch";
 
 import React, { useEffect, useMemo, useState } from "react";
 import { API_BASE_URL } from "@/lib/api";
@@ -615,11 +616,11 @@ export default function ServiceStepBooking({
             <button type="button" className={s.secondary} onClick={() => setStep("datetime")}>
               ← Back
             </button>
-            <button type="submit" className={s.primary} disabled={busy}>
+            <FacilityAction facility={service.slug} type="submit" className={s.primary} disabled={busy}>
               {busy
                 ? "Checking price…"
                 : submitLabel || (initial?.booking_date ? "Save changes" : service.capability === "ENQUIRY_ONLY" ? "Add enquiry" : "Continue")}
-            </button>
+            </FacilityAction>
           </div>
         </div>
       )}

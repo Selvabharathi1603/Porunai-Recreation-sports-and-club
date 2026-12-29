@@ -401,7 +401,7 @@ export default function CafeMenuBookSection({
             </div>
 
               {/* Desktop / Tablet Centered Spread (natural single-page flow on phones) */}
-              <ManagedSurface as="div" className={styles.binding} data-mobile={isMobile} style={{
+              <ManagedSurface as="div" data-phone-reveal className={styles.binding} data-mobile={isMobile} style={{
                 "--open":coverEnabled?0:1,
                 "--paper":"url("+JSON.stringify(data.pageTextureUrl||"/uploads/cafe/menu/page-b43d0878.png")+")",
                 "--spread":"url("+JSON.stringify(data.openBookImageUrl||"/uploads/cafe/menu/open-book-3dc09288.png")+")",

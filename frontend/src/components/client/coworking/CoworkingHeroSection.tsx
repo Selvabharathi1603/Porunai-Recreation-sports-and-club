@@ -1,4 +1,5 @@
 "use client";
+import { FacilityAction } from "../facility-launch/FacilityLaunch";
 import { ManagedSurface, ManagedImage } from "@/components/shared/ManagedMedia";
 
 
@@ -241,7 +242,7 @@ export default function CoworkingHeroSection({
             </p>
 
             <div className="flex flex-wrap items-center gap-3.5 pt-2">
-              <button
+              <FacilityAction facility="coworking"
                 type="button"
                 data-hero-cta
                 onClick={() => onBookAction("flexi-day-pass")}
@@ -249,9 +250,9 @@ export default function CoworkingHeroSection({
               >
                 <span>{hero.primaryCta || "Book a Workspace"}</span>
                 <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
-              </button>
+              </FacilityAction>
 
-              <button
+              <FacilityAction facility="coworking"
                 type="button"
                 data-hero-cta
                 onClick={handleSecondaryClick}
@@ -259,7 +260,7 @@ export default function CoworkingHeroSection({
               >
                 <span>{hero.secondaryCta || "Explore Spaces"}</span>
                 <ArrowRight className="h-4 w-4 text-[#F5C724] transition-transform duration-200 group-hover:translate-x-1" />
-              </button>
+              </FacilityAction>
             </div>
           </div>
         </div>

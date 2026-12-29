@@ -321,6 +321,7 @@ export default function WorkspaceSpecsSection({
             return (
               <article 
                 key={spec.id}
+                data-phone-reveal
                 ref={(el) => {
                   cardRefs.current[idx] = el;
                 }}

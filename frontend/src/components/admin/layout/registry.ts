@@ -18,6 +18,7 @@ function item(
   return { id, title, group, permission, url, aliases, parent };
 }
 export const modules = [
+  item("facility-launch", "Facility Launch", 1, "cms", "", "coming soon ribbon launch live"),
   item("website-images", "Website Images", 3, "cms", "", "photos backgrounds logos upload"),
   item("customer-connect", "Customer Connect", 2, "integrations", "", "whatsapp campaigns customers marketing"),
   item("overview", "Dashboard", 0, "overview"),
@@ -128,7 +129,7 @@ export function selected() {
 }
 export function allowed(user: StaffUser) {
   return modules.filter(
-    (m) => (m.id==="events-cms" || m.id==="tv-display") ? /^super[\s_]*admin$/i.test(user.role || "") :
+    (m) => (m.id==="events-cms" || m.id==="tv-display" || m.id==="facility-launch") ? /^super[\s_]*admin$/i.test(user.role || "") :
       user.role === "Super Admin" ||
       user.permissions_json?.[m.permission] === true ||
       (m.id === "cafe" && user.permissions_json?.cms === true),

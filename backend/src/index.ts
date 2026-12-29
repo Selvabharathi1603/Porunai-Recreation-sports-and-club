@@ -1,4 +1,5 @@
 import { managedImagesRouter } from "./routes/managedImages";
+import { facilityLaunchRouter } from "./routes/facilityLaunch";
 import { connectRouter, processConnect } from "./routes/customerConnect";
 import {managePool} from './routes/managePool';
 import { adminAccess } from './middleware/adminAccess';
@@ -90,6 +91,7 @@ app.get("/api/health", async (_req, res) => {
 });
 
 app.use("/api", adminAccess);
+app.use("/api", facilityLaunchRouter);
 app.use("/api/auth", authRouter);
 app.use("/api", eventRouter);
 app.use("/api", homeCmsRouter);

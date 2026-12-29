@@ -1,4 +1,5 @@
 "use client";
+import { FacilityAction } from "../facility-launch/FacilityLaunch";
 import { ManagedSurface, ManagedImage } from "@/components/shared/ManagedMedia";
 
 
@@ -388,6 +389,7 @@ export default function MembershipsSection({
 
               <div 
                 ref={cardRef}
+                data-phone-reveal
                 onPointerMove={handleCardPointerMove}
                 onPointerLeave={() =>
                   setTilt({ rx: 0, ry: 0, mx: 50, my: 50, hovering: false })
@@ -534,7 +536,7 @@ export default function MembershipsSection({
                   {selectedTier.eligibility ? <p>Eligibility: {selectedTier.eligibility}</p> : null}
                   {selectedTier.availabilityNote ? <p>{selectedTier.availabilityNote}</p> : null}
                 </div>
-                <button
+                <FacilityAction facility="coworking"
                   type="button"
                   onClick={() => {
                     if (effectiveActionType === "BOOK_SLOT") {
@@ -551,7 +553,7 @@ export default function MembershipsSection({
                       : "Enquire for Pricing"}
                   </span>
                   <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-                </button>
+                </FacilityAction>
               </div>
             </div>
           </div>
@@ -725,14 +727,14 @@ export default function MembershipsSection({
                 placeholder="Team size, preferred move-in date, or requirements"
                 className="w-full rounded-xl border border-white/15 bg-[#0B1B14] px-3.5 py-2.5 text-sm text-white placeholder:text-white/45 focus:border-[#F5C724] focus:outline-none"
               />
-              <button
+              <FacilityAction facility="coworking"
                 type="submit"
                 disabled={submitting}
                 className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-[#F5C724] py-3 text-sm font-extrabold text-[#122B21] hover:bg-[#FED93C] disabled:opacity-60 cursor-pointer"
               >
                 {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
                 <span>Submit Enquiry</span>
-              </button>
+              </FacilityAction>
             </form>
           </div>
         </div>

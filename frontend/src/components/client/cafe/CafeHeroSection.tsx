@@ -1,4 +1,5 @@
 "use client";
+import { FacilityAction } from "../facility-launch/FacilityLaunch";
 import { ManagedImage, ManagedSurface } from "@/components/shared/ManagedMedia";
 
 
@@ -200,22 +201,22 @@ export default function CafeHeroSection({
             )}
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
-              <button
+              <FacilityAction facility="cafe"
                 type="button"
                 onClick={() => onExploreMenu(activeDrink?.menuItemId)}
                 className="inline-flex items-center justify-center rounded-full bg-[#F5C724] hover:bg-[#fed93c] px-6 py-3 min-h-[46px] text-sm font-bold text-[#122B21] shadow-lg transition cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F5C724]"
               >
                 {data.exploreLabel || "Explore Menu"}
-              </button>
+              </FacilityAction>
 
               {showVisitLink && (
-                <button
+                <FacilityAction facility="cafe"
                   type="button"
                   onClick={onVisitUs}
                   className="inline-flex items-center justify-center rounded-full border border-[#F5C724]/60 bg-[#0B1B14]/70 hover:bg-[#17362A] px-6 py-3 min-h-[46px] text-sm font-semibold text-white transition cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F5C724]"
                 >
                   {data.visitLabel || "Visit Us"}
-                </button>
+                </FacilityAction>
               )}
             </div>
           </div>

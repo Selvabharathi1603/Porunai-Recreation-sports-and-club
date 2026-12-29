@@ -1,0 +1,57 @@
+.ribbon {
+  --bow-width: clamp(124px, 27vw, 340px);
+  position: fixed;
+  top: 52%;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  height: clamp(88px, 13vw, 165px);
+  pointer-events: none;
+  filter: drop-shadow(0 9px 12px rgb(0 0 0 / 35%));
+}
+.tail {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 85%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-block: 4px double #d8bc70;
+  background: linear-gradient(175deg, #286847 0%, #12462d 23%, #073721 48%, #082e20 65%, #266343 95%);
+  box-shadow: inset 0 2px 8px #031e16, inset 0 -2px 8px #76a47c33;
+}
+.tail:first-child { margin-right: calc(var(--bow-width) * -.18); }
+.right { margin-left: calc(var(--bow-width) * -.18); }
+.tail span {
+  font-family: Georgia, "Times New Roman", serif;
+  font-style: italic;
+  font-size: clamp(25px, 4.7vw, 62px);
+  line-height: 1.1;
+  color: #f9dc8b;
+  text-shadow: 0 2px 1px #45340b;
+  white-space: nowrap;
+}
+.bowFrame { position: relative; flex: 0 0 var(--bow-width); width: var(--bow-width); height: 100%; z-index: 1; }
+.bow {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 100%;
+  max-width: none;
+  height: auto;
+  object-fit: contain;
+  transform: translateY(-26%);
+  transform-origin: 50% 26%;
+}
+.badge { display: inline-block; border-block: 1px solid #dfc377; padding: 5px 12px; background: #123b28; color: #f9dc8b; font-size: 12px; font-weight: 700; }
+@media (max-width: 380px) {
+  .ribbon { --bow-width: 112px; height: 80px; }
+  .tail span { font-size: 25px; }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  .ribbon { --bow-width: 110px; height: 70px; top: 48%; }
+  .tail span { font-size: 28px; }
+}

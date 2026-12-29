@@ -1,4 +1,5 @@
 "use client";
+import { FacilityAction } from "../facility-launch/FacilityLaunch";
 import { ManagedImage } from "@/components/shared/ManagedMedia";
 
 
@@ -237,14 +238,14 @@ export default function BanquetGallerySection({
                   >
                     <ArrowRight className="h-4 w-4" />
                   </button>
-                  <button
+                  <FacilityAction facility="banquet"
                     type="button"
                     onClick={() => onSelectSetup(activeItem)}
                     className="group min-h-[38px] inline-flex items-center gap-1.5 rounded-full bg-[#F5C724] px-4 py-2 text-xs font-extrabold text-[#122B21] hover:bg-[#FED93C] transition cursor-pointer"
                   >
                     <span>Book Similar Setup</span>
                     <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-                  </button>
+                  </FacilityAction>
                 </div>
               </div>
             </div>
@@ -324,7 +325,7 @@ export default function BanquetGallerySection({
                 >
                   <ArrowRight className="h-4 w-4" />
                 </button>
-                <button
+                <FacilityAction facility="banquet"
                   type="button"
                   onClick={() => {
                     closeLightbox();
@@ -334,7 +335,7 @@ export default function BanquetGallerySection({
                 >
                   <span>Book Setup</span>
                   <ArrowRight className="h-3.5 w-3.5" />
-                </button>
+                </FacilityAction>
               </div>
             </div>
           </div>

@@ -210,6 +210,7 @@ export default function CafeVisitUsSection({
           <div className={styles.slot}>
           <ManagedSurface as="div"
             ref={receiptRef}
+            data-phone-reveal
             className={styles.receipt+" text-[#122B21] space-y-4"}
             style={{backgroundImage:"url("+JSON.stringify(data.paperImageUrl||"/uploads/cafe/visit/paper-d4836fa6.png")+")"}}
           >

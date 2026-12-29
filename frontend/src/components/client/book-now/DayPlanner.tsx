@@ -1,4 +1,5 @@
 "use client";
+import { FacilityAction, FacilityActionLabel, LaunchBadge } from "../facility-launch/FacilityLaunch";
 import { ManagedSurface } from "@/components/shared/ManagedMedia";
 
 
@@ -92,15 +93,16 @@ export default function DayPlanner({services,items,today,packageId,onChange,onCh
         const added=list.filter(x=>x.service_slug===service.slug);
         const image=service.imageUrl||"/uploads/book-now/services/"+artwork[service.slug]+".png";
         return <article key={service.slug} ref={node=>{cards.current[service.slug]=node}} className={s.service} data-service={service.slug} data-open={active}>
-          <button type="button" className={s.pick} aria-expanded={active}
+          <FacilityAction preserveContent facility={service.slug} type="button" className={s.pick} aria-expanded={active}
             onClick={()=>{setExpanded(false);setOpen(active?undefined:{slug:service.slug});if(!active)scrollCard(service.slug)}}>
             <ManagedSurface as="span" className={s.photo} style={{backgroundImage:"url("+JSON.stringify(image)+")"}}/>
             <span className={s.name}><strong>{service.name}</strong>
+              <LaunchBadge facility={service.slug} />
               <span>{service.capability==="ENQUIRY_ONLY"?"Enquiry only · Up to "+(service.maxGuests||50)+" guests":service.startingPricePaise!=null?"From "+formatPaise(service.startingPricePaise)+" · "+service.priceUnit:service.actionLabel}</span>
               {added.map(a=><small key={a.clientId}>{dateLabel(a.booking_date)} · {range(a)}</small>)}
             </span>
-            <span className={s.add}>{active?"Close":added.length?"Add again":service.actionLabel||"Add"}</span>
-          </button>
+            <span className={s.add}><FacilityActionLabel facility={service.slug}>{active?"Close":added.length?"Add again":service.actionLabel||"Add"}</FacilityActionLabel></span>
+          </FacilityAction>
           {active&&<ServiceStepBooking service={service} today={today} initial={edit} key={edit?.clientId||"add"} onComplete={row=>{
             if(pending)return;
             onChange(edit?items.map(x=>x.clientId===row.clientId?row:x):[...items,row],!edit);

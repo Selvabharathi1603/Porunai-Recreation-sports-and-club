@@ -3,7 +3,6 @@ import { ManagedImage, ManagedSurface } from "@/components/shared/ManagedMedia";
 
 
 import React, { useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { getGsap } from "@/lib/gsap";
 import { API_BASE_URL } from "@/lib/api";
 import {
@@ -19,6 +18,7 @@ import Announcements from "../Announcements";
 import DayPlanner, { artwork } from "./DayPlanner";
 import ServiceStepBooking from "./ServiceStepBooking";
 import styles from "./Planner.module.css";
+import { FacilityAction, FacilityActionLabel, FacilityVisitLink, LaunchBadge } from "../facility-launch/FacilityLaunch";
 import BookNowCheckoutDrawer from "./BookNowCheckoutDrawer";
 import { clearBookingDraft, loadBookingDraft, saveBookingDraft } from "@/lib/bookingDraftStorage";
 
@@ -465,18 +465,18 @@ export default function BookNowExperience({ initialSnapshot }: BookNowExperience
             </div>
 
             {svcSec.showCafeVisitLink !== false && snap.cafeInfo && (
-              <Link
+              <FacilityVisitLink facility="cafe"
                 href={snap.cafeInfo.href || "/cafe"}
                 className="text-sm font-semibold text-[#F5C724] hover:underline underline-offset-4 min-h-[44px] inline-flex items-center"
               >
                 {svcSec.cafeLinkLabelEn || "Visit Café"} (Visit-Only)
-              </Link>
+              </FacilityVisitLink>
             )}
           </div>
 
           <div className={styles.deck}>
             {snap.services.map((svc) => (
-              <button key={svc.slug} type="button" data-kind={svc.slug}
+              <FacilityAction preserveContent facility={svc.slug} key={svc.slug} type="button" data-kind={svc.slug}
                 className={styles.ticket}
                 onPointerEnter={e=>{if(e.pointerType==="mouse") e.currentTarget.toggleAttribute("data-lit",true)}}
                 onPointerLeave={e=>{if(e.pointerType==="mouse") e.currentTarget.removeAttribute("data-lit")}}
@@ -489,6 +489,7 @@ export default function BookNowExperience({ initialSnapshot }: BookNowExperience
                   setSvcError("");
                 }}>
                 <span className={styles.passImage}>
+                  <LaunchBadge facility={svc.slug} />
                   <ManagedImage src={svc.imageUrl || "/uploads/book-now/services/"+artwork[svc.slug]+".png"} alt="" />
                   <span className={styles.window}>{svc.capability === "ENQUIRY_ONLY" ? "By enquiry" : "Book up to "+svc.horizonDays+" days ahead"}</span>
                 </span>
@@ -500,9 +501,9 @@ export default function BookNowExperience({ initialSnapshot }: BookNowExperience
                   <span>{svc.startingPricePaise !== null
                     ? <>From <strong>{formatPaise(svc.startingPricePaise)}</strong> {svc.priceUnit.startsWith("per ") ? "" : "/ "}{svc.priceUnit}</>
                     : "Custom quote"}</span>
-                  <span className={styles.action}>{svc.actionLabel}<span aria-hidden="true" className={styles.direction}/></span>
+                  <span className={styles.action}><FacilityActionLabel facility={svc.slug}>{svc.actionLabel}<span aria-hidden="true" className={styles.direction}/></FacilityActionLabel></span>
                 </span>
-              </button>
+              </FacilityAction>
             ))}
           </div>
           {!snap.services.length && <p role="status">No services are available for booking right now.</p>}
@@ -601,21 +602,21 @@ export default function BookNowExperience({ initialSnapshot }: BookNowExperience
                       </div>
 
                       <div className="px-5 pb-5 flex flex-wrap gap-2">
-                        <button
+                        <FacilityAction facility={combo.items.map(item => item.service_slug)}
                           type="button"
                           onClick={() => void handleOpenCombo(combo, false)}
                           className="flex-1 rounded-full bg-[#F5C724] py-2.5 min-h-[44px] text-xs font-bold text-[#122B21] cursor-pointer"
                         >
                           {combo.requires_approval ? "Request Combo" : "Book Combo"}
-                        </button>
+                        </FacilityAction>
                         {combo.allow_customise && (
-                          <button
+                          <FacilityAction facility={combo.items.map(item => item.service_slug)}
                             type="button"
                             onClick={() => void handleOpenCombo(combo, true)}
                             className="rounded-full border border-white/25 px-4 py-2.5 min-h-[44px] text-xs font-semibold text-white hover:border-[#F5C724] cursor-pointer"
                           >
                             Customise
-                          </button>
+                          </FacilityAction>
                         )}
                       </div>
                     </article>
@@ -685,7 +686,7 @@ export default function BookNowExperience({ initialSnapshot }: BookNowExperience
                     {snap.services.map(({slug,name}) => {
                       const active = qActivities.includes(slug);
                       return (
-                        <button
+                        <FacilityAction facility={slug}
                           key={slug}
                           type="button"
                           onClick={() =>
@@ -700,7 +701,7 @@ export default function BookNowExperience({ initialSnapshot }: BookNowExperience
                           }`}
                         >
                           {name}
-                        </button>
+                        </FacilityAction>
                       );
                     })}
                   </div>

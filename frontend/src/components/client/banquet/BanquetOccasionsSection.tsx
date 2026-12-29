@@ -1,4 +1,5 @@
 "use client";
+import { FacilityAction } from "../facility-launch/FacilityLaunch";
 import { ManagedImage, useManagedMedia } from "@/components/shared/ManagedMedia";
 
 
@@ -249,7 +250,7 @@ export default function BanquetOccasionsSection({
               </div>
 
               {/* RIGHT: Full Unclipped Banquet Hall Transformation Preview */}
-              <div className="lg:col-span-7 space-y-2.5 sm:space-y-3">
+              <div data-phone-reveal className="lg:col-span-7 space-y-2.5 sm:space-y-3">
                 <div className="relative h-[185px] sm:h-[260px] lg:h-[min(370px,46svh)] w-full overflow-hidden rounded-2xl border border-white/15 bg-[#0B1B14] shadow-[0_20px_54px_rgba(7,19,14,0.6)]">
                   {items.map((item, idx) => {
                     const isShown = idx === safeIdx;
@@ -291,14 +292,14 @@ export default function BanquetOccasionsSection({
                     </p>
                   </div>
 
-                  <button
+                  <FacilityAction facility="banquet"
                     type="button"
                     onClick={() => onEnquireOccasion(activeItem)}
                     className="group shrink-0 inline-flex items-center justify-center gap-2 rounded-full bg-[#F5C724] px-5 py-2.5 text-xs sm:text-sm font-extrabold text-[#122B21] shadow-lg transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#FED93C] active:scale-[0.98] cursor-pointer"
                   >
                     <span>Enquire on WhatsApp</span>
                     <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-                  </button>
+                  </FacilityAction>
                 </div>
               </div>
             </div>

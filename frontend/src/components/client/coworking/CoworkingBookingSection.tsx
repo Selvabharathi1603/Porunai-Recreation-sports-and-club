@@ -1,4 +1,5 @@
 "use client";
+import { FacilityAction } from "../facility-launch/FacilityLaunch";
 import { ManagedImage } from "@/components/shared/ManagedMedia";
 
 
@@ -871,7 +872,7 @@ export default function CoworkingBookingSection({
                 </div>
 
                 <div className="space-y-2.5 pt-2">
-                  <button
+                  <FacilityAction facility="coworking"
                     type="button"
                     disabled={submittingEnquiry || remainingCapacity <= 0}
                     onClick={handleProceedToPayment}
@@ -888,7 +889,7 @@ export default function CoworkingBookingSection({
                         : "Sign In & Continue"}
                     </span>
                     <ArrowRight className="h-4 w-4" />
-                  </button>
+                  </FacilityAction>
                 </div>
 
                 {sectionData?.cancellationPolicy ? (
