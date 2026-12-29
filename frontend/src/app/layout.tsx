@@ -6,6 +6,9 @@ import { ToastProvider } from "@/components/shared/ToastContext";
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://porunaiclub.in";
 
 export const metadata: Metadata = {
+  icons: {
+    icon: [{ url: "/porunai-goat-tab.png?v=5", sizes: "64x64", type: "image/png" }],
+  },
   metadataBase: new URL(SITE_URL),
   title: {
     default: "Porunai Sports & Recreation Club | Tirunelveli",
