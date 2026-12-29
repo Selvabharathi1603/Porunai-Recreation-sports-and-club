@@ -3,7 +3,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { ToastProvider } from "@/components/shared/ToastContext";
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://porunaiclub.in";
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://porunaisportsandrecreationclub.com").replace(/\/+$/, "");
+const SHARE_IMAGE = new URL("/porunai-share.jpg?v=1", SITE_URL).href;
 
 export const metadata: Metadata = {
   icons: {
@@ -27,12 +28,14 @@ export const metadata: Metadata = {
     title: "Porunai Sports & Recreation Club | Tirunelveli",
     description:
       "FIFA-standard turf, swimming pool, co-working space, mini banquet, and refuel cafe in Tirunelveli.",
+    images: [{ url: SHARE_IMAGE, width: 1200, height: 630, type: "image/jpeg", alt: "Porunai Sports & Recreation Club in Tirunelveli" }],
   },
   twitter: {
     card: "summary_large_image",
     title: "Porunai Sports & Recreation Club | Tirunelveli",
     description:
       "FIFA-standard turf, swimming pool, co-working space, mini banquet, and refuel cafe in Tirunelveli.",
+    images: [{ url: SHARE_IMAGE, alt: "Porunai Sports & Recreation Club in Tirunelveli" }],
   },
   robots: {
     index: true,
