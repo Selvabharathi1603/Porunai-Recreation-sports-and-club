@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { API_BASE_URL } from "@/lib/api";
 import { Edit, Records, Row, Sheet, request, stamp, useData } from "./Kit";
 import { Destination, Go } from "./registry";
 export function Studio({
@@ -23,7 +22,7 @@ export function Studio({
     .filter(
       (m) =>
         m.parent === "cms" ||
-        ["passes", "cafe", "cowork", "banquet"].includes(m.id),
+        ["cafe", "cowork", "banquet"].includes(m.id),
     )
     .filter((m) => m.title.toLowerCase().includes(q.toLowerCase()));
   return (
@@ -114,97 +113,6 @@ export function Studio({
           {!pages.length && <p>No matching pages.</p>}
         </>
       )}
-    </div>
-  );
-}
-export function Library() {
-  const [q, search] = useState(""),
-    [message, set] = useState(""),
-    [busy, sending] = useState(false);
-  const { data, bar, reload } = useData<{ items: Row[] }>(
-    "admin/media/library?q=" + encodeURIComponent(q),
-  );
-  return (
-    <div className="stack">
-      {bar}
-      <div className="tools">
-        <input
-          type="search"
-          placeholder="Search files"
-          aria-label="Search files"
-          onChange={(e) => search(e.target.value)}
-        />
-        <label>
-          Upload media
-          <input
-            disabled={busy}
-            type="file"
-            accept="image/*,video/*"
-            onChange={async (e) => {
-              const file = e.target.files?.[0];
-              if (!file) return;
-              if (file.size > 45 * 1024 ** 2) {
-                set("Choose a file under 45 MB");
-                return;
-              }
-              sending(true);
-              set("Uploading…");
-              try {
-                const dataBase64 = await new Promise((resolve, reject) => {
-                  const reader = new FileReader();
-                  reader.onload = () => resolve(reader.result);
-                  reader.onerror = () => reject(Error("Cannot read file"));
-                  reader.readAsDataURL(file);
-                });
-                await request("admin/upload", {
-                  filename: file.name,
-                  dataBase64,
-                });
-                set("Upload complete");
-                reload();
-              } catch (err) {
-                set((err as Error).message);
-              } finally {
-                sending(false);
-              }
-            }}
-          />
-        </label>
-      </div>
-      <span role="status">{message}</span>
-      <div className="tiles">
-        {data?.items.map((m) => (
-          <section key={m.url} className="panel">
-            <a
-              href={
-                m.url.startsWith("/uploads/") ? API_BASE_URL + m.url : m.url
-              }
-              target="_blank"
-              rel="noreferrer"
-            >
-              {m.name}
-            </a>
-            <small>
-              {m.type} · {m.sectionTag}
-            </small>
-            <button
-              onClick={async () => {
-                try {
-                  const d = await request(
-                    "admin/media/usage?url=" + encodeURIComponent(m.url),
-                  );
-                  set(m.name + " · " + d.usages.length + " references found");
-                } catch (e) {
-                  set((e as Error).message);
-                }
-              }}
-            >
-              Check usage
-            </button>
-          </section>
-        ))}
-      </div>
-      {data && !data.items.length && <p>No matching files.</p>}
     </div>
   );
 }

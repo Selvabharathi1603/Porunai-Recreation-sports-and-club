@@ -1,4 +1,5 @@
 "use client";
+import CmsEditorWorkspace from "./CmsEditorWorkspace";
 import {staffFetch} from '../staffFetch';
 
 import { API_BASE_URL } from "@/lib/api";
@@ -7,33 +8,23 @@ import {
   Eye,
   EyeOff,
   ExternalLink,
-  Image as ImageIcon,
+
   Loader2,
   MessageCircle,
   RefreshCw,
   Save,
-  Shield,
-  Trash2,
-  Upload,
+
+
+
 } from "lucide-react";
 import Image from "next/image";
 import {defaults,fields,type Panel,type Fields} from "@/components/client/turf/presentation";
 import { useToast } from "@/components/shared/ToastContext";
-import { formatBytes, prepareUploadPayload } from "@/lib/mediaCompress";
+import { prepareUploadPayload } from "@/lib/mediaCompress";
 
 const API_BASE = API_BASE_URL;
 
-type CmsStudioTab = "booking_ui" | Panel | "whatsapp" | "media" | "footer";
-
-interface MediaAssetRow {
-  id: string;
-  url: string;
-  filename: string;
-  section_tag: string;
-  alt_text: string;
-  is_protected: boolean;
-  created_at: string;
-}
+type CmsStudioTab = "booking_ui" | Panel | "whatsapp" | "footer";
 
 const DEFAULT_BOOKING_UI: Record<string, string> = {
   headingEn: "Book Porunai Turf",
@@ -149,19 +140,13 @@ export default function TurfCmsStudio() {
   );
   const [waDispatchMode, setWaDispatchMode] = useState<"AUTO" | "MANUAL">("AUTO");
 
-  // Media Assets
-  const [mediaAssets, setMediaAssets] = useState<MediaAssetRow[]>([]);
-  const [uploadingMedia, setUploadingMedia] = useState(false);
-  const [newAssetAlt, setNewAssetAlt] = useState("");
-
   const loadAll = useCallback(async () => {
     setLoading(true);
     setReady(false);
     try {
-      const [cmsRes, intRes, mediaRes] = await Promise.all([
+      const [cmsRes, intRes] = await Promise.all([
         staffFetch(`${API_BASE}/api/turf/cms`),
         staffFetch(`${API_BASE}/api/admin/integrations`),
-        staffFetch(`${API_BASE}/api/admin/turf/media`),
       ]);
 
       if (!cmsRes.ok) throw new Error("Could not load the saved Turf settings.");
@@ -204,10 +189,6 @@ export default function TurfCmsStudio() {
         }
       }
 
-      if (mediaRes.ok) {
-        const mData = await mediaRes.json();
-        setMediaAssets(mData.assets || []);
-      }
     } catch {
       showToast("Could not load CMS Studio data from backend.", "error");
     } finally {
@@ -259,22 +240,6 @@ export default function TurfCmsStudio() {
     if (!res.ok || !data.url) throw new Error(data.error || "Upload failed");
 
     const fullUrl = data.url.startsWith("http") ? data.url : `${API_BASE}${data.url}`;
-    await staffFetch(`${API_BASE}/api/admin/turf/media`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        url: fullUrl,
-        filename: data.filename || prepared.filename,
-        section_tag: sectionTag,
-        alt_text: altText || file.name,
-      }),
-    });
-    if (prepared.compressed) {
-      showToast(
-        `Compressed ${formatBytes(prepared.originalBytes)} → ${formatBytes(prepared.compressedBytes)} (${prepared.savingsPercent}% saved)`,
-        "success"
-      );
-    }
     return fullUrl;
   };
 
@@ -299,29 +264,9 @@ export default function TurfCmsStudio() {
     }
   };
 
-  const deleteMediaAsset = async (asset: MediaAssetRow) => {
-    if (asset.is_protected) {
-      showToast("Protected shared asset cannot be deleted.", "error");
-      return;
-    }
-    try {
-      const res = await staffFetch(`${API_BASE}/api/admin/turf/media/${asset.id}`, {
-        method: "DELETE",
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        showToast(data.error || "Cannot delete asset.", "error");
-        return;
-      }
-      setMediaAssets((prev) => prev.filter((x) => x.id !== asset.id));
-      showToast("Unused asset deleted.", "success");
-    } catch {
-      showToast("Delete failed.", "error");
-    }
-  };
-
   return (
-    <div className="space-y-6 text-white">
+    <CmsEditorWorkspace page="turf" enabled={!loading && ["hero", "arena", "facilities"].includes(activeTab)} section={activeTab} data={{ hero: { ...content.hero, is_visible: shown.hero }, arena: { ...content.arena, is_visible: shown.arena }, facilities: { ...content.facilities, is_visible: shown.facilities } }}>
+<div className="space-y-6 text-white">
       {/* Header */}
       <div className="rounded-3xl border border-white/15 bg-[#142D27]/75 backdrop-blur-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -362,7 +307,7 @@ export default function TurfCmsStudio() {
             ["booking_ui", "Booking Flow"],
             ["facilities", "Facilities Menu · Sitewide"],
             ["whatsapp", "WhatsApp Templates"],
-            ["media", "Media Library"],
+
             ["footer", "Footer"],
           ] as [CmsStudioTab, string][]
         ).map(([id, label]) => (
@@ -548,107 +493,6 @@ export default function TurfCmsStudio() {
             </div>
           )}
 
-          {/* MEDIA LIBRARY */}
-          {activeTab === "media" && (
-            <div className="rounded-3xl border border-white/15 bg-[#142D27]/70 backdrop-blur-xl p-6 space-y-5">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-4">
-                <div>
-                  <h3 className="text-base font-bold flex items-center gap-2">
-                    <ImageIcon className="w-4 h-4 text-[#FED93C]" /> Protected Turf Media Library
-                  </h3>
-                  <p className="text-xs text-[#ADC6BC]">
-                    Upload, preview, copy URLs, and manage unused assets. Protected shared club assets cannot be deleted.
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="text"
-                    placeholder="Alt text for upload..."
-                    value={newAssetAlt}
-                    onChange={(e) => setNewAssetAlt(e.target.value)}
-                    className="rounded-xl border border-white/15 bg-[#0B1F19]/85 px-3 py-2 text-xs text-white"
-                  />
-                  <label className="inline-flex items-center gap-1.5 rounded-xl bg-[#FED93C] text-[#0B1F19] px-4 py-2 text-xs font-extrabold cursor-pointer hover:brightness-105">
-                    <Upload className="w-3.5 h-3.5" />
-                    {uploadingMedia ? "Uploading..." : "Upload Media"}
-                    <input
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      onChange={async (e) => {
-                        const file = e.target.files?.[0];
-                        if (!file) return;
-                        setUploadingMedia(true);
-                        try {
-                          await uploadFileToServer(file, "turf_cms", newAssetAlt);
-                          setNewAssetAlt("");
-                          showToast("Media asset uploaded & registered.", "success");
-                          await loadAll();
-                        } catch {
-                          showToast("Media upload failed.", "error");
-                        } finally {
-                          setUploadingMedia(false);
-                        }
-                      }}
-                    />
-                  </label>
-                </div>
-              </div>
-
-              {mediaAssets.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-white/15 p-8 text-center text-xs text-[#ADC6BC]">
-                  No uploaded assets in library yet. Upload an image above to register it here.
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {mediaAssets.map((a) => (
-                    <div
-                      key={a.id}
-                      className="rounded-2xl border border-white/15 bg-[#0B1F19]/75 overflow-hidden flex flex-col"
-                    >
-                      <div className="h-36 bg-[#06130F] relative">
-                        <Image unoptimized fill src={a.url} alt={a.alt_text || a.filename} className="w-full h-full object-cover" />
-                        {a.is_protected && (
-                          <span className="absolute top-2 left-2 inline-flex items-center gap-1 rounded-full bg-[#0B1F19]/90 border border-[#FED93C]/40 px-2 py-0.5 text-[10px] font-bold text-[#FED93C]">
-                            <Shield className="w-3 h-3" /> Protected
-                          </span>
-                        )}
-                      </div>
-                      <div className="p-3 space-y-2 flex-1 flex flex-col justify-between">
-                        <div>
-                          <div className="text-xs font-bold text-white truncate">{a.filename}</div>
-                          <div className="text-[11px] text-[#ADC6BC] truncate">
-                            {a.section_tag} • {a.alt_text || "No alt text"}
-                          </div>
-                        </div>
-                        <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/10">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              navigator.clipboard?.writeText(a.url);
-                              showToast("Image URL copied.", "success");
-                            }}
-                            className="text-[11px] font-semibold text-[#FED93C] hover:underline"
-                          >
-                            Copy URL
-                          </button>
-                          <button
-                            type="button"
-                            disabled={a.is_protected}
-                            onClick={() => void deleteMediaAsset(a)}
-                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-300 disabled:opacity-40 hover:underline"
-                          >
-                            <Trash2 className="w-3 h-3" /> Delete
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
           {activeTab === "footer" && (
             <div>
               <div className="rounded-3xl border border-white/15 bg-[#142D27]/70 p-6 space-y-4">
@@ -678,6 +522,7 @@ export default function TurfCmsStudio() {
         </>
       )}
     </div>
+</CmsEditorWorkspace>
   );
 }
 

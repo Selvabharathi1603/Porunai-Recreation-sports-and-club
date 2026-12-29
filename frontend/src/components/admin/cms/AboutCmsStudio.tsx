@@ -1,4 +1,5 @@
 "use client";
+import CmsEditorWorkspace from "./CmsEditorWorkspace";
 import {staffFetch} from '../staffFetch';
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
@@ -13,13 +14,11 @@ import {
   History,
   Image as ImageIcon,
   Link2,
-  Monitor,
   Plus,
   RotateCcw,
   Save,
   Search,
   Send,
-  Smartphone,
   Trash2,
   Upload,
   AlertTriangle,
@@ -27,7 +26,8 @@ import {
 } from "lucide-react";
 import { apiUrl } from "@/lib/api";
 import { useToast } from "@/components/shared/ToastContext";
-import AboutExperience from "@/components/client/about/AboutExperience";
+import { prepareUploadPayload } from "@/lib/mediaCompress";
+
 import {
   AboutBenefitItem,
   AboutBundle,
@@ -87,7 +87,7 @@ export default function AboutCmsStudio() {
   const [revisions, setRevisions] = useState<RevisionRow[]>([]);
   const [dirtySection, setDirtySection] = useState(false);
 
-  const [previewMode, setPreviewMode] = useState<"off" | "desktop" | "mobile">("off");
+
   const [showHistory, setShowHistory] = useState(false);
 
   // Media Picker Modal
@@ -96,8 +96,6 @@ export default function AboutCmsStudio() {
     allowVideo?: boolean;
     onSelect: (url: string) => void;
   } | null>(null);
-  const [mediaList, setMediaList] = useState<MediaAssetRow[]>([]);
-  const [mediaLoading, setMediaLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
 
   const loadStudio = useCallback(async () => {
@@ -126,46 +124,24 @@ export default function AboutCmsStudio() {
     return () => window.clearTimeout(t);
   }, [loadStudio]);
 
-  const loadMedia = useCallback(async () => {
-    setMediaLoading(true);
-    try {
-      const res = await staffFetch(apiUrl("/api/admin/about/media"), {
-        credentials: "include",
-        cache: "no-store",
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setMediaList(Array.isArray(data.items) ? data.items : []);
-      }
-    } finally {
-      setMediaLoading(false);
-    }
-  }, []);
-
   const openMediaPicker = (
     label: string,
     onSelect: (url: string) => void,
     allowVideo = true
   ) => {
     setMediaTarget({ label, onSelect, allowVideo });
-    void loadMedia();
   };
 
   const handleUploadFile = async (file: File) => {
     setUploading(true);
     try {
-      const base64 = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result || ""));
-        reader.onerror = () => reject(new Error("Failed to read file"));
-        reader.readAsDataURL(file);
-      });
+      const { filename, dataBase64: base64 } = await prepareUploadPayload(file);
       const res = await staffFetch(apiUrl("/api/admin/about/media/upload"), {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          filename: file.name,
+          filename,
           dataBase64: base64,
           sectionTag: `about/${activeTab}`,
           allowVideo: mediaTarget?.allowVideo !== false,
@@ -174,7 +150,6 @@ export default function AboutCmsStudio() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Upload failed");
       showToast("Media uploaded cleanly.", "success");
-      await loadMedia();
       if (mediaTarget) {
         mediaTarget.onSelect(data.url);
         setMediaTarget(null);
@@ -183,28 +158,6 @@ export default function AboutCmsStudio() {
       showToast(err instanceof Error ? err.message : "Upload failed", "error");
     } finally {
       setUploading(false);
-    }
-  };
-
-  const handleDeleteMedia = async (url: string) => {
-    try {
-      const res = await staffFetch(apiUrl("/api/admin/about/media"), {
-        method: "DELETE",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url }),
-      });
-      const data = await res.json();
-      if (res.status === 409) {
-        const refs = Array.isArray(data.usages) ? data.usages.slice(0, 3).join(", ") : "active content";
-        showToast(`In use (${refs}) — unlink before deleting.`, "error");
-        return;
-      }
-      if (!res.ok) throw new Error(data.error || "Delete failed");
-      showToast("Unused media removed.", "success");
-      await loadMedia();
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : "Delete failed", "error");
     }
   };
 
@@ -520,13 +473,14 @@ export default function AboutCmsStudio() {
   };
 
   return (
-    <div className="space-y-5">
+    <CmsEditorWorkspace page="about" data={previewBundle} section={activeTab}>
+<div className="space-y-5">
       {/* Sticky Toolbar */}
       <div className="sticky top-0 z-20 rounded-2xl border border-white/12 bg-[#0b181f]/95 backdrop-blur p-4 flex flex-wrap items-center justify-between gap-3 shadow-lg">
         <div>
           <div className="flex items-center gap-2.5">
             <h2 className="text-base sm:text-lg font-bold text-white">
-              About Us · CMS Studio
+              About page content
             </h2>
             {dirtySection && (
               <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30">
@@ -553,32 +507,7 @@ export default function AboutCmsStudio() {
             {saving ? "Saving..." : "Save Draft"}
           </button>
 
-          <div className="inline-flex rounded-xl border border-white/15 overflow-hidden">
-            <button
-              type="button"
-              onClick={() => setPreviewMode((m) => (m === "desktop" ? "off" : "desktop"))}
-              className={`inline-flex items-center gap-1 px-3 py-2 text-xs font-semibold ${
-                previewMode === "desktop"
-                  ? "bg-[#F5C724] text-[#0B1B14]"
-                  : "bg-[#0f1e26] text-white/80 hover:text-white"
-              }`}
-            >
-              <Monitor className="w-3.5 h-3.5" />
-              Desktop
-            </button>
-            <button
-              type="button"
-              onClick={() => setPreviewMode((m) => (m === "mobile" ? "off" : "mobile"))}
-              className={`inline-flex items-center gap-1 px-3 py-2 text-xs font-semibold border-l border-white/15 ${
-                previewMode === "mobile"
-                  ? "bg-[#F5C724] text-[#0B1B14]"
-                  : "bg-[#0f1e26] text-white/80 hover:text-white"
-              }`}
-            >
-              <Smartphone className="w-3.5 h-3.5" />
-              Mobile
-            </button>
-          </div>
+
 
           <button
             type="button"
@@ -611,29 +540,7 @@ export default function AboutCmsStudio() {
       </div>
 
       {/* Inline Preview Drawer */}
-      {previewMode !== "off" && (
-        <div className="rounded-2xl border border-[#F5C724]/40 bg-[#07110C] p-4 space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[#F5C724]">
-              Live Draft Preview ({previewMode === "mobile" ? "390px Mobile" : "Desktop"})
-            </span>
-            <button
-              type="button"
-              onClick={() => setPreviewMode("off")}
-              className="text-xs text-white/70 hover:text-white inline-flex items-center gap-1"
-            >
-              <X className="w-4 h-4" /> Close Preview
-            </button>
-          </div>
-          <div
-            className={`mx-auto rounded-xl overflow-hidden border border-white/15 max-h-[70vh] overflow-y-auto ${
-              previewMode === "mobile" ? "w-[390px]" : "w-full"
-            }`}
-          >
-            <AboutExperience bundle={previewBundle} isPreview />
-          </div>
-        </div>
-      )}
+
 
       {/* Revisions Panel */}
       {showHistory && (
@@ -1302,7 +1209,7 @@ export default function AboutCmsStudio() {
           <div className="w-full max-w-3xl rounded-2xl border border-white/15 bg-[#0b181f] p-5 space-y-4 max-h-[85vh] flex flex-col">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-white">
-                Media Library · {mediaTarget.label}
+                Upload · {mediaTarget.label}
               </h3>
               <button
                 type="button"
@@ -1328,56 +1235,12 @@ export default function AboutCmsStudio() {
               />
             </label>
 
-            <div className="flex-1 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 gap-3 pr-1">
-              {mediaLoading ? (
-                <p className="col-span-full text-xs text-white/60">Loading media...</p>
-              ) : (
-                mediaList.map((m) => {
-                  const resolved = resolveAboutMediaUrl(m.url);
-                  return (
-                    <div
-                      key={m.url}
-                      className="rounded-xl border border-white/12 bg-[#0f1e26] overflow-hidden flex flex-col"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => {
-                          mediaTarget.onSelect(m.url);
-                          setMediaTarget(null);
-                        }}
-                        className="h-28 w-full bg-[#122B21] flex items-center justify-center overflow-hidden"
-                      >
-                        {m.type === "model" ? (
-                          <span className="text-xs font-bold text-[#F5C724] px-2 text-center">
-                            3D GLB · {m.name}
-                          </span>
-                        ) : (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img src={resolved} alt={m.altText || m.name} className="w-full h-full object-cover" />
-                        )}
-                      </button>
-                      <div className="p-2 flex items-center justify-between gap-1 text-[11px]">
-                        <span className="truncate text-white/80" title={m.name}>
-                          {m.name}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => void handleDeleteMedia(m.url)}
-                          title="Delete if unused"
-                          className="text-rose-300/80 hover:text-rose-300 p-1"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })
-              )}
-            </div>
+
           </div>
         </div>
       )}
     </div>
+</CmsEditorWorkspace>
   );
 }
 

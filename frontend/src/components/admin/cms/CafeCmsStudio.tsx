@@ -1,11 +1,11 @@
 "use client";
+import CmsEditorWorkspace from "./CmsEditorWorkspace";
 import {staffFetch} from '../staffFetch';
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { API_BASE_URL } from "@/lib/api";
 import { useToast } from "@/components/shared/ToastContext";
-import CafeExperience from "@/components/client/cafe/CafeExperience";
+
 import {
   CafeCategory,
   CafeClosedDate,
@@ -15,7 +15,6 @@ import {
   CafeGalleryItem,
   CafeHeroCms,
   CafeItem,
-  CafeMediaItem,
   CafeMenuBookCms,
   CafeMotionPreset,
   CafeMotionSettingsCms,
@@ -62,7 +61,7 @@ const INPUT_CLS =
 export default function CafeCmsStudio() {
   const { showToast } = useToast();
   const [activeTab, setActiveTab] = useState<CafeAdminTab>("hero");
-  const [previewMode, setPreviewMode] = useState<"off" | "desktop" | "mobile">("off");
+
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -72,7 +71,6 @@ export default function CafeCmsStudio() {
   const [hasServerDraft, setHasServerDraft] = useState(false);
   const savedRevision = React.useRef(1);
   const [currentRevision, setCurrentRevision] = useState(1);
-  const [publishedRevision, setPublishedRevision] = useState(1);
 
   const [hero, setHero] = useState<CafeHeroCms | null>(null);
   const [menuBook, setMenuBook] = useState<CafeMenuBookCms | null>(null);
@@ -91,7 +89,6 @@ export default function CafeCmsStudio() {
   const [closedDates, setClosedDates] = useState<CafeClosedDate[]>([]);
   const [revisions, setRevisions] = useState<RevisionRow[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditRow[]>([]);
-  const [mediaLibrary, setMediaLibrary] = useState<CafeMediaItem[]>([]);
 
   const [newClosedDate, setNewClosedDate] = useState("");
   const [newClosedReason, setNewClosedReason] = useState("");
@@ -128,10 +125,8 @@ export default function CafeCmsStudio() {
       setHasServerDraft(Boolean(data.hasDraftChanges));
       savedRevision.current=Number(data.currentRevision || 1);
       setCurrentRevision(savedRevision.current);
-      setPublishedRevision(Number(data.publishedRevision || 1));
       setRevisions(Array.isArray(data.revisions) ? data.revisions : []);
       setAuditLogs(Array.isArray(data.auditLogs) ? data.auditLogs : []);
-      setMediaLibrary(Array.isArray(data.mediaLibrary) ? data.mediaLibrary : []);
       setHasUnsavedLocal(false);
     } catch (err) {
       showToast(err instanceof Error ? err.message : "Failed to load Café CMS", "error");
@@ -151,18 +146,6 @@ export default function CafeCmsStudio() {
     }, 0);
     return () => window.clearTimeout(timer);
   }, [fetchCmsState]);
-
-  const refreshMedia = useCallback(async () => {
-    try {
-      const res = await staffFetch(`${API_BASE_URL}/api/admin/cafe/media`, {
-        credentials: "include",
-        cache: "no-store",
-      });
-      if (!res.ok) return;
-      const data = await res.json();
-      setMediaLibrary(Array.isArray(data.items) ? data.items : []);
-    } catch {}
-  }, []);
 
   const saveSection = async (sectionKey: string, payload: unknown): Promise<boolean> => {
     setSaving(true);
@@ -327,13 +310,14 @@ export default function CafeCmsStudio() {
   }
 
   return (
-    <div className="space-y-5">
+    <CmsEditorWorkspace page="cafe" data={previewSnapshot} section={activeTab}>
+<div className="space-y-5">
       {/* Sticky Toolbar */}
       <div className="sticky top-2 z-30 rounded-2xl border border-[#F5C724]/30 bg-[#0B1B14]/95 backdrop-blur-xl p-4 shadow-2xl space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2.5">
             <span className="rounded-full border border-[#F5C724]/45 bg-[#122B21] px-3 py-1 text-[11px] font-bold text-[#F5C724]">
-              Rev #{publishedRevision} Live · Visit-Only
+              Published · Visit-only café
             </span>
             {hasUnsavedLocal ? (
               <span className="rounded-full border border-amber-400/50 bg-amber-500/15 px-3 py-1 text-[11px] font-semibold text-amber-200">
@@ -348,47 +332,11 @@ export default function CafeCmsStudio() {
                 Synced with Live
               </span>
             )}
-            <Link
-              href="/cafe"
-              target="_blank"
-              className="rounded-full border border-[#F5C724]/45 bg-[#122B21] px-3 py-1 text-[11px] font-bold text-[#F5C724] hover:bg-[#17362A]"
-            >
-              View Live Café Page
-            </Link>
+
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex rounded-full border border-white/15 bg-[#122B21] p-0.5">
-              <button
-                type="button"
-                onClick={() => setPreviewMode("off")}
-                className={`rounded-full px-3 py-1 text-[11px] font-semibold cursor-pointer ${
-                  previewMode === "off" ? "bg-white/15 text-white" : "text-white/70"
-                }`}
-              >
-                Edit
-              </button>
-              <button
-                type="button"
-                onClick={() => setPreviewMode("desktop")}
-                aria-label="Desktop preview"
-                className={`rounded-full px-3 py-1 text-[11px] font-semibold cursor-pointer ${
-                  previewMode === "desktop" ? "bg-[#F5C724] text-[#122B21]" : "text-white/70"
-                }`}
-              >
-                Desktop Preview
-              </button>
-              <button
-                type="button"
-                onClick={() => setPreviewMode("mobile")}
-                aria-label="Mobile preview"
-                className={`rounded-full px-3 py-1 text-[11px] font-semibold cursor-pointer ${
-                  previewMode === "mobile" ? "bg-[#F5C724] text-[#122B21]" : "text-white/70"
-                }`}
-              >
-                Mobile Preview
-              </button>
-            </div>
+
 
             {hasServerDraft && (
               <button
@@ -435,17 +383,7 @@ export default function CafeCmsStudio() {
       </div>
 
       {/* Live Preview */}
-      {previewMode !== "off" ? (
-        <div className="rounded-2xl border border-[#F5C724]/30 bg-[#081510] p-4 flex justify-center overflow-clip">
-          <div
-            className={`border border-white/20 rounded-2xl overflow-clip shadow-2xl ${
-              previewMode === "mobile" ? "w-[390px]" : "w-full max-w-[1280px]"
-            }`}
-          >
-            <CafeExperience initialSnapshot={previewSnapshot} isPreview />
-          </div>
-        </div>
-      ) : (
+      (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           {/* 6 Section Tabs */}
           <div className="lg:col-span-3 space-y-1.5">
@@ -534,8 +472,6 @@ export default function CafeCmsStudio() {
                       setHasUnsavedLocal(true);
                       setHero({ ...hero, desktopImageUrl: url });
                     }}
-                    mediaLibrary={mediaLibrary}
-                    onMediaChanged={refreshMedia}
                   />
                   <CafeMediaPicker
                     label="Mobile Hero Backdrop"
@@ -545,8 +481,6 @@ export default function CafeCmsStudio() {
                       setHasUnsavedLocal(true);
                       setHero({ ...hero, mobileImageUrl: url });
                     }}
-                    mediaLibrary={mediaLibrary}
-                    onMediaChanged={refreshMedia}
                   />
                 </div>
 
@@ -698,8 +632,6 @@ export default function CafeCmsStudio() {
                           next[di] = { ...drink, focalX: fx, focalY: fy };
                           setHero({ ...hero, heroDrinks: next });
                         }}
-                        mediaLibrary={mediaLibrary}
-                        onMediaChanged={refreshMedia}
                       />
                     </div>
                   ))}
@@ -716,9 +648,7 @@ export default function CafeCmsStudio() {
                 }}
                 categories={categories}
                 items={items}
-                mediaLibrary={mediaLibrary}
                 onRefresh={loadAll}
-                onRefreshMedia={refreshMedia}
                 onSaveMenuBookSection={async () => {
                   await saveSection("menu_book", menuBook);
                 }}
@@ -949,8 +879,6 @@ export default function CafeCmsStudio() {
                             });
                             await loadAll();
                           }}
-                          mediaLibrary={mediaLibrary}
-                          onMediaChanged={refreshMedia}
                         />
                       </div>
                     ))}
@@ -1213,8 +1141,6 @@ export default function CafeCmsStudio() {
                             });
                             await loadAll();
                           }}
-                          mediaLibrary={mediaLibrary}
-                          onMediaChanged={refreshMedia}
                         />
                       </div>
                     ))}
@@ -1316,7 +1242,6 @@ export default function CafeCmsStudio() {
                       onChange={e=>{setHasUnsavedLocal(true);setVisitUs({...visitUs,[key]:e.target.value})}}/></label>)}
                   {([["printerImageUrl","Receipt printer"],["paperImageUrl","Paper texture"]] as const).map(([key,label])=>
                     <CafeMediaPicker key={key} label={label} sectionTag="cafe/visit" value={visitUs[key]||""}
-                      mediaLibrary={mediaLibrary} onMediaChanged={refreshMedia}
                       onChange={url=>{setHasUnsavedLocal(true);setVisitUs({...visitUs,[key]:url})}}/>)}
                 </div>
                 {/* Weekly Hours */}
@@ -1615,7 +1540,8 @@ export default function CafeCmsStudio() {
             )}
           </div>
         </div>
-      )}
+      )
     </div>
+</CmsEditorWorkspace>
   );
 }

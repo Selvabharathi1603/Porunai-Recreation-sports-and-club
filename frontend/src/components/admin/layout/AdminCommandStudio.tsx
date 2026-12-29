@@ -7,7 +7,7 @@ import { StaffUser } from "./AdminTypes";
 import { allowed, selected, Go } from "./registry";
 import { request, Row } from "./Kit";
 import { Dashboard, Desk, Agenda } from "./Desk";
-import { Studio, ListPanel, Library } from "./Panels";
+import { Studio, ListPanel } from "./Panels";
 import AdminSidebar from "./AdminSidebar";
 import UnifiedDeskPanel from "./UnifiedDeskPanel";
 import TurfManagementStudio, {
@@ -99,6 +99,31 @@ export default function AdminCommandStudio() {
   const items = user ? allowed(user) : [],
     current = items.find((m) => m.id === id) || items[0];
   const has = (key: string) => items.some((m) => m.id === key);
+  useEffect(() => {
+    const root = host.current;
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (!root || motion.matches || typeof IntersectionObserver === "undefined") return;
+    const seen = new WeakSet<Element>();
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        entry.target.classList.add("adminScrollEnter");
+        observer.unobserve(entry.target);
+      }
+    }, { threshold: 0.08 });
+    const register = () => {
+      root.querySelectorAll(".cmsEditorPane > div > div, .workspace main .panel").forEach(el => {
+        if (!seen.has(el)) { seen.add(el); observer.observe(el); }
+      });
+    };
+    let pending = 0;
+    const changes = new MutationObserver(() => {
+      if (!pending) pending = requestAnimationFrame(() => { pending = 0; register(); });
+    });
+    register();
+    changes.observe(root, { childList: true, subtree: true });
+    return () => { changes.disconnect(); observer.disconnect(); cancelAnimationFrame(pending); };
+  }, [id]);
   useEffect(() => {
     let alive = true;
     let version = 0;
@@ -279,7 +304,6 @@ export default function AdminCommandStudio() {
     if (k === "cms" || k === "settings")
       return <Studio items={items} go={go} settings={k === "settings"} />;
     if (k === "website-images") return <WebsiteImages />;
-    if (k === "media") return <Library />;
     if (k === "staff") return <StaffRbacPanel />;
     if (k === "integrations") return <IntegrationsMembersPanel />;
     if (["desk", "gate", "blocks"].includes(k))

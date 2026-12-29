@@ -6,13 +6,15 @@ import {API_BASE_URL} from "@/lib/api";
 import {DEFAULT_HOME_MOTION_SETTINGS,HomeMotionSettings} from "@/types/homeCms";
 import styles from "./TestimonialsSection.module.css";
 interface Review{id:string;source:string;author_name:string;author_avatar_url?:string;author_subtitle?:string;rating:number;amenity_tag:string;quote:string}
-interface Data{reviews:Review[];mode:string;googleRating:number;googleReviewCount:number;writeReviewUrl:string}
+export interface TestimonialsPreviewData{reviews:Review[];mode:string;googleRating:number;googleReviewCount:number;writeReviewUrl:string}
+type Data=TestimonialsPreviewData;
 function initials(name:string){return name.trim().split(/\s+/).filter(Boolean).map(w=>w[0]).slice(0,2).join("").toUpperCase()||"P"}
 function cover(tag:string){const t=tag.toLowerCase();return "/images/"+encodeURIComponent(t.includes("turf")?"turf-golden-hour.webp":t.includes("pool")||t.includes("swim")?"swiiming pool.jpg":t.includes("work")?"co working space.jpg":t.includes("banquet")?"Banqurt hall.jpg":"cafe.jpg")}
-export default function TestimonialsSection({motionSettings=DEFAULT_HOME_MOTION_SETTINGS}:{motionSettings?:HomeMotionSettings}){
- const [data,setData]=useState<Data|null>(null),[error,setError]=useState(false),[tag,setTag]=useState("All"),[paused,setPaused]=useState(false),[visible,setVisible]=useState(false);
+export default function TestimonialsSection({motionSettings=DEFAULT_HOME_MOTION_SETTINGS,previewData}:{motionSettings?:HomeMotionSettings;previewData?:Data}){
+ const [savedData,setData]=useState<Data|null>(null),[error,setError]=useState(false),[tag,setTag]=useState("All"),[paused,setPaused]=useState(false),[visible,setVisible]=useState(false);
+ const data=previewData||savedData;
  const stage=useRef<HTMLDivElement>(null),section=useRef<HTMLElement>(null);
- useEffect(()=>{const c=new AbortController();fetch(API_BASE_URL+"/api/testimonials",{cache:"no-store",signal:c.signal}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(d=>setData({...d,reviews:Array.isArray(d.reviews)?d.reviews:[]})).catch(()=>{if(!c.signal.aborted)setError(true)});return()=>c.abort()},[]);
+ useEffect(()=>{if(previewData)return;const c=new AbortController();fetch(API_BASE_URL+"/api/testimonials",{cache:"no-store",signal:c.signal}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(d=>setData({...d,reviews:Array.isArray(d.reviews)?d.reviews:[]})).catch(()=>{if(!c.signal.aborted)setError(true)});return()=>c.abort()},[previewData]);
  useEffect(()=>{const el=section.current;if(!el)return;const observer=new IntersectionObserver(([entry])=>setVisible(entry.isIntersecting),{rootMargin:"100px"});observer.observe(el);return()=>observer.disconnect()},[]);
  const reviews=data?.reviews||[],items=tag==="All"?reviews:reviews.filter(r=>r.amenity_tag===tag),tags=["All",...new Set(reviews.map(r=>r.amenity_tag).filter(Boolean))];
  const animate=motionSettings.intensity!=="off"&&motionSettings.testimonialsMotion!==false&&items.length>1;

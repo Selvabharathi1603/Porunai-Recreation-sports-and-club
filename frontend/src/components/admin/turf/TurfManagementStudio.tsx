@@ -23,7 +23,7 @@ import {
 } from "lucide-react";
 import { TurfConfigData, TurfSportItem } from "@/components/client/turf/turfData";
 import { useToast } from "@/components/shared/ToastContext";
-import { formatBytes, prepareUploadPayload } from "@/lib/mediaCompress";
+import { prepareUploadPayload } from "@/lib/mediaCompress";
 import TurfSettingsModePanel from "./TurfSettingsModePanel";
 import TurfPricingOffersPanel from "./TurfPricingOffersPanel";
 import TurfCalendarSuitePanel from "./TurfCalendarSuitePanel";
@@ -227,12 +227,7 @@ export default function TurfManagementStudio({
           alt_text: `${slug} sport cover`,
         }),
       });
-      showToast(
-        prepared.compressed
-          ? `Compressed ${formatBytes(prepared.originalBytes)} → ${formatBytes(prepared.compressedBytes)} (${prepared.savingsPercent}% saved). Click Save Sport to publish.`
-          : "Image uploaded. Click Save Sport to publish.",
-        "success"
-      );
+      showToast("Image uploaded. Click Save Sport to publish.", "success");
     } catch (err: unknown) {
       showToast(err instanceof Error ? err.message : "Image upload failed.", "error");
     } finally {

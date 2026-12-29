@@ -136,12 +136,13 @@ function renderSocialBrandIcon(platform: string) {
   return <Camera className="h-6 w-6 text-[#122B21]" />;
 }
 
-export default function ClubFooter() {
+export default function ClubFooter({ previewData }: { previewData?: FooterCmsData } = {}) {
   const pathname = usePathname();
   const isHome = pathname === "/";
   const prefersReducedMotion = useReducedMotion();
   const { showToast } = useToast();
-  const [footer, setFooter] = useState<FooterCmsData>(DEFAULT_FOOTER);
+  const [savedFooter, setFooter] = useState<FooterCmsData>(DEFAULT_FOOTER);
+  const footer = previewData ? { ...DEFAULT_FOOTER, ...previewData } : savedFooter;
   const [policiesData, setPoliciesData] = useState<PoliciesCmsData | null>(null);
   const [policyModalOpen, setPolicyModalOpen] = useState(false);
   const [policyInitialSection, setPolicyInitialSection] = useState<PolicySectionId | null>(null);
@@ -151,6 +152,7 @@ export default function ClubFooter() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
+    if (previewData) return;
     let active = true;
     fetch(`${API_BASE}/api/cms/global`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
@@ -167,7 +169,7 @@ export default function ClubFooter() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [previewData]);
 
   const handleSubscribe = async (e: React.FormEvent) => {
     e.preventDefault();

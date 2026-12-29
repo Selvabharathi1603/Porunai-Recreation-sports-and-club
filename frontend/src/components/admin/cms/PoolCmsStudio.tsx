@@ -1,4 +1,5 @@
 "use client";
+import CmsEditorWorkspace from "./CmsEditorWorkspace";
 import {staffFetch} from '../staffFetch';
 
 import { API_BASE_URL } from "@/lib/api";
@@ -75,9 +76,7 @@ function CMSMediaField({
     if (type === "image") {
       const res = await compressImageFile(file);
       onChange(res.dataUrl);
-      setInfo(
-        `Compressed ${res.savingsPercent}% (${formatBytes(res.originalBytes)} → ${formatBytes(res.compressedBytes)})`
-      );
+      setInfo(null);
     } else {
       const url = URL.createObjectURL(file);
       onChange(url);
@@ -365,7 +364,8 @@ export default function PoolCmsStudio() {
   );
 
   return (
-    <div className="rounded-[22px] border border-white/15 bg-[rgba(25,58,48,0.58)] backdrop-blur-2xl text-white shadow-[0_24px_60px_rgba(0,0,0,0.45)] overflow-hidden">
+    <CmsEditorWorkspace page="pool" data={snapshot} section={activeSection}>
+<div className="rounded-[22px] border border-white/15 bg-[rgba(25,58,48,0.58)] backdrop-blur-2xl text-white shadow-[0_24px_60px_rgba(0,0,0,0.45)] overflow-hidden">
 <PoolHoursEditor />
       <select className="m-3 rounded-lg bg-[#122B21] p-2" aria-label="Restore revision" value="" onChange={e=>{if(e.target.value&&confirm("Load this revision into the editor? Save to retain it."))void load(e.target.value)}}><option value="">Restore revision</option>{history.map(r=><option key={r.version} value={r.version}>#{r.version} · {r.editor} · {r.published?"Published":"Draft"}</option>)}</select>
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/15 bg-[rgba(20,45,39,0.72)] backdrop-blur-xl px-5 py-4">
@@ -1160,5 +1160,6 @@ export default function PoolCmsStudio() {
         </div>
       </div>
     </div>
+</CmsEditorWorkspace>
   );
 }

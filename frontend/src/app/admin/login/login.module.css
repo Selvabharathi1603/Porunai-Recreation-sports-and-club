@@ -1,0 +1,187 @@
+.page {
+  position: relative;
+  isolation: isolate;
+  min-height: 100svh;
+  overflow: hidden;
+  color: #f6f4e9;
+  background: radial-gradient(ellipse at 85% 75%, #234635, #0b1c13 70%);
+}
+.page::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(150deg, transparent 0 95px, #d7bc7720 96px, transparent 97px 135px);
+  mask-image: linear-gradient(135deg, transparent 20%, #000);
+}
+.stage { position: absolute; inset: 0; overflow: hidden; clip-path: polygon(0 0, 100% 0, 0 100%); background: #c6ac69; }
+.sceneHost { position: absolute; inset: 0; touch-action: pan-y; }
+.desktopGrid, .mobileGrid { position: absolute; inset: 0; gap: 2px; padding: 1px; pointer-events: none; }
+.desktopGrid { display: grid; grid-template-rows: repeat(3, minmax(0, 1fr)); }
+.mobileGrid { display: none; grid-template-rows: repeat(5, minmax(0, 1fr)); }
+.fallbackTile { position: relative; min-width: 0; min-height: 0; background-position: center; background-size: cover; }
+.fallbackTile span {
+  position: absolute;
+  z-index: 2;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 24px 12px 10px;
+  color: #fff4d9;
+  background: linear-gradient(transparent, #07170fd9);
+  font-size: clamp(12px, 1.2vw, 20px);
+  line-height: 1.2;
+  font-weight: 700;
+  text-shadow: 0 1px 3px #000a;
+}
+.canvas { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
+.canvasReady { opacity: 1; }
+.divider { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.divider path { fill: none; stroke: #f1cf77; stroke-width: 3; }
+.formArea {
+  position: absolute;
+  right: clamp(24px, 7vw, 110px);
+  bottom: clamp(24px, 8vh, 100px);
+  width: min(480px, 34vw);
+  padding: clamp(22px, 2.5vw, 42px);
+  border: 1px solid #ddcd9470;
+  border-radius: 24px;
+  background: radial-gradient(ellipse at 0 0, #41664d88, transparent 55%), linear-gradient(145deg, #234333f5, #10271bf5);
+  backdrop-filter: blur(22px);
+  box-shadow: 0 24px 70px #06150d80, inset 0 1px #ffffff30, 0 0 0 1px #d9bf6a18;
+  animation: enter .65s .4s cubic-bezier(.22,1,.36,1) both;
+}
+.formHeading { margin-bottom: 24px; padding-bottom: 20px; border-bottom: 1px solid #d8c58538; }
+.welcomeRow { display: flex; align-items: center; gap: clamp(12px, 1.4vw, 22px); }
+.formLogo { flex: 0 0 auto; width: clamp(86px, 8.5vw, 140px); height: auto; object-fit: contain; }
+.formHeading h1 { font: 600 clamp(32px, 3.1vw, 50px)/.98 var(--font-display, Georgia, serif); letter-spacing: -.045em; margin: 0; }
+.formHeading p { color: #c8d6c7; font-size: 14px; margin: 14px 0 0; }
+.form { display: grid; gap: 19px; }
+.field { display: grid; gap: 8px; color: #e5eddf; font-size: 14px; font-weight: 650; }
+.field input {
+  width: 100%; min-width: 0; border: 1px solid #c9e1cb45; border-radius: 12px;
+  background: #0a1d14b8; padding: 15px 14px; color: #fff; font-size: 15px; font-weight: 500;
+  outline: none; transition: border-color .2s, box-shadow .2s, background .2s;
+}
+.field input::placeholder { color: #a9b9aa; }
+.field input:focus { border-color: #f5c724; background: #0a1d14; box-shadow: 0 0 0 3px #f5c72424, inset 0 -2px #f5c72488; }
+.passwordWrap { position: relative; }
+.passwordWrap input { padding-right: 48px; }
+.eye { position: absolute; right: 5px; top: 5px; bottom: 5px; width: 38px; display: grid; place-items: center; color: #bdcfc2; cursor: pointer; border-radius: 7px; }
+.eye:hover { color: #f5c724; }
+.submit {
+  display: flex; align-items: center; justify-content: space-between; border: 0; border-radius: 12px;
+  background: linear-gradient(110deg, #efbf25, #ffdb6b); color: #142417; font-size: 15px; font-weight: 800;
+  padding: 9px 10px 9px 18px; cursor: pointer; transition: transform .2s, box-shadow .2s;
+  box-shadow: 0 8px 22px #dcb73430, inset 0 1px #fff6;
+}
+.submit:hover:not(:disabled) { box-shadow: 0 8px 25px #e9b94d55; }
+.submit:active:not(:disabled) { transform: scale(.98); }
+.submit:disabled { opacity: .65; cursor: wait; }
+.buttonArrow { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid #14241740; border-radius: 9px; background: #fff2; }
+.submit svg { transition: transform .2s; }
+.submit:hover svg { transform: translateX(3px); }
+.error { padding: 10px; border: 1px solid #e8959560; border-radius: 8px; background: #7b232936; color: #ffd6d6; font-size: 13px; margin: 0; }
+.back { display: inline-flex; align-items: center; gap: 7px; margin-top: 20px; font-size: 12px; color: #c7d6c8; text-decoration: none; }
+.back:hover { color: #f5c724; }
+.page :focus-visible { outline: 2px solid #f5c724; outline-offset: 3px; }
+.spinner { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes enter { from { opacity: .8; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@media (max-width: 1000px) {
+  .page { display: flex; flex-direction: column; min-height: 100svh; }
+  .stage { position: relative; inset: auto; flex: none; height: clamp(250px, 43svh, 440px); clip-path: polygon(0 0, 100% 0, 0 100%); }
+  .divider { display: none; }
+  .formArea { position: relative; right: auto; bottom: auto; width: min(460px, calc(100% - 32px)); align-self: center; margin: 18px 0 28px; }
+}
+@media (min-width: 1001px) and (max-height: 680px) {
+  .page { min-height: max(580px, 100svh); }
+  .formArea { bottom: 20px; padding: 22px; }
+  .formHeading { margin-bottom: 15px; }
+  .form { gap: 12px; }
+}
+@media (max-width: 600px) {
+  .desktopGrid { display: none; }
+  .mobileGrid { display: grid; }
+  .fallbackTile span { font-size: 11px; padding: 13px 5px 4px; }
+  .formArea { padding: 22px 18px; border-radius: 14px; }
+  .formHeading { margin-bottom: 16px; padding-bottom: 15px; }
+  .formLogo { width: 88px; }
+  .formHeading h1 { font-size: clamp(30px, 8vw, 38px); }
+  .form { gap: 13px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page *, .page *::before { animation: none !important; transition-duration: .01ms !important; }
+}
+
+.mobileDivider { display: none; }
+@media (max-width: 1000px) {
+  .mobileDivider { display: block; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .mobileDivider path { fill: none; stroke: #f1cf77; stroke-width: 3; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .stage { animation: open-triangle 1.15s cubic-bezier(.22,1,.36,1) both; }
+  .fallbackTile { animation: photo-settle .8s var(--tile-delay, 0ms) cubic-bezier(.22,1,.36,1) backwards; }
+}
+@keyframes open-triangle {
+  from { clip-path: polygon(0 0, 0 0, 0 0); }
+  to { clip-path: polygon(0 0, 100% 0, 0 100%); }
+}
+@keyframes photo-settle {
+  from { background-position: center 58%; }
+  to { background-position: center; }
+}
+
+
+.footballLayer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  clip-path: polygon(0 100%, 100% 0, 100% 100%);
+}
+.page.sportHover { cursor: grab; }
+.page.sportDragging, .page.sportDragging * { cursor: grabbing !important; user-select: none; }
+.footballViewport {
+  position: absolute;
+  left: 1%;
+  bottom: 1%;
+  width: 54%;
+  height: 44%;
+  container-type: size;
+}
+.footballCanvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sportFallback {
+  position: absolute;
+  width: min(24cqw, 46cqh, 210px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%) rotate(var(--angle, 0deg));
+}
+.sportFallback svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 7px 6px #0007); }
+.footballFallback { left: 59%; top: 72%; --from-x: 43%; --to-x: 76%; --from-y: 83%; --to-y: 61%; }
+.volleyballFallback {
+  left: 79%; top: 43%; width: calc(min(24cqw, 46cqh, 210px) * .83);
+  --from-x: 69%; --to-x: 90%; --from-y: 55%; --to-y: 31%;
+}
+.batFallback {
+  left: 34%; top: 76%; width: calc(min(24cqw, 46cqh, 210px) * .42);
+  aspect-ratio: 80 / 220; --angle: -55deg; --from-x: 23%; --to-x: 46%; --from-y: 87%; --to-y: 66%;
+}
+.cricketFallback {
+  left: 73%; top: 82%; width: calc(min(24cqw, 46cqh, 210px) * .49);
+  --from-x: 57%; --to-x: 89%; --from-y: 90%; --to-y: 74%;
+}
+.footballReady .sportFallback { visibility: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  .sportFallback { animation: sport-drift 7s ease-in-out infinite alternate; }
+  .volleyballFallback, .cricketFallback { animation-delay: -3s; }
+  .batFallback { animation-delay: -1.5s; }
+}
+@keyframes sport-drift {
+  from { left: var(--from-x); top: var(--from-y); transform: translate(-50%, -50%) rotate(var(--angle, 0deg)); }
+  to { left: var(--to-x); top: var(--to-y); transform: translate(-50%, -50%) rotate(calc(var(--angle, 0deg) + 18deg)); }
+}
+@media (max-width: 1000px) {
+  .footballLayer { inset: 0 0 auto; height: clamp(250px, 43svh, 440px); }
+  .footballViewport { left: 22%; bottom: 0; width: 76%; height: 65%; }
+}

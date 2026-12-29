@@ -6,9 +6,11 @@ import {useEffect,useState} from "react";
 import {artwork,channels,publicBoard,schedule,type Board} from "@/lib/eventBoard";
 import styles from "./Announcements.module.css";
 
-export default function Announcements({placement}:{placement:"home"|"booking"}){
-  const [board,setBoard]=useState<Pick<Board,"heading"|"items">>();
+export default function Announcements({placement,previewBoard}:{placement:"home"|"booking";previewBoard?:Pick<Board,"heading"|"items">}){
+  const [savedBoard,setBoard]=useState<Pick<Board,"heading"|"items">>();
+  const board=previewBoard||savedBoard;
   useEffect(()=>{
+    if(previewBoard)return;
     let request:AbortController|undefined;
     async function refresh(){
       if(document.hidden)return;
@@ -26,7 +28,7 @@ export default function Announcements({placement}:{placement:"home"|"booking"}){
     window.addEventListener("storage",sync);
     window.addEventListener("focus",refresh);
     return ()=>{request?.abort();clearInterval(timer);window.removeEventListener("storage",sync);window.removeEventListener("focus",refresh)};
-  },[placement]);
+  },[placement,previewBoard]);
   if(!board?.items.length)return null;
   const home=placement==="home";
   return <section aria-labelledby={"announcements-"+placement} className={styles[placement]}>

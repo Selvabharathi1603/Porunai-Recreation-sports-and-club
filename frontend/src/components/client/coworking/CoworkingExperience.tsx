@@ -26,14 +26,19 @@ const DEFAULT_ORDER: SectionOrderItem[] = [
 
 export default function CoworkingExperience({
   initialBundle = null,
+  isPreview = false,
 }: {
   initialBundle?: CoworkingBundle | null;
+  isPreview?: boolean;
+  previewSection?: string;
 }) {
-  const [bundle, setBundle] = useState<CoworkingBundle | null>(initialBundle);
+  const [savedBundle, setBundle] = useState<CoworkingBundle | null>(initialBundle);
+  const bundle = isPreview ? initialBundle : savedBundle;
   const [loading, setLoading] = useState<boolean>(!initialBundle);
   const [selectedResourceCode, setSelectedResourceCode] = useState<string>("flexi-day-pass");
 
   useEffect(() => {
+    if (isPreview) return;
     let active = true;
     fetch(`${API_BASE}/api/cms/coworking`, { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
@@ -52,7 +57,7 @@ export default function CoworkingExperience({
     return () => {
       active = false;
     };
-  }, []);
+  }, [isPreview]);
 
   const scrollToBooking = useCallback((resourceCode?: string) => {
     if (resourceCode) {
@@ -166,7 +171,7 @@ export default function CoworkingExperience({
 
   return (
     <div className="min-h-screen bg-[#122B21] text-white">
-      {orderedSections.map((item) => renderSection(item))}
+      {orderedSections.map((item) => isPreview ? <div key={item.key} data-preview-section={item.key}>{renderSection(item)}</div> : renderSection(item))}
     </div>
   );
 }

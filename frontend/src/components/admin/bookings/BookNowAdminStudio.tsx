@@ -1,4 +1,5 @@
 "use client";
+import CmsEditorWorkspace from "../cms/CmsEditorWorkspace";
 import {staffFetch} from '../staffFetch';
 
 import React, { useCallback, useEffect, useState } from "react";
@@ -140,7 +141,8 @@ export default function BookNowAdminStudio({initial="today"}:{initial?:BookingAd
   }
 
   return (
-    <div className="space-y-5">
+    <CmsEditorWorkspace page="booking" enabled={!loading && tab === "cms" && !!cmsSections.hero} data={cmsSections.hero || {}}>
+<div className="space-y-5">
       {/* Header & Live Link */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#F5C724]/30 bg-[#0B1B14]/90 p-4">
         <div className="flex flex-wrap items-center gap-2">
@@ -526,5 +528,6 @@ export default function BookNowAdminStudio({initial="today"}:{initial?:BookingAd
         </div>
       )}
     </div>
+</CmsEditorWorkspace>
   );
 }

@@ -12,6 +12,7 @@ import { AboutBundle, AboutMotionPreset, AboutSectionKey } from "@/types/aboutCm
 interface AboutExperienceProps {
   bundle: AboutBundle;
   isPreview?: boolean;
+  previewSection?: string;
 }
 
 const DEFAULT_ORDER: Array<{ key: AboutSectionKey; isVisible: boolean }> = [
@@ -124,7 +125,7 @@ export default function AboutExperience({
   return (
     <div className="min-h-screen bg-[#0B1B14] text-white flex flex-col">
       <main className="flex-1">
-        {order.map((item) => (item.isVisible ? renderSection(item.key) : null))}
+        {order.map((item) => item.isVisible ? (isPreview ? <div key={item.key} data-preview-section={item.key}>{renderSection(item.key)}</div> : renderSection(item.key)) : null)}
       </main>
     </div>
   );

@@ -1,4 +1,5 @@
 "use client";
+import CmsEditorWorkspace from "./CmsEditorWorkspace";
 import {useState,useEffect} from "react";
 import Image from "next/image";
 import {channels,statuses,endpoint,artwork,todayIST,schedule,type Notice,type Board} from "@/lib/eventBoard";
@@ -65,7 +66,8 @@ export default function EventStudio(){
   }
   if(!board)return <p role="status">{message}</p>;
   const pages=[["home","Home"],["booking","Book Now"]] as const;
-  return <div className="space-y-5 p-3 text-white">
+  return <CmsEditorWorkspace page="events" data={{ heading: board.heading, items: (form.title.trim() ? [{ ...form, id: form.id || "draft-preview" }, ...board.items.filter(item => item.id !== form.id)] : board.items).filter(item => item.visible !== false) }}>
+<div className="space-y-5 p-3 text-white">
     <fieldset className={panel} disabled={busy}>
       <legend className="font-semibold px-2">Announcement visibility</legend>
       <label className={toggle}><input type="checkbox" checked={board.enabled} onChange={e=>setBoard({...board,enabled:e.target.checked})}/>Enable announcements on Events</label>
@@ -113,4 +115,5 @@ export default function EventStudio(){
       <button disabled={busy} onClick={()=>{if(confirm("Remove "+n.title+" from the event board?"))void save({...board,items:board.items.filter(item=>item.id!==n.id)},form.id===n.id)}}>Remove</button>
     </div>)}
   </div>
+</CmsEditorWorkspace>
 }

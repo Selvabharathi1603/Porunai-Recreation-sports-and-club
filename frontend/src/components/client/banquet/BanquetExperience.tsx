@@ -20,10 +20,14 @@ const API_BASE = API_BASE_URL;
 
 export default function BanquetExperience({
   initialBundle = null,
+  isPreview = false,
 }: {
   initialBundle?: BanquetBundle | null;
+  isPreview?: boolean;
+  previewSection?: string;
 }) {
-  const [bundle, setBundle] = useState<BanquetBundle>(initialBundle || DEFAULT_BANQUET_BUNDLE);
+  const [savedBundle, setBundle] = useState<BanquetBundle>(initialBundle || DEFAULT_BANQUET_BUNDLE);
+  const bundle = isPreview ? initialBundle || DEFAULT_BANQUET_BUNDLE : savedBundle;
   const [selection, setSelection] = useState<BanquetSelectionState>({
     selectedOccasion: "Birthday Party",
     selectedHall: "Porunai Multi-Purpose Hall",
@@ -39,6 +43,7 @@ export default function BanquetExperience({
   });
 
   useEffect(() => {
+    if (isPreview) return;
     let active = true;
     fetch(`${API_BASE}/api/cms/banquet`, { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
@@ -49,7 +54,7 @@ export default function BanquetExperience({
     return () => {
       active = false;
     };
-  }, []);
+  }, [isPreview]);
 
   const updateSelection = useCallback((patch: Partial<BanquetSelectionState>) => {
     setSelection((prev) => ({

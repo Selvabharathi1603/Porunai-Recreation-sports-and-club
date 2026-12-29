@@ -3,6 +3,7 @@ import React,{useEffect,useState} from "react";
 import {API_BASE_URL} from "@/lib/api";
 import {staffFetch} from "../staffFetch";
 import styles from "./WebsiteImages.module.css";
+import {prepareUploadPayload} from "@/lib/mediaCompress";
 type Item={source:string;url:string;label:string;alt_text:string;enabled:boolean;usages:string[]};
 const mediaUrl=(url:string)=>url.startsWith("/uploads/")?API_BASE_URL+url:url;
 export default function WebsiteImages(){
@@ -17,15 +18,15 @@ export default function WebsiteImages(){
  async function upload(file:File){
  if(!editing)return;if(!/\.(png|jpe?g|webp|avif|svg)$/i.test(file.name)||file.size>20*1024*1024){setError("Choose an image up to 20 MB.");return}
  setBusy(true);setError("");
- try{const dataBase64=await new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(Error("Could not read the file"));reader.readAsDataURL(file)});
- const r=await staffFetch(API_BASE_URL+"/api/admin/upload",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({filename:file.name,dataBase64,sectionTag:"website-images",altText:editing.alt_text})});const j=await r.json();if(!r.ok||!j.url)throw Error(j.error||"Upload failed");setEditing({...editing,url:j.url,enabled:true});setNotice("Image uploaded. Save changes to publish it.");}
+ try{const {filename,dataBase64}=await prepareUploadPayload(file);
+ const r=await staffFetch(API_BASE_URL+"/api/admin/upload",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({filename,dataBase64,sectionTag:"website-images",altText:editing.alt_text})});const j=await r.json();if(!r.ok||!j.url)throw Error(j.error||"Upload failed");setEditing({...editing,url:j.url,enabled:true});setNotice("Image uploaded. Save changes to publish it.");}
  catch(e){setError(e instanceof Error?e.message:"Upload failed")}finally{setBusy(false)}
  }
  const groups=["All","Homepage","Turf","Pool","Co-working","Banquet","Café","About","Book Now","Shared","Other"];
  function category(item:Item){const text=(item.usages.join(" ")+" "+item.source).toLowerCase();if(text.includes("/home/"))return "Homepage";if(text.includes("/layout/")||text.includes("logo"))return "Shared";if(text.includes("/turf/"))return "Turf";if(text.includes("/pool/"))return "Pool";if(text.includes("cowork"))return "Co-working";if(text.includes("banquet"))return "Banquet";if(text.includes("cafe"))return "Café";if(text.includes("/about/"))return "About";if(text.includes("book-now"))return "Book Now";return "Other"}
  const filtered=items.filter(item=>(group==="All"||category(item)===group)&&(item.label+" "+item.source+" "+item.usages.join(" ")).toLowerCase().includes(search.toLowerCase()));
  return <section className={styles.panel}><header><div><h2>Website Images</h2><p>Replace images across the website without editing code.</p></div><button disabled={busy} onClick={()=>{setError("");void load().catch(e=>setError(e.message))}}>Refresh</button></header>
- <p>Each entry controls a shared image. Its usage list shows the components referencing it. Page-specific CMS images can also be edited in their page editor. Removing an image hides its managed uses and keeps the file available in Media Library.</p>
+ <p>Each entry controls a shared image. Its usage list shows the components referencing it. You can also edit images in their page editor. Removing an image hides its managed uses.</p>
  {error&&<p role="alert" className={styles.error}>{error}</p>}{notice&&<p role="status">{notice}</p>}
  <div className={styles.filters}><input aria-label="Search website images" placeholder="Find an image, section or filename" value={search} onChange={e=>{setSearch(e.target.value);setLimit(24)}}/><select aria-label="Filter page" value={group} onChange={e=>{setGroup(e.target.value);setLimit(24)}}>{groups.map(g=><option key={g}>{g}</option>)}</select><span>{filtered.length} images</span></div>
  {loading?<p>Loading images…</p>:<div className={styles.grid}>{filtered.slice(0,limit).map(item=><article key={item.source}>

@@ -1,4 +1,5 @@
 "use client";
+import CmsEditorWorkspace from "./CmsEditorWorkspace";
 import {staffFetch} from '../staffFetch';
 
 import { API_BASE_URL } from "@/lib/api";
@@ -9,18 +10,15 @@ import {
   Calendar,
   CheckCircle2,
   Copy,
-  ExternalLink,
   Eye,
   EyeOff,
   Loader2,
-  Monitor,
   Plus,
   RefreshCw,
   RotateCcw,
   Save,
   Search,
   Send,
-  Smartphone,
   Trash2,
 } from "lucide-react";
 import {
@@ -37,7 +35,7 @@ import {
   TestimonialsSectionData,
   WorkspaceSpecsData,
 } from "@/components/client/coworking/coworkingTypes";
-import CoworkingMediaPicker, { MediaAssetItem } from "./CoworkingMediaPicker";
+import CoworkingMediaPicker from "./CoworkingMediaPicker";
 import FinanceGstPanel from "../operations/FinanceGstPanel";
 import { useToast } from "@/components/shared/ToastContext";
 
@@ -93,7 +91,7 @@ export default function CoworkingCmsStudio() {
   const [module, setModule] = useState<AdminModule>("cms");
   const [cmsTab, setCmsTab] = useState<CmsSectionTab>("hero");
   const [sectionSearch, setSectionSearch] = useState("");
-  const [previewMode, setPreviewMode] = useState<"off" | "desktop" | "mobile">("off");
+
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -118,7 +116,6 @@ export default function CoworkingCmsStudio() {
   const [bookings, setBookings] = useState<AdminBookingRow[]>([]);
   const [enquiries, setEnquiries] = useState<AdminEnquiryRow[]>([]);
   const [testimonials, setTestimonials] = useState<CoworkingTestimonial[]>([]);
-  const [mediaLibrary, setMediaLibrary] = useState<MediaAssetItem[]>([]);
 
   // Availability check date
   const [availDate, setAvailDate] = useState<string>(() => new Date().toISOString().slice(0, 10));
@@ -131,15 +128,6 @@ export default function CoworkingCmsStudio() {
   const [newResName, setNewResName] = useState("");
   const [newResCap, setNewResCap] = useState(4);
   const [newResRate, setNewResRate] = useState(500);
-
-  const loadMedia = useCallback(async () => {
-    try {
-      const res = await staffFetch(`${API_BASE}/api/admin/coworking/media`, { cache: "no-store" });
-      if (!res.ok) return;
-      const data = await res.json();
-      setMediaLibrary(Array.isArray(data.items) ? data.items : []);
-    } catch {}
-  }, []);
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -174,10 +162,9 @@ export default function CoworkingCmsStudio() {
   useEffect(() => {
     const start=window.setTimeout(()=>{
     void loadAll();
-    void loadMedia();
     },60);
     return ()=>window.clearTimeout(start);
-  }, [loadAll, loadMedia]);
+  }, [loadAll]);
 
   useEffect(() => {
     if (module !== "availability") return;
@@ -273,12 +260,13 @@ export default function CoworkingCmsStudio() {
   );
 
   return (
-    <div className="space-y-6 text-white">
+    <CmsEditorWorkspace page="coworking" enabled={!loading && module === "cms"} data={{ sections: { hero: hero || undefined, find_your_space: findSpace || undefined, workspace_specs: specs || undefined, gallery: gallery || undefined, memberships: memberships || undefined, booking_section: bookingSec || undefined, testimonials_section: testimonialsSec || undefined, final_cta: finalCta || undefined, section_order: sectionOrder || undefined }, resources, pricing, testimonials }} section={cmsTab}>
+<div className="space-y-6 text-white">
       {/* Studio Top Command Bar */}
       <div className="rounded-3xl border border-white/15 bg-[#122B21]/90 backdrop-blur-xl p-5 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
-            <h2 className="text-xl font-bold text-white">Co-Working Super Admin Studio</h2>
+            <h2 className="text-xl font-bold text-white">Co-working page content</h2>
             {hasDraftChanges ? (
               <span className="rounded-full border border-[#F5C724]/60 bg-[#F5C724]/15 px-2.5 py-0.5 text-[11px] font-bold text-[#F5C724]">
                 Unpublished Draft Changes
@@ -295,33 +283,9 @@ export default function CoworkingCmsStudio() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() =>
-              setPreviewMode((m) => (m === "desktop" ? "off" : "desktop"))
-            }
-            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold cursor-pointer ${
-              previewMode === "desktop"
-                ? "border-[#F5C724] bg-[#F5C724]/15 text-[#F5C724]"
-                : "border-white/15 bg-[#0B1B14] text-white/80 hover:text-white"
-            }`}
-          >
-            <Monitor className="h-3.5 w-3.5" /> Desktop Preview
-          </button>
 
-          <button
-            type="button"
-            onClick={() =>
-              setPreviewMode((m) => (m === "mobile" ? "off" : "mobile"))
-            }
-            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold cursor-pointer ${
-              previewMode === "mobile"
-                ? "border-[#F5C724] bg-[#F5C724]/15 text-[#F5C724]"
-                : "border-white/15 bg-[#0B1B14] text-white/80 hover:text-white"
-            }`}
-          >
-            <Smartphone className="h-3.5 w-3.5" /> Mobile Preview
-          </button>
+
+
 
           <button
             type="button"
@@ -351,14 +315,7 @@ export default function CoworkingCmsStudio() {
             <span>Publish Live</span>
           </button>
 
-          <a
-            href="/coworking"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#F5C724]/50 bg-[#0B1B14] px-3.5 py-2 text-xs font-bold text-[#F5C724] hover:bg-[#17362A]"
-          >
-            View Live /coworking <ExternalLink className="h-3.5 w-3.5" />
-          </a>
+
         </div>
       </div>
 
@@ -374,7 +331,6 @@ export default function CoworkingCmsStudio() {
             ["enquiries", "Enquiries & Visits"],
             ["testimonials", "Testimonials"],
             ["finance", "Finance & GST"],
-            ["media", "Media Library"],
           ] as [AdminModule, string][]
         ).map(([id, label]) => (
           <button
@@ -393,31 +349,7 @@ export default function CoworkingCmsStudio() {
       </div>
 
       {/* Optional Live Iframe Preview */}
-      {previewMode !== "off" ? (
-        <div className="rounded-3xl border border-[#F5C724]/40 bg-[#0B1B14] p-4 space-y-3">
-          <div className="flex items-center justify-between text-xs text-white/80">
-            <span>
-              Live Co-Working Preview ({previewMode === "mobile" ? "390px Mobile" : "Desktop"})
-            </span>
-            <button
-              type="button"
-              onClick={() => setPreviewMode("off")}
-              className="text-[#F5C724] font-bold cursor-pointer"
-            >
-              Close Preview
-            </button>
-          </div>
-          <div className="flex justify-center overflow-x-auto">
-            <iframe
-              src="/coworking"
-              title="Co-Working Live Preview"
-              className={`rounded-2xl border border-white/15 bg-[#122B21] ${
-                previewMode === "mobile" ? "w-[390px] h-[680px]" : "w-full h-[640px]"
-              }`}
-            />
-          </div>
-        </div>
-      ) : null}
+
 
       {loading ? (
         <div className="rounded-3xl border border-white/12 bg-[#122B21]/60 p-12 flex items-center justify-center gap-2">
@@ -543,9 +475,7 @@ export default function CoworkingCmsStudio() {
                         label="Fallback Hero Image"
                         value={hero.posterUrl || ""}
                         accept="image"
-                        mediaLibrary={mediaLibrary}
                         onChange={(url) => setHero({ ...hero, posterUrl: url })}
-                        onMediaUploaded={loadMedia}
                       />
                     </div>
 
@@ -590,13 +520,11 @@ export default function CoworkingCmsStudio() {
                               label={`Scene ${idx + 1} Image`}
                               value={sc.imageUrl}
                               accept="image"
-                              mediaLibrary={mediaLibrary}
                               onChange={(url) => {
                                 const next = [...hero.scenes];
                                 next[idx] = { ...sc, imageUrl: url };
                                 setHero({ ...hero, scenes: next });
                               }}
-                              onMediaUploaded={loadMedia}
                             />
                           </div>
                         </div>
@@ -783,25 +711,21 @@ export default function CoworkingCmsStudio() {
                               label="Card Photo"
                               value={item.imageUrl}
                               accept="image"
-                              mediaLibrary={mediaLibrary}
                               onChange={(url) => {
                                 const next = [...findSpace.items];
                                 next[idx] = { ...item, imageUrl: url };
                                 setFindSpace({ ...findSpace, items: next });
                               }}
-                              onMediaUploaded={loadMedia}
                             />
                             <CoworkingMediaPicker
                               label="Laptop Screen Photo (optional)"
                               value={item.laptopImageUrl || ""}
                               accept="image"
-                              mediaLibrary={mediaLibrary}
                               onChange={(url) => {
                                 const next = [...findSpace.items];
                                 next[idx] = { ...item, laptopImageUrl: url };
                                 setFindSpace({ ...findSpace, items: next });
                               }}
-                              onMediaUploaded={loadMedia}
                             />
                           </div>
                         </div>
@@ -918,13 +842,11 @@ export default function CoworkingCmsStudio() {
                               label="Feature Image"
                               value={sp.accentImage || ""}
                               accept="image"
-                              mediaLibrary={mediaLibrary}
                               onChange={(url) => {
                                 const next = [...specs.specs];
                                 next[idx] = { ...sp, accentImage: url };
                                 setSpecs({ ...specs, specs: next });
                               }}
-                              onMediaUploaded={loadMedia}
                             />
                           </div>
                         </div>
@@ -1052,13 +974,11 @@ export default function CoworkingCmsStudio() {
                               label="Gallery Image / Video"
                               value={item.imageUrl}
                               accept="both"
-                              mediaLibrary={mediaLibrary}
                               onChange={(url) => {
                                 const next = [...gallery.items];
                                 next[idx] = { ...item, imageUrl: url };
                                 setGallery({ ...gallery, items: next });
                               }}
-                              onMediaUploaded={loadMedia}
                             />
                           </div>
                         </div>
@@ -1349,17 +1269,13 @@ export default function CoworkingCmsStudio() {
                         label="Background Image"
                         value={finalCta.backgroundImageUrl}
                         accept="image"
-                        mediaLibrary={mediaLibrary}
                         onChange={(url) => setFinalCta({ ...finalCta, backgroundImageUrl: url })}
-                        onMediaUploaded={loadMedia}
                       />
                       <CoworkingMediaPicker
                         label="Background Video (optional)"
                         value={finalCta.videoUrl || ""}
                         accept="video"
-                        mediaLibrary={mediaLibrary}
                         onChange={(url) => setFinalCta({ ...finalCta, videoUrl: url })}
-                        onMediaUploaded={loadMedia}
                       />
                     </div>
                   </div>
@@ -1733,63 +1649,9 @@ export default function CoworkingCmsStudio() {
           {/* MODULE 8: FINANCE & GST (Shared Module) */}
           {module === "finance" ? <FinanceGstPanel /> : null}
 
-          {/* MODULE 9: MEDIA LIBRARY */}
-          {module === "media" ? (
-            <div className="rounded-3xl border border-white/12 bg-[#122B21]/85 p-6 space-y-4">
-              <div className="flex items-center justify-between">
-                <h3 className="text-lg font-bold">Co-Working Media Library</h3>
-                <button
-                  type="button"
-                  onClick={() => void loadMedia()}
-                  className="rounded-xl border border-white/15 bg-[#0B1B14] px-3 py-1.5 text-xs font-semibold text-white cursor-pointer"
-                >
-                  Refresh
-                </button>
-              </div>
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5">
-                {mediaLibrary.map((m) => (
-                  <div
-                    key={m.url}
-                    className="overflow-hidden rounded-2xl border border-white/12 bg-[#0B1B14] flex flex-col justify-between"
-                  >
-                    <div className="h-28 w-full overflow-hidden">
-                      {m.type === "video" ? (
-                        <video src={m.url} muted className="h-full w-full object-cover" />
-                      ) : (
-                        <img src={m.url} alt={m.name} className="h-full w-full object-cover" />
-                      )}
-                    </div>
-                    <div className="p-2.5 flex items-center justify-between gap-2">
-                      <span className="text-[11px] text-white/80 truncate">{m.name}</span>
-                      {m.source === "uploaded" ? (
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            const res = await staffFetch(
-                              `${API_BASE}/api/admin/coworking/media?url=${encodeURIComponent(m.url)}`,
-                              { method: "DELETE" }
-                            );
-                            const out = await res.json();
-                            if (!res.ok) {
-                              showToast(out.error || "Cannot delete media.", "error");
-                              return;
-                            }
-                            showToast("Uploaded media deleted.", "success");
-                            await loadMedia();
-                          }}
-                          className="text-white/60 hover:text-[#F5C724] cursor-pointer"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      ) : null}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          ) : null}
         </>
       )}
     </div>
+</CmsEditorWorkspace>
   );
 }

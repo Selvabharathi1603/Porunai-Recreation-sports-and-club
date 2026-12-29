@@ -7,7 +7,6 @@ import {
   CafeCategory,
   CafeItem,
   CafeItemVariant,
-  CafeMediaItem,
   CafeMenuBookCms,
 } from "@/types/cafeCms";
 import { useToast } from "@/components/shared/ToastContext";
@@ -18,9 +17,7 @@ interface CafeMenuEditorProps {
   onChangeMenuBook: (next: CafeMenuBookCms) => void;
   categories: CafeCategory[];
   items: CafeItem[];
-  mediaLibrary: CafeMediaItem[];
   onRefresh: () => Promise<void>;
-  onRefreshMedia: () => Promise<void>;
   onSaveMenuBookSection: () => Promise<void>;
 }
 
@@ -32,9 +29,7 @@ export default function CafeMenuEditor({
   onChangeMenuBook,
   categories,
   items,
-  mediaLibrary,
   onRefresh,
-  onRefreshMedia,
   onSaveMenuBookSection,
 }: CafeMenuEditorProps) {
   const { showToast } = useToast();
@@ -358,7 +353,6 @@ export default function CafeMenuEditor({
         <div className="grid gap-3 md:grid-cols-2">
           {([["coverImageUrl","Front cover"],["woodTableImageUrl","Tabletop"],["openBookImageUrl","Open book"],["pageTextureUrl","Mobile paper"]] as const).map(([key,label])=>
             <CafeMediaPicker key={key} label={label} sectionTag="cafe/menu" value={menuBook[key]||""}
-              mediaLibrary={mediaLibrary} onMediaChanged={onRefreshMedia}
               onChange={url=>onChangeMenuBook({...menuBook,[key]:url})}/>)}
         </div>
       </div>
@@ -639,8 +633,6 @@ export default function CafeMenuEditor({
             onChange={(url) => setEditingItem({ ...editingItem, image_url: url })}
             altValue={editingItem.alt_text_en}
             onAltChange={(alt) => setEditingItem({ ...editingItem, alt_text_en: alt })}
-            mediaLibrary={mediaLibrary}
-            onMediaChanged={onRefreshMedia}
           />
 
           {/* Variants & INR Pricing */}

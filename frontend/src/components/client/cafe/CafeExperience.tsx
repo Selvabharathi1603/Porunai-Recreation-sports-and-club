@@ -26,6 +26,7 @@ interface CafeExperienceProps {
   initialSnapshot: CafeSnapshot | null;
   loadFailed?: boolean;
   isPreview?: boolean;
+  previewSection?: string;
 }
 
 export default function CafeExperience({
@@ -298,7 +299,7 @@ export default function CafeExperience({
         }
 
         return null;
-      })}
+      }).map((element, index) => isPreview && element ? <div key={orderedSections[index].key} data-preview-section={orderedSections[index].key}>{element}</div> : element)}
     </div>
   );
 }

@@ -19,7 +19,7 @@ function item(
 }
 export const modules = [
   item("facility-launch", "Facility Launch", 1, "cms", "", "coming soon ribbon launch live"),
-  item("website-images", "Website Images", 3, "cms", "", "photos backgrounds logos upload"),
+  item("website-images", "Image Placements", 3, "cms", "", "photos backgrounds logos upload"),
   item("customer-connect", "Customer Connect", 2, "integrations", "", "whatsapp campaigns customers marketing"),
   item("overview", "Dashboard", 0, "overview"),
   item(
@@ -79,8 +79,7 @@ export const modules = [
   item("offers", "Offers & Combos", 2, "bookings", "/book-now", "packages"),
   item("finance", "Finance & GST", 2, "finance", "", "refunds invoices"),
   item("reports", "Reports", 2, "finance", "", "export"),
-  item("cms", "CMS Studio", 3, "cms", "", "pages content"),
-  item("media", "Media Library", 3, "cms", "", "uploads images"),
+  item("cms", "Website Pages", 3, "cms", "", "pages content"),
   item("reviews", "Reviews & Testimonials", 3, "cms", "/", "google"),
   ...[
     ["home-settings", "Homepage", "/"],
@@ -113,7 +112,7 @@ export const modules = [
     "whatsapp playspots",
   ),
   item("activity", "Activity History", 4, "activity", "", "audit"),
-  item("settings", "Settings", 4, "cms", "/", "service visibility"),
+  item("settings", "Website Visibility", 4, "cms", "/", "service visibility"),
 ];
 export type Destination = (typeof modules)[number];
 const legacy: Record<string, string> = {

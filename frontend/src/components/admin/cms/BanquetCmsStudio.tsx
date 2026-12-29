@@ -1,4 +1,5 @@
 "use client";
+import CmsEditorWorkspace from "./CmsEditorWorkspace";
 import {staffFetch} from '../staffFetch';
 
 import { API_BASE_URL } from "@/lib/api";
@@ -6,17 +7,14 @@ import React, { useCallback, useEffect, useState } from "react";
 import {
   Calendar,
   CheckCircle2,
-  ExternalLink,
   Eye,
   EyeOff,
   Loader2,
-  Monitor,
   Plus,
   RefreshCw,
   RotateCcw,
   Save,
   Send,
-  Smartphone,
   Trash2,
 } from "lucide-react";
 import {
@@ -28,7 +26,7 @@ import {
   BanquetPackagesData,
   BanquetVenueLayoutData,
 } from "@/components/client/banquet/banquetTypes";
-import CoworkingMediaPicker, { MediaAssetItem } from "./CoworkingMediaPicker";
+import CoworkingMediaPicker from "./CoworkingMediaPicker";
 import FinanceGstPanel from "../operations/FinanceGstPanel";
 import { useToast } from "@/components/shared/ToastContext";
 
@@ -88,7 +86,7 @@ export default function BanquetCmsStudio() {
 
   const [module, setModule] = useState<BanquetAdminModule>("cms");
   const [cmsTab, setCmsTab] = useState<BanquetCmsTab>("hero");
-  const [previewMode, setPreviewMode] = useState<"off" | "desktop" | "mobile">("off");
+
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -105,21 +103,11 @@ export default function BanquetCmsStudio() {
   const [halls, setHalls] = useState<BanquetHallResource[]>([]);
   const [enquiries, setEnquiries] = useState<BanquetEnquiryRow[]>([]);
   const [bookings, setBookings] = useState<BanquetBookingRow[]>([]);
-  const [mediaLibrary, setMediaLibrary] = useState<MediaAssetItem[]>([]);
 
   const [newHallName, setNewHallName] = useState("");
   const [newHallCap, setNewHallCap] = useState(100);
   const [availMonth, setAvailMonth] = useState(() => new Date().toISOString().slice(0, 7));
   const [availDates, setAvailDates] = useState<Record<string, { morning: boolean; evening: boolean; fullDay: boolean }>>({});
-
-  const loadMedia = useCallback(async () => {
-    try {
-      const res = await staffFetch(`${API_BASE}/api/admin/banquet/media`, { cache: "no-store" });
-      if (!res.ok) return;
-      const data = await res.json();
-      setMediaLibrary(Array.isArray(data.items) ? data.items : []);
-    } catch {}
-  }, []);
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -148,10 +136,9 @@ export default function BanquetCmsStudio() {
   useEffect(() => {
     const start=window.setTimeout(()=>{
     void loadAll();
-    void loadMedia();
     },60);
     return ()=>window.clearTimeout(start);
-  }, [loadAll, loadMedia]);
+  }, [loadAll]);
 
   useEffect(() => {
     if (module !== "calendar") return;
@@ -216,12 +203,13 @@ export default function BanquetCmsStudio() {
   };
 
   return (
-    <div className="space-y-6 text-white">
+    <CmsEditorWorkspace page="banquet" enabled={!loading && module === "cms"} data={{ sections: { hero: hero || undefined, occasions: occasions || undefined, venue_layout: venueLayout || undefined, packages: packages || undefined, gallery: gallery || undefined, enquiry: enquiry || undefined }, halls, pricing: null }} section={cmsTab}>
+<div className="space-y-6 text-white">
       {/* Top Studio Header */}
       <div className="rounded-3xl border border-white/15 bg-[#122B21]/90 backdrop-blur-xl p-5 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
-            <h2 className="text-xl font-bold text-white">Banquet Hall Super Admin Studio</h2>
+            <h2 className="text-xl font-bold text-white">Banquet page content</h2>
             {hasDraftChanges ? (
               <span className="rounded-full border border-[#F5C724]/60 bg-[#F5C724]/15 px-2.5 py-0.5 text-[11px] font-bold text-[#F5C724]">
                 Unpublished Draft
@@ -233,33 +221,13 @@ export default function BanquetCmsStudio() {
             )}
           </div>
           <p className="text-xs text-white/70 mt-1">
-            Manage Hero Reveal, Occasions, Closed-to-Open Invitation Envelopes, Gallery, Single 50-Guest Hall, Enquiries &amp; WhatsApp.
+            Edit page sections, photos and enquiry details.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setPreviewMode((m) => (m === "desktop" ? "off" : "desktop"))}
-            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold cursor-pointer ${
-              previewMode === "desktop"
-                ? "border-[#F5C724] bg-[#F5C724]/15 text-[#F5C724]"
-                : "border-white/15 bg-[#0B1B14] text-white/80"
-            }`}
-          >
-            <Monitor className="h-3.5 w-3.5" /> Desktop
-          </button>
-          <button
-            type="button"
-            onClick={() => setPreviewMode((m) => (m === "mobile" ? "off" : "mobile"))}
-            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold cursor-pointer ${
-              previewMode === "mobile"
-                ? "border-[#F5C724] bg-[#F5C724]/15 text-[#F5C724]"
-                : "border-white/15 bg-[#0B1B14] text-white/80"
-            }`}
-          >
-            <Smartphone className="h-3.5 w-3.5" /> Mobile
-          </button>
+
+
           <button
             type="button"
             onClick={() => void loadAll()}
@@ -285,14 +253,7 @@ export default function BanquetCmsStudio() {
             {publishing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
             <span>Publish Live</span>
           </button>
-          <a
-            href="/banquet"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#F5C724]/50 bg-[#0B1B14] px-3.5 py-2 text-xs font-bold text-[#F5C724]"
-          >
-            View Live /banquet <ExternalLink className="h-3.5 w-3.5" />
-          </a>
+
         </div>
       </div>
 
@@ -306,7 +267,6 @@ export default function BanquetCmsStudio() {
             ["enquiries", "Enquiries"],
             ["reservations", "Reservations"],
             ["finance", "Pricing & Finance"],
-            ["media", "Media Library"],
           ] as [BanquetAdminModule, string][]
         ).map(([id, label]) => (
           <button
@@ -322,17 +282,7 @@ export default function BanquetCmsStudio() {
         ))}
       </div>
 
-      {previewMode !== "off" ? (
-        <div className="rounded-3xl border border-[#F5C724]/40 bg-[#0B1B14] p-4 flex justify-center">
-          <iframe
-            src="/banquet"
-            title="Banquet Live Preview"
-            className={`rounded-2xl border border-white/15 bg-[#122B21] ${
-              previewMode === "mobile" ? "w-[390px] h-[680px]" : "w-full h-[640px]"
-            }`}
-          />
-        </div>
-      ) : null}
+
 
       {loading ? (
         <div className="rounded-3xl border border-white/12 bg-[#122B21]/60 p-12 flex items-center justify-center gap-2">
@@ -388,8 +338,8 @@ export default function BanquetCmsStudio() {
                       </div>
                       <input value={hero.primaryCta} onChange={(e) => setHero({ ...hero, primaryCta: e.target.value })} placeholder="Primary CTA" className={INPUT_CLS} />
                       <input value={hero.secondaryCta} onChange={(e) => setHero({ ...hero, secondaryCta: e.target.value })} placeholder="Secondary CTA" className={INPUT_CLS} />
-                      <CoworkingMediaPicker label="Desktop Hall Photo" value={hero.desktopImage} accept="image" mediaLibrary={mediaLibrary} onChange={(url) => setHero({ ...hero, desktopImage: url })} onMediaUploaded={loadMedia} />
-                      <CoworkingMediaPicker label="Mobile Hall Photo" value={hero.mobileImage} accept="image" mediaLibrary={mediaLibrary} onChange={(url) => setHero({ ...hero, mobileImage: url })} onMediaUploaded={loadMedia} />
+                      <CoworkingMediaPicker label="Desktop Hall Photo" value={hero.desktopImage} accept="image" onChange={(url) => setHero({ ...hero, desktopImage: url })} />
+                      <CoworkingMediaPicker label="Mobile Hall Photo" value={hero.mobileImage} accept="image" onChange={(url) => setHero({ ...hero, mobileImage: url })} />
                     </div>
                   </div>
                 ) : null}
@@ -415,8 +365,8 @@ export default function BanquetCmsStudio() {
                           <input value={occ.capacity || ""} onChange={(e) => { const next = [...occasions.items]; next[idx] = { ...occ, capacity: e.target.value }; setOccasions({ ...occasions, items: next }); }} placeholder="Capacity" className={INPUT_CLS} />
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          <CoworkingMediaPicker label="Invitation Artwork" value={occ.artworkUrl} accept="image" mediaLibrary={mediaLibrary} onChange={(url) => { const next = [...occasions.items]; next[idx] = { ...occ, artworkUrl: url }; setOccasions({ ...occasions, items: next }); }} onMediaUploaded={loadMedia} />
-                          <CoworkingMediaPicker label="Hall Transformation Photo" value={occ.hallPreviewUrl} accept="image" mediaLibrary={mediaLibrary} onChange={(url) => { const next = [...occasions.items]; next[idx] = { ...occ, hallPreviewUrl: url }; setOccasions({ ...occasions, items: next }); }} onMediaUploaded={loadMedia} />
+                          <CoworkingMediaPicker label="Invitation Artwork" value={occ.artworkUrl} accept="image" onChange={(url) => { const next = [...occasions.items]; next[idx] = { ...occ, artworkUrl: url }; setOccasions({ ...occasions, items: next }); }} />
+                          <CoworkingMediaPicker label="Hall Transformation Photo" value={occ.hallPreviewUrl} accept="image" onChange={(url) => { const next = [...occasions.items]; next[idx] = { ...occ, hallPreviewUrl: url }; setOccasions({ ...occasions, items: next }); }} />
                         </div>
                       </div>
                     ))}
@@ -436,7 +386,7 @@ export default function BanquetCmsStudio() {
                         <Save className="h-3.5 w-3.5" /> Save Draft
                       </button>
                     </div>
-                    <CoworkingMediaPicker label="Walkthrough Video (MP4)" value={venueLayout.videoUrl} accept="video" mediaLibrary={mediaLibrary} onChange={(url) => setVenueLayout({ ...venueLayout, videoUrl: url })} onMediaUploaded={loadMedia} />
+                    <CoworkingMediaPicker label="Walkthrough Video (MP4)" value={venueLayout.videoUrl} accept="video" onChange={(url) => setVenueLayout({ ...venueLayout, videoUrl: url })} />
                     <div className="space-y-2.5">
                       {venueLayout.stops.map((st, idx) => (
                         <div key={st.id} className="rounded-2xl border border-white/12 bg-[#0B1B14]/75 p-3.5 grid grid-cols-1 sm:grid-cols-4 gap-2.5 items-center">
@@ -525,7 +475,7 @@ export default function BanquetCmsStudio() {
                           <input value={g.caption} onChange={(e) => { const next = [...gallery.items]; next[idx] = { ...g, caption: e.target.value }; setGallery({ ...gallery, items: next }); }} className={INPUT_CLS} />
                         </div>
                         <div className="md:col-span-5">
-                          <CoworkingMediaPicker label="Photo" value={g.imageUrl} accept="image" mediaLibrary={mediaLibrary} onChange={(url) => { const next = [...gallery.items]; next[idx] = { ...g, imageUrl: url }; setGallery({ ...gallery, items: next }); }} onMediaUploaded={loadMedia} />
+                          <CoworkingMediaPicker label="Photo" value={g.imageUrl} accept="image" onChange={(url) => { const next = [...gallery.items]; next[idx] = { ...g, imageUrl: url }; setGallery({ ...gallery, items: next }); }} />
                         </div>
                       </div>
                     ))}
@@ -677,27 +627,10 @@ export default function BanquetCmsStudio() {
 
           {module === "finance" ? <FinanceGstPanel /> : null}
 
-          {module === "media" ? (
-            <div className="rounded-3xl border border-white/12 bg-[#122B21]/85 p-6 space-y-4">
-              <h3 className="text-lg font-bold">Banquet Media Library</h3>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                {mediaLibrary.map((m) => (
-                  <div key={m.url} className="overflow-hidden rounded-2xl border border-white/12 bg-[#0B1B14]">
-                    <div className="h-24 w-full">
-                      {m.type === "video" ? (
-                        <video src={m.url} muted className="h-full w-full object-cover" />
-                      ) : (
-                        <img src={m.url} alt={m.name} className="h-full w-full object-cover" />
-                      )}
-                    </div>
-                    <p className="p-2 text-[11px] text-white/80 truncate">{m.name}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          ) : null}
+
         </>
       )}
     </div>
+</CmsEditorWorkspace>
   );
 }

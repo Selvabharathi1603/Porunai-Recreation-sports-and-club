@@ -1,4 +1,5 @@
 "use client";
+import CmsEditorWorkspace from "./CmsEditorWorkspace";
 import {staffFetch} from '../staffFetch';
 
 import { API_BASE_URL } from "@/lib/api";
@@ -31,7 +32,7 @@ import {
 } from "@/types/homeCms";
 import GoldenSignatureIntro from "@/components/client/home/GoldenSignatureIntro";
 import { useToast } from "@/components/shared/ToastContext";
-import { formatBytes, prepareUploadPayload } from "@/lib/mediaCompress";
+import { prepareUploadPayload } from "@/lib/mediaCompress";
 
 const API_BASE = API_BASE_URL;
 
@@ -87,8 +88,6 @@ function MediaUploadField({
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
-  const [autoCompress, setAutoCompress] = useState(true);
-  const [compressNote, setCompressNote] = useState<string | null>(null);
   const { showToast } = useToast();
 
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -96,7 +95,7 @@ function MediaUploadField({
     if (!file) return;
     setUploading(true);
     try {
-      const prepared = await prepareUploadPayload(file, autoCompress && accept === "image/*");
+      const prepared = await prepareUploadPayload(file, accept === "image/*");
       const res = await staffFetch(`${API_BASE}/api/admin/upload`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -110,14 +109,7 @@ function MediaUploadField({
         onError(data.error || "Upload failed.");
       } else {
         onUploaded(data.url);
-        if (prepared.compressed) {
-          const msg = `Compressed ${formatBytes(prepared.originalBytes)} → ${formatBytes(prepared.compressedBytes)} (${prepared.savingsPercent}% saved)`;
-          setCompressNote(msg);
-          showToast(`${label} compressed & uploaded`, "success", msg);
-        } else {
-          setCompressNote(null);
-          showToast(`${label} uploaded`, "success", data.url);
-        }
+        showToast(`${label} uploaded`, "success");
       }
     } catch {
       onError("Upload failed. Check backend connection.");
@@ -131,17 +123,7 @@ function MediaUploadField({
     <div className="space-y-1.5 text-xs">
       <div className="flex items-center justify-between gap-2">
         <span className="text-[#B5C7BF] block">{label}</span>
-        {accept === "image/*" && (
-          <label className="inline-flex items-center gap-1 text-[10px] text-[#B5C7BF] cursor-pointer select-none">
-            <input
-              type="checkbox"
-              checked={autoCompress}
-              onChange={(e) => setAutoCompress(e.target.checked)}
-              className="accent-[#F5C724] h-3 w-3"
-            />
-            <span>Auto-Compress (WebP)</span>
-          </label>
-        )}
+
       </div>
       <div className="flex flex-wrap items-center gap-2 rounded-xl border border-white/15 bg-[#122B21] px-3 py-2">
         <input
@@ -178,9 +160,7 @@ function MediaUploadField({
           </span>
         )}
       </div>
-      {compressNote && (
-        <p className="text-[10px] text-emerald-300 font-medium">{compressNote}</p>
-      )}
+
     </div>
   );
 }
@@ -314,7 +294,7 @@ export default function HomePageSettingsPanel({initial="hero"}:{initial?:StepTab
       if (!res.ok) {
         reportError(`Failed to save ${label}.`);
       } else {
-        showNotice(`${label} saved to PostgreSQL.`);
+        showNotice(`${label} saved.`);
       }
     } catch {
       reportError("Network error while saving.");
@@ -381,7 +361,7 @@ export default function HomePageSettingsPanel({initial="hero"}:{initial?:StepTab
         setNewRevQuote("");
         showNotice("Manual review added.");
         await loadAll();
-      }
+      } else reportError("Failed to add review. Please try again.");
     } catch {
       setErrorMsg("Failed to add review.");
     }
@@ -389,11 +369,12 @@ export default function HomePageSettingsPanel({initial="hero"}:{initial?:StepTab
 
   const patchReview = async (id: string, patch: Partial<AdminTestimonial>) => {
     try {
-      await staffFetch(`${API_BASE}/api/admin/testimonials/${id}`, {
+      const res = await staffFetch(`${API_BASE}/api/admin/testimonials/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(patch),
       });
+      if (!res.ok) throw new Error("Review update failed");
       showNotice("Review updated.");
       await loadAll();
     } catch {
@@ -403,7 +384,8 @@ export default function HomePageSettingsPanel({initial="hero"}:{initial?:StepTab
 
   const deleteReview = async (id: string) => {
     try {
-      await staffFetch(`${API_BASE}/api/admin/testimonials/${id}`, { method: "DELETE" });
+      const res = await staffFetch(`${API_BASE}/api/admin/testimonials/${id}`, { method: "DELETE" });
+      if (!res.ok) throw new Error("Review deletion failed");
       showNotice("Review deleted.");
       await loadAll();
     } catch {
@@ -426,17 +408,18 @@ export default function HomePageSettingsPanel({initial="hero"}:{initial?:StepTab
   };
 
   const STEPS: { id: StepTab; label: string }[] = [
-    { id: "hero", label: "1. Hero" },
-    { id: "services", label: "2. Services" },
-    { id: "membership", label: "3. Membership" },
-    { id: "reels", label: "4. Reels Grid" },
-    { id: "founder", label: "5. Founder & About Us" },
-    { id: "testimonials", label: "6. Testimonials & GBP" },
-    { id: "footer", label: "7. Footer & Subscribers" },
+    { id: "hero", label: "Hero" },
+    { id: "services", label: "Services" },
+    { id: "membership", label: "Membership" },
+    { id: "reels", label: "Reels" },
+    { id: "founder", label: "Founder & About Us" },
+    { id: "testimonials", label: "Reviews" },
+    { id: "footer", label: "Footer & subscribers" },
   ];
 
   return (
-    <div className="space-y-6">
+    <CmsEditorWorkspace page="home" enabled={!loading} section={step} data={{ hero, services, membership_section: membership, reels_grid: reels, founder_section: founder, footer, testimonials: { reviews: reviews.filter(review => review.is_visible), mode: tSettings.testimonials_source_mode, googleRating: tSettings.gbp_cached_rating, googleReviewCount: tSettings.gbp_cached_total_reviews, writeReviewUrl: tSettings.gbp_place_review_url }, motion_settings: motionSettings }}>
+<div className="space-y-6">
       {/* 6-Step Navigation */}
       <div className="flex flex-wrap gap-2 rounded-2xl border border-white/15 bg-[#081116]/85 p-2">
         {STEPS.map((s) => (
@@ -1981,5 +1964,6 @@ export default function HomePageSettingsPanel({initial="hero"}:{initial?:StepTab
         </>
       )}
     </div>
+</CmsEditorWorkspace>
   );
 }
