@@ -4,6 +4,7 @@ import { Request, Response, Router } from "express";
 import type { PoolClient } from "pg";
 import { pool, query } from "../db";
 import { getAuthenticatedUserId } from "./auth";
+import { validHmac } from "../security/secrets";
 import { requireStaffPermission, AuthenticatedStaff } from "../middleware/staffAuth";
 import { isFacilityVisitOnly, VISIT_ONLY_ERROR_BODY } from "../services/facilityCapabilities";
 import {
@@ -789,7 +790,11 @@ bookNowRouter.post("/book-now/hold", async (req: Request, res: Response) => {
   try {
     const body = req.body ?? {};
     const authUserId = getAuthenticatedUserId(req);
-    const userId = body.user_id || authUserId || null;
+    if (body.user_id && body.user_id !== authUserId) {
+      res.status(403).json({ error: "Cannot book for another account." });
+      return;
+    }
+    const userId = authUserId;
 
     let customerPhone = String(body.customer_phone || "").trim();
     let customerName = String(body.customer_name || "").trim() || "Porunai Guest";
@@ -1067,12 +1072,20 @@ bookNowRouter.post("/book-now/checkout/order", async (req: Request, res: Respons
       res.status(404).json({ error: "Booking group not found." });
       return;
     }
+    if (group.user_id && group.user_id !== getAuthenticatedUserId(req)) {
+      res.status(404).json({ error: "Booking group not found." });
+      return;
+    }
     if (group.booking_status === "EXPIRED") {
       res.status(409).json({ error: "Your hold expired. Please recheck availability and retry." });
       return;
     }
     if (group.booking_status === "ENQUIRY_PENDING") {
       res.json({ enquiryOnly: true, group });
+      return;
+    }
+    if (!process.env.RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET) {
+      res.status(503).json({ error: "Payment service is not configured yet." });
       return;
     }
 
@@ -1094,8 +1107,8 @@ bookNowRouter.post("/book-now/checkout/order", async (req: Request, res: Respons
 
     const rzpKey = process.env.RAZORPAY_KEY_ID;
     const rzpSecret = process.env.RAZORPAY_KEY_SECRET;
-    let orderId = `order_test_${crypto.randomBytes(6).toString("hex")}`;
-    let sandboxMode = true;
+    let orderId = "";
+    const sandboxMode = false;
 
     if (rzpKey && rzpSecret) {
       const rzpRes = await fetch("https://api.razorpay.com/v1/orders", {
@@ -1113,8 +1126,11 @@ bookNowRouter.post("/book-now/checkout/order", async (req: Request, res: Respons
       if (rzpRes.ok) {
         const orderJson = (await rzpRes.json()) as { id: string };
         orderId = orderJson.id;
-        sandboxMode = false;
       }
+    }
+    if (!orderId) {
+      res.status(502).json({ error: "Could not create a payment order." });
+      return;
     }
 
     const saved = await query(
@@ -1150,7 +1166,6 @@ bookNowRouter.post("/book-now/checkout/verify", async (req: Request, res: Respon
       razorpay_order_id,
       razorpay_payment_id,
       razorpay_signature,
-      sandbox_confirm = false,
     } = req.body ?? {};
 
     if (!group_id) {
@@ -1159,23 +1174,27 @@ bookNowRouter.post("/book-now/checkout/verify", async (req: Request, res: Respon
     }
 
     const rzpSecret = process.env.RAZORPAY_KEY_SECRET;
-    if (!sandbox_confirm && rzpSecret && razorpay_order_id && razorpay_payment_id && razorpay_signature) {
-      const expected = crypto
-        .createHmac("sha256", rzpSecret)
-        .update(`${razorpay_order_id}|${razorpay_payment_id}`)
-        .digest("hex");
-      if (expected !== razorpay_signature) {
-        res.status(400).json({ error: "Invalid payment signature." });
-        return;
-      }
+    if (!rzpSecret || !process.env.RAZORPAY_KEY_ID) {
+      res.status(503).json({ error: "Payment service is not configured yet." });
+      return;
+    }
+    if (typeof razorpay_order_id !== "string" || typeof razorpay_payment_id !== "string" ||
+        !validHmac(rzpSecret, `${razorpay_order_id}|${razorpay_payment_id}`, razorpay_signature)) {
+      res.status(400).json({ error: "Invalid payment signature." });
+      return;
     }
 
     await client.query("BEGIN");
     const { rows: gRows } = await client.query(`SELECT * FROM booking_groups WHERE id = $1::uuid FOR UPDATE`, [group_id]);
     const group = gRows[0];
-    if (!group) {
+    if (!group || (group.user_id && group.user_id !== getAuthenticatedUserId(req))) {
       await client.query("ROLLBACK");
       res.status(404).json({ error: "Booking group not found." });
+      return;
+    }
+    if (!group.razorpay_order_id || group.razorpay_order_id !== razorpay_order_id) {
+      await client.query("ROLLBACK");
+      res.status(400).json({ error: "Payment order does not match this booking." });
       return;
     }
 
@@ -1195,7 +1214,7 @@ bookNowRouter.post("/book-now/checkout/verify", async (req: Request, res: Respon
       return;
     }
 
-    const payId = razorpay_payment_id || `pay_test_${crypto.randomBytes(6).toString("hex")}`;
+    const payId = razorpay_payment_id;
     const { rows: acts } = await client.query(
       `SELECT * FROM booking_group_activities WHERE group_id = $1::uuid ORDER BY sort_order ASC`,
       [group.id]

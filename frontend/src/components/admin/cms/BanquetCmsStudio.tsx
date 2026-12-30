@@ -180,6 +180,28 @@ export default function BanquetCmsStudio() {
   const publishDraft = async () => {
     setPublishing(true);
     try {
+      const sectionsToSave: Array<[BanquetCmsTab, Record<string, unknown> | null]> = [
+        ["hero", hero as unknown as Record<string, unknown> | null],
+        ["occasions", occasions as unknown as Record<string, unknown> | null],
+        ["venue_layout", venueLayout as unknown as Record<string, unknown> | null],
+        ["packages", packages as unknown as Record<string, unknown> | null],
+        ["gallery", gallery as unknown as Record<string, unknown> | null],
+        ["enquiry", enquiry as unknown as Record<string, unknown> | null],
+      ];
+      for (const [key, payload] of sectionsToSave) {
+        if (!payload) continue;
+        const clean = { ...payload };
+        const isVisible = clean.is_visible !== false && clean.isVisible !== false;
+        delete clean.is_visible;
+        delete clean.updated_at;
+        const draftRes = await staffFetch(`${API_BASE}/api/admin/cms/banquet/draft/${key}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ content_json: clean, is_visible: isVisible }),
+        });
+        if (!draftRes.ok) throw new Error("Failed to save draft before publishing");
+      }
+
       const res = await staffFetch(`${API_BASE}/api/admin/cms/banquet/publish`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -210,15 +232,7 @@ export default function BanquetCmsStudio() {
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
             <h2 className="text-xl font-bold text-white">Banquet page content</h2>
-            {hasDraftChanges ? (
-              <span className="rounded-full border border-[#F5C724]/60 bg-[#F5C724]/15 px-2.5 py-0.5 text-[11px] font-bold text-[#F5C724]">
-                Unpublished Draft
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-[#0B1B14] px-2.5 py-0.5 text-[11px] font-semibold text-white/80">
-                <CheckCircle2 className="h-3 w-3 text-[#F5C724]" /> Live Synced
-              </span>
-            )}
+            
           </div>
           <p className="text-xs text-white/70 mt-1">
             Edit page sections, photos and enquiry details.
@@ -228,13 +242,7 @@ export default function BanquetCmsStudio() {
         <div className="flex flex-wrap items-center gap-2">
 
 
-          <button
-            type="button"
-            onClick={() => void loadAll()}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-[#0B1B14] px-3 py-2 text-xs font-semibold text-white/80 cursor-pointer"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} /> Sync
-          </button>
+          
           {hasDraftChanges ? (
             <button
               type="button"

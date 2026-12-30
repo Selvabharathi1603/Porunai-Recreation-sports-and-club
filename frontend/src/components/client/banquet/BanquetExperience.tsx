@@ -44,15 +44,31 @@ export default function BanquetExperience({
 
   useEffect(() => {
     if (isPreview) return;
-    let active = true;
-    fetch(`${API_BASE}/api/cms/banquet`, { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: BanquetBundle | null) => {
-        if (active && data) setBundle(data);
-      })
-      .catch(() => {});
+    let request: AbortController | undefined;
+    const refresh = () => {
+      if (document.hidden || request) return;
+      const controller = new AbortController();
+      request = controller;
+      void fetch(`${API_BASE}/api/cms/banquet`, { cache: "no-store", signal: controller.signal })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data: BanquetBundle | null) => {
+          if (controller.signal.aborted || !data) return;
+          setBundle((prev) =>
+            JSON.stringify(prev) === JSON.stringify(data) ? prev : data
+          );
+        })
+        .catch(() => {})
+        .finally(() => {
+          request = undefined;
+        });
+    };
+    refresh();
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
     return () => {
-      active = false;
+      request?.abort();
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
     };
   }, [isPreview]);
 

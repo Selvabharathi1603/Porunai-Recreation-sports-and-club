@@ -1,3 +1,12 @@
+.headline {
+  font-size: clamp(2.45rem, 7.8vw, 4.65rem);
+  line-height: .99;
+  letter-spacing: -.035em;
+  text-wrap: balance;
+}
+
+.headline .lineMask:first-child { margin-bottom: .28em; }
+
 .lineMask {
   display: block;
   overflow: hidden;

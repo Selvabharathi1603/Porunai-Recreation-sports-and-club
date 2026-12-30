@@ -24,3 +24,4 @@ next-env.d.ts
 *.pem
 .DS_Store
 Thumbs.db
+.test-db-data/

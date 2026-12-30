@@ -11,6 +11,7 @@
 .frame img{object-fit:cover;transition:transform .65s cubic-bezier(.22,1,.36,1)}
 .info{display:flex;flex-direction:column;align-items:flex-start;gap:7px;overflow-wrap:anywhere;min-width:0;padding:clamp(18px,2.3vw,32px)}
 .info h3{font-size:clamp(22px,2.1vw,32px);font-weight:700;line-height:1.12;text-wrap:balance}
+.home .info h3{font-family:var(--font-display),Georgia,serif;font-size:clamp(1.8rem,3.1vw,3rem);font-weight:700;letter-spacing:-.025em}
 .info span{color:#ffdf67;font-weight:650;font-size:15px}
 .info p{color:#ecf5ed;font-size:14px}
 .info strong{margin-top:8px;background-size:0 1px}
@@ -36,28 +37,41 @@
 .booking .card:only-child strong{position:absolute;right:24px;top:calc(50% - 18px)}
 .booking .card:only-child .info{padding-right:140px}
 @media(max-width:700px){
- .home .card,.home .card:only-child{align-items:flex-end;min-height:300px}
- .home .card:only-child .info{width:100%;padding:140px 18px 18px}
- .home .card:only-child .frame{left:0;clip-path:none}
- .home .card:only-child .frame:after{background:linear-gradient(transparent,#041b13fa)}
+ .home .card,.home .card:first-child,.home .card:nth-child(3n+2),.home .card:only-child{
+   flex-basis:100%;display:grid;min-height:0;align-items:stretch;border-radius:20px;
+   border:1px solid #c5af574a;background:#142e24;
+ }
+ .home .card .frame,.home .card:only-child .frame{
+   position:relative;inset:auto;z-index:auto;clip-path:none;aspect-ratio:16 / 10;background:#0b1d16;
+ }
+ .home .frame img{object-fit:contain}
+ .home .card .frame::after,.home .card:only-child .frame::after{background:none}
+ .home .card .info,.home .card:only-child .info{
+   width:100%;padding:20px;gap:8px;border-top:1px solid #c5af5738;text-shadow:none;
+ }
+ .home .info strong{display:inline-flex;align-items:center;min-height:32px;margin-top:4px}
+ .home .info strong::after{content:"";width:.44em;height:.44em;border-block-start:1.5px solid;border-inline-end:1.5px solid;rotate:45deg;margin-inline-start:8px}
  .booking .card:only-child strong{position:static}
  .booking .card:only-child .info,.booking .info{padding:14px 10px}
  .booking .frame{width:30%}
  .booking .info h3{font-size:17px}
 }
-@keyframes openPhoto{from{clip-path:inset(8% 5% 8% 5% round 36px)}to{clip-path:inset(0 round 0)}}
-@keyframes lift{from{translate:0 14px;opacity:.4}}
+@keyframes artworkIn{from{opacity:.72;clip-path:inset(0 0 12% 0)}to{opacity:1;clip-path:inset(0)}}
 @keyframes slideIn{from{translate:-16px 0;opacity:.5}}
 @media(prefers-reduced-motion:no-preference){
- .card:is(:hover,:focus-visible,:active) img{transform:scale(1.07)}
- .card:is(:hover,:focus-visible,:active) strong{background-size:100% 1px}
- .card:active{transform:scale(.985)}
- .line a:hover{background-size:40% 1px}
- .booking .card{animation:slideIn .45s ease-out}
- .home .card{animation:openPhoto .65s ease-out}
- .line h2,.home .info{animation:lift .5s ease-out}
+ @media(hover:hover) and (pointer:fine){
+   [data-motion="true"] .card:hover img{transform:scale(1.03)}
+ }
+ [data-motion="true"] .card:is(:hover,:focus-visible,:active) strong{background-size:100% 1px}
+ [data-motion="true"] .card:active{transform:scale(.985)}
+ [data-motion="true"] .line a:hover{background-size:40% 1px}
+ .booking[data-motion="true"] .card{animation:slideIn .45s ease-out}
  @supports(animation-timeline:view()){
-   .home .card,.home .info,.line h2,.booking .card{animation-timeline:view();animation-range:entry 0% entry 75%;animation-fill-mode:both}
+   .home[data-motion="true"] .frame{
+     animation:artworkIn linear both;
+     animation-timeline:view();
+     animation-range:entry 10% entry 85%;
+   }
  }
 }
 @media(prefers-reduced-motion:reduce){.card,.frame img,.info strong,.line a{transition:none}}

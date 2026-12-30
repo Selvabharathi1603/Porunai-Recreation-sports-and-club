@@ -1,17 +1,12 @@
 import crypto from "node:crypto";
 import { NextFunction, Request, Response } from "express";
 import { query } from "../db";
+import { signingKey } from "../security/secrets";
 
 export const STAFF_COOKIE_NAME = "porunai_staff_session";
 
-const localSecret=crypto.randomBytes(32).toString("hex");
 function getJwtSecret(): string {
-  return (
-    process.env.JWT_SECRET ||
-    process.env.OTP_HMAC_SECRET ||
-    process.env.SUPER_ADMIN_KEY ||
-    localSecret
-  );
+  return signingKey("staff");
 }
 
 function base64UrlEncode(input: Buffer | string): string {
@@ -108,32 +103,6 @@ export function parseCookies(cookieHeader: string | undefined): Record<string, s
 }
 
 export async function resolveAuthenticatedStaff(req: Request): Promise<AuthenticatedStaff | null> {
-  const adminKey = process.env.SUPER_ADMIN_KEY;
-  const headerKey = req.headers["x-admin-key"];
-  if (adminKey && typeof headerKey === "string" && headerKey === adminKey) {
-    return {
-      id: 0,
-      staff_code: "PSC-ADM-KEY",
-      full_name: "Super Admin (API Key)",
-      username: "superadmin.key",
-      role: "Super Admin",
-      status: "Active",
-      permissions_json: {
-        overview: true,
-        activity: true,
-        cms: true,
-        turf: true,
-        pool: true,
-        cowork: true,
-        banquet: true,
-        cafe: true,
-        passes: true,
-        finance: true,
-        staff: true,
-      },
-    };
-  }
-
   let token: string | undefined;
   const authHeader = req.headers.authorization;
   if (authHeader && authHeader.startsWith("Bearer ")) {

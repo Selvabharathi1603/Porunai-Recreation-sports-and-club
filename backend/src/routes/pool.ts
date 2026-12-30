@@ -68,22 +68,59 @@ const schedule=(await query("SELECT * FROM facility_schedules WHERE service_slug
 
 poolRouter.get("/pool/pricing", async (_req, res) => {
   try {
-    const { rows } = await query(`SELECT * FROM pool_pricing_config ORDER BY id DESC LIMIT 1`);
-    res.json({ pricing: rows[0] || { base_rate: 300, peak_rate: 350, pass_rate: 2400, gst_mode: "INCLUSIVE", gst_percent: 18 } });
+    // pricing_configs is the canonical pricing table used by booking calculations
+    // and the Super Admin pricing editor. Keep this public response aligned with it.
+    const { rows } = await query(
+      `SELECT service_slug, base_rate, peak_rate, pass_rate, gst_mode,
+              gst_percentage, updated_at
+       FROM pricing_configs
+       WHERE service_slug = 'pool'
+       LIMIT 1`
+    );
+    res.json({
+      pricing: rows[0] || {
+        service_slug: "pool",
+        base_rate: 300,
+        peak_rate: 350,
+        pass_rate: 2400,
+        gst_mode: "INCLUSIVE",
+        gst_percentage: 18,
+      },
+    });
   } catch (err) {
     console.error("GET /api/pool/pricing failed:", err);
     res.status(500).json({ error: "Failed to fetch pool pricing" });
   }
 });
 
-poolRouter.put("/pool/pricing", async (req, res) => {
+poolRouter.put("/pool/pricing", requireStaffPermission("pool"), async (req, res) => {
   try {
-    const { base_rate = 300, peak_rate = 350, pass_rate = 2400, gst_mode = "INCLUSIVE", gst_percent = 18 } = req.body ?? {};
+    const {
+      base_rate = 300,
+      peak_rate = 350,
+      pass_rate = 2400,
+      gst_mode = "INCLUSIVE",
+      gst_percentage = req.body?.gst_percent ?? 18,
+    } = req.body ?? {};
     const { rows } = await query(
-      `INSERT INTO pool_pricing_config (base_rate, peak_rate, pass_rate, gst_mode, gst_percent, updated_at)
-       VALUES ($1, $2, $3, $4, $5, NOW())
+      `INSERT INTO pricing_configs (service_slug, base_rate, peak_rate, pass_rate, gst_mode, gst_percentage, updated_at)
+       VALUES ('pool', $1, $2, $3, $4, $5, NOW())
+       ON CONFLICT (service_slug)
+       DO UPDATE SET base_rate = EXCLUDED.base_rate,
+         peak_rate = EXCLUDED.peak_rate,
+         pass_rate = EXCLUDED.pass_rate,
+         gst_mode = EXCLUDED.gst_mode,
+         gst_percentage = EXCLUDED.gst_percentage,
+         updated_at = NOW()
        RETURNING *`,
-      [base_rate, peak_rate, pass_rate, gst_mode, gst_percent]
+      [base_rate, peak_rate, pass_rate, gst_mode, gst_percentage]
+    );
+    await query(
+      `UPDATE pool_pricing_config
+       SET base_rate = $1, peak_rate = $2, pass_rate = $3,
+           gst_mode = $4, gst_percent = $5, updated_at = NOW()
+       WHERE id = (SELECT id FROM pool_pricing_config ORDER BY id DESC LIMIT 1)`,
+      [base_rate, peak_rate, pass_rate, gst_mode, gst_percentage]
     );
     res.json({ pricing: rows[0] });
   } catch (err) {

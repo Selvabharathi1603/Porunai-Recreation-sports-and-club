@@ -91,9 +91,74 @@ const PROGRAMMES: AcademyProgramme[] = [
   },
 ];
 
-export default function PoolAcademyEnquiry() {
-  const [selectedId, setSelectedId] = useState<string>(PROGRAMMES[0].id);
-  const activeProg = PROGRAMMES.find((p) => p.id === selectedId) || PROGRAMMES[0];
+export interface PoolAcademyProgrammeCms {
+  id: string;
+  displayName: string;
+  explanation?: string;
+  tagline?: string;
+  description?: string;
+  fee?: string;
+  ages?: string;
+  ageGroups?: string[];
+  days?: string | string[];
+  times?: string | string[];
+  image?: string;
+  alt?: string;
+  visible?: boolean;
+}
+
+export interface PoolHelpMeChooseCms {
+  heading?: string;
+  buttonLabel?: string;
+  modalTitle?: string;
+  rules?: Array<{ id: string; ageGroup: string; goal: string; programmeId: string }>;
+}
+
+function splitList(val: string | string[] | undefined, fallback: string[]): string[] {
+  if (Array.isArray(val) && val.length > 0) return val;
+  if (typeof val === "string" && val.trim()) {
+    const parts = val.split(",").map((s) => s.trim()).filter(Boolean);
+    if (parts.length > 0) return parts;
+  }
+  return fallback;
+}
+
+export default function PoolAcademyEnquiry({
+  programmes: cmsProgrammes,
+  helpMeChoose,
+  helpMeChooseVisible = true,
+}: {
+  programmes?: PoolAcademyProgrammeCms[];
+  helpMeChoose?: PoolHelpMeChooseCms;
+  helpMeChooseVisible?: boolean;
+} = {}) {
+  const programmes = useMemo<AcademyProgramme[]>(() => {
+    const visibleItems = Array.isArray(cmsProgrammes)
+      ? cmsProgrammes.filter((p) => p.visible !== false)
+      : [];
+    if (visibleItems.length === 0) return PROGRAMMES;
+    return visibleItems.map((p, idx) => {
+      const fb = PROGRAMMES.find((d) => d.id === p.id) || PROGRAMMES[idx % PROGRAMMES.length];
+      return {
+        id: p.id || fb.id,
+        originalName: p.explanation || fb.originalName,
+        displayName: p.displayName || fb.displayName,
+        explanation: p.explanation || fb.explanation,
+        image: p.image || fb.image,
+        alt: p.alt || p.displayName || fb.alt,
+        tagline: p.tagline || fb.tagline,
+        description: p.description || fb.description,
+        fee: p.fee || fb.fee,
+        ageGroups: splitList(p.ageGroups || p.ages, fb.ageGroups),
+        days: splitList(p.days, fb.days),
+        times: splitList(p.times, fb.times),
+        goalKey: fb.goalKey,
+      };
+    });
+  }, [cmsProgrammes]);
+
+  const [selectedId, setSelectedId] = useState<string>(programmes[0]?.id || PROGRAMMES[0].id);
+  const activeProg = programmes.find((p) => p.id === selectedId) || programmes[0] || PROGRAMMES[0];
 
   const [ageGroup, setAgeGroup] = useState<string>(activeProg.ageGroups[0]);
   const [dayOption, setDayOption] = useState<string>(activeProg.days[0]);
@@ -120,20 +185,21 @@ export default function PoolAcademyEnquiry() {
   const whatsappUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(whatsappMessage)}`;
 
   const recommendedProg = useMemo(() => {
+    const byId = (id: string) => programmes.find((p) => p.id === id) || programmes[0];
     if (helperGoal === "fitness" && helperSwimmer === "adult") {
-      return PROGRAMMES.find((p) => p.id === "adult-fitness")!;
+      return byId("adult-fitness");
     }
     if (helperGoal === "weekend") {
-      return PROGRAMMES.find((p) => p.id === "weekend-intensive")!;
+      return byId("weekend-intensive");
     }
     if (helperGoal === "technique") {
-      return PROGRAMMES.find((p) => p.id === "stroke-technique")!;
+      return byId("stroke-technique");
     }
     if (helperSwimmer === "child") {
-      return PROGRAMMES.find((p) => p.id === "kids-learn-to-swim")!;
+      return byId("kids-learn-to-swim");
     }
-    return PROGRAMMES.find((p) => p.id === "stroke-technique")!;
-  }, [helperSwimmer, helperGoal]);
+    return byId("stroke-technique");
+  }, [helperSwimmer, helperGoal, programmes]);
 
   useEffect(() => {
     if (!helperOpen) return;
@@ -150,16 +216,16 @@ export default function PoolAcademyEnquiry() {
   const handleTabKeyDown = (e: React.KeyboardEvent, idx: number) => {
     if (e.key === "ArrowRight") {
       e.preventDefault();
-      selectProgramme(PROGRAMMES[(idx + 1) % PROGRAMMES.length]);
+      selectProgramme(programmes[(idx + 1) % programmes.length]);
     } else if (e.key === "ArrowLeft") {
       e.preventDefault();
-      selectProgramme(PROGRAMMES[(idx - 1 + PROGRAMMES.length) % PROGRAMMES.length]);
+      selectProgramme(programmes[(idx - 1 + programmes.length) % programmes.length]);
     } else if (e.key === "Home") {
       e.preventDefault();
-      selectProgramme(PROGRAMMES[0]);
+      selectProgramme(programmes[0]);
     } else if (e.key === "End") {
       e.preventDefault();
-      selectProgramme(PROGRAMMES[PROGRAMMES.length - 1]);
+      selectProgramme(programmes[programmes.length - 1]);
     }
   };
 
@@ -189,7 +255,7 @@ export default function PoolAcademyEnquiry() {
           aria-label="Swim Academy Programmes"
           className="grid grid-cols-2 lg:grid-cols-4 gap-3 border-b border-white/12 pb-3"
         >
-          {PROGRAMMES.map((prog, idx) => {
+          {programmes.map((prog, idx) => {
             const isSelected = prog.id === activeProg.id;
             return (
               <button
@@ -225,7 +291,7 @@ export default function PoolAcademyEnquiry() {
         <div className="grid grid-cols-1 lg:grid-cols-[55%_45%] gap-8 lg:gap-12 items-center">
           {/* Left: Clean 4:3 Photo (All 4 pre-mounted for instant, zero-flash crossfade) */}
           <div className="relative aspect-[4/3] w-full rounded-[24px] overflow-hidden border border-white/12 bg-[#142D27]">
-            {PROGRAMMES.map((prog) => {
+            {programmes.map((prog) => {
               const isCurrent = prog.id === activeProg.id;
               return (
                 <ManagedImage
@@ -366,18 +432,22 @@ export default function PoolAcademyEnquiry() {
         </div>
 
         {/* Help Me Choose Trigger */}
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-4 border-t border-white/10 text-center">
-          <span className="text-sm text-[#BBCBC5]">Not sure which programme suits you?</span>
-          <button
-            ref={helperTriggerRef}
-            type="button"
-            onClick={() => setHelperOpen(true)}
-            className="inline-flex items-center gap-2 min-h-[44px] rounded-xl border border-[#FED93C]/40 bg-[#142D27] px-5 text-xs font-bold text-[#FED93C] hover:bg-[#1C3B33] transition-colors cursor-pointer"
-          >
-            <HelpCircle className="h-4 w-4" />
-            <span>Help Me Choose</span>
-          </button>
-        </div>
+        {helpMeChooseVisible && (
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-4 border-t border-white/10 text-center">
+            <span className="text-sm text-[#BBCBC5]">
+              {helpMeChoose?.heading || "Not sure which programme suits you?"}
+            </span>
+            <button
+              ref={helperTriggerRef}
+              type="button"
+              onClick={() => setHelperOpen(true)}
+              className="inline-flex items-center gap-2 min-h-[44px] rounded-xl border border-[#FED93C]/40 bg-[#142D27] px-5 text-xs font-bold text-[#FED93C] hover:bg-[#1C3B33] transition-colors cursor-pointer"
+            >
+              <HelpCircle className="h-4 w-4" />
+              <span>{helpMeChoose?.buttonLabel || "Help Me Choose"}</span>
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Accessible Help Me Choose Dialog */}
@@ -391,7 +461,7 @@ export default function PoolAcademyEnquiry() {
           <div className="w-full max-w-md rounded-2xl border border-white/15 bg-[#142D27] p-6 space-y-5 shadow-2xl">
             <div className="flex items-center justify-between">
               <h3 id="help-me-choose-title" className="text-lg font-bold text-white">
-                Find Your Programme
+                {helpMeChoose?.modalTitle || "Find Your Programme"}
               </h3>
               <button
                 type="button"

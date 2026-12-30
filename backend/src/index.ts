@@ -3,6 +3,8 @@ import { facilityLaunchRouter } from "./routes/facilityLaunch";
 import { connectRouter, processConnect } from "./routes/customerConnect";
 import {managePool} from './routes/managePool';
 import { adminAccess } from './middleware/adminAccess';
+import { securityLimits } from "./middleware/securityLimits";
+import { assertSecurityConfiguration } from "./security/secrets";
 import path from "node:path";
 import dotenv from "dotenv";
 import express from "express";
@@ -31,14 +33,28 @@ import { turfAdminRouter } from "./routes/turfAdmin";
 
 const envFile = process.env.APP_ENV === "test" ? ".env.test" : ".env";
 dotenv.config({ path: path.resolve(process.cwd(), envFile) });
+assertSecurityConfiguration();
 
 const app = express();
+const proxyHops = Number(process.env.TRUST_PROXY_HOPS || 0);
+if (Number.isInteger(proxyHops) && proxyHops > 0 && proxyHops <= 5) app.set("trust proxy", proxyHops);
+app.disable("x-powered-by");
+app.use((_req, res, next) => {
+  res.set("X-Content-Type-Options", "nosniff");
+  res.set("X-Frame-Options", "SAMEORIGIN");
+  res.set("Referrer-Policy", "strict-origin-when-cross-origin");
+  if (process.env.NODE_ENV === "production") res.set("Strict-Transport-Security", "max-age=31536000");
+  next();
+});
 const port = Number(process.env.PORT || 4000);
 
 const configuredOrigins = String(process.env.CORS_ORIGIN || "http://localhost:3000")
   .split(",")
   .map((o) => o.trim())
   .filter(Boolean);
+if (process.env.NODE_ENV === "production" && configuredOrigins.includes("*")) {
+  throw new Error("CORS_ORIGIN must list trusted origins in production.");
+}
 
 app.use(
   cors({
@@ -58,14 +74,26 @@ app.use(
   })
 );
 
-app.use(
-  express.json({
-    limit: "80mb",
-    verify: (req, _res, buf) => {
-      (req as express.Request & { rawBody?: Buffer }).rawBody = buf;
-    },
-  })
-);
+const parseJson = (limit: string) => express.json({
+  limit,
+  verify: (req, _res, buf) => {
+    (req as express.Request & { rawBody?: Buffer }).rawBody = buf;
+  },
+});
+const normalJson = parseJson("2mb");
+const uploadJson = parseJson("80mb");
+app.use((req, res, next) => {
+  const upload = /^\/api\/admin\/(?:[^/]+\/)*upload\/?$/i.test(req.path);
+  return (upload ? uploadJson : normalJson)(req, res, next);
+});
+
+app.use("/api", (req, res, next) => {
+  if (["GET", "HEAD", "OPTIONS"].includes(req.method) || !req.headers.cookie) return next();
+  const origin = req.get("origin");
+  const sameOrigin = req.get("sec-fetch-site") === "same-origin";
+  if (sameOrigin || (origin && configuredOrigins.includes(origin))) return next();
+  res.status(403).json({ error: "Untrusted request origin." });
+});
 
 app.use("/api", async (_req, _res, next) => {
   try {
@@ -78,7 +106,10 @@ app.use("/api", async (_req, _res, next) => {
   next();
 });
 
-app.use("/uploads", express.static(UPLOADS_DIR));
+app.use("/uploads", (_req, res, next) => {
+  res.set("Content-Security-Policy", "default-src 'none'; sandbox");
+  next();
+}, express.static(UPLOADS_DIR));
 
 app.get("/api/health", async (_req, res) => {
   try {
@@ -91,6 +122,7 @@ app.get("/api/health", async (_req, res) => {
 });
 
 app.use("/api", adminAccess);
+app.use("/api", securityLimits);
 app.use("/api", facilityLaunchRouter);
 app.use("/api/auth", authRouter);
 app.use("/api", eventRouter);
@@ -113,6 +145,12 @@ app.use("/api",managePool);
 app.use("/api", poolRouter);
 app.use("/api", tvRouter);
 app.use("/api", connectRouter);
+
+app.use((err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  const status = typeof err === "object" && err && "status" in err &&
+    typeof err.status === "number" && err.status >= 400 && err.status < 500 ? err.status : 500;
+  res.status(status).json({ error: status === 413 ? "Request too large." : status < 500 ? "Invalid request." : "Request failed." });
+});
 
 const entryPath = process.argv[1] ? path.resolve(process.argv[1]).toLowerCase() : "";
 const isMainEntry =

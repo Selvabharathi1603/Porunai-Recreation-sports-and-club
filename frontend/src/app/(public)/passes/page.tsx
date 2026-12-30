@@ -3,6 +3,8 @@ import PassesExperience, {
 } from "@/components/client/passes/PassesExperience";
 import { fetchCmsSection } from "@/lib/cms";
 
+export const dynamic = "force-dynamic";
+
 const DEFAULT_HERO: PassesHeroData = {
   eyebrow: "Membership Architecture & Privileges",
   tamilTag: "உறுப்பினர் சலுகைகள்",

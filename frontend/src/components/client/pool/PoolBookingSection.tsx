@@ -85,9 +85,13 @@ function buildUpcomingPoolDates(days = 6) {
 }
 
 export default function PoolBookingSection({
+  heading = "Book Your Swim Slot",
   mascotImage = "/images/mascot-swim.webp",
+  mascotEnabled = true,
 }: {
+  heading?: string;
   mascotImage?: string;
+  mascotEnabled?: boolean;
 } = {}) {
   const sectionRef = useRef<HTMLDivElement>(null);
   const mascotRef = useRef<HTMLDivElement>(null);
@@ -369,7 +373,7 @@ export default function PoolBookingSection({
               tabIndex={-1}
               className="text-3xl sm:text-4xl lg:text-[2.75rem] font-bold tracking-[-0.02em] text-white focus:outline-none"
             >
-              Book Your Swim Slot
+              {heading}
             </h2>
           </div>
           <p className="text-sm text-[#BBCBC5] max-w-md">
@@ -378,20 +382,28 @@ export default function PoolBookingSection({
         </div>
 
         {/* 3-Column Desktop Composition */}
-        <div className="grid grid-cols-1 lg:grid-cols-[240px_minmax(0,1fr)_320px] gap-6 lg:gap-8 items-start">
+        <div
+          className={`grid grid-cols-1 gap-6 lg:gap-8 items-start ${
+            mascotEnabled
+              ? "lg:grid-cols-[240px_minmax(0,1fr)_320px]"
+              : "lg:grid-cols-[minmax(0,1fr)_320px]"
+          }`}
+        >
           {/* Independent Swimming Mascot */}
-          <div className="flex justify-center lg:justify-start lg:pt-8">
-            <div
-              ref={mascotRef}
-              className="relative w-[140px] sm:w-[170px] lg:w-[240px] select-none transition-transform duration-200 hover:scale-[1.025] hover:rotate-1"
-            >
-              <ManagedImage
-                src={mascotImage}
-                alt="Porunai Swimming Goat Mascot with goggles and kickboard"
-                className="w-full h-auto bg-transparent object-contain drop-shadow-[0_14px_24px_rgba(0,0,0,0.45)]"
-              />
+          {mascotEnabled && (
+            <div className="flex justify-center lg:justify-start lg:pt-8">
+              <div
+                ref={mascotRef}
+                className="relative w-[140px] sm:w-[170px] lg:w-[240px] select-none transition-transform duration-200 hover:scale-[1.025] hover:rotate-1"
+              >
+                <ManagedImage
+                  src={mascotImage}
+                  alt="Porunai Swimming Goat Mascot with goggles and kickboard"
+                  className="w-full h-auto bg-transparent object-contain drop-shadow-[0_14px_24px_rgba(0,0,0,0.45)]"
+                />
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Center: Sequential Booking Card */}
           <div className="rounded-[24px] border border-white/12 bg-[#142D27]/75 p-5 sm:p-8 shadow-2xl">

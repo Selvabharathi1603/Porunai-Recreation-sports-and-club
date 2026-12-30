@@ -19,7 +19,6 @@ function item(
 }
 export const modules = [
   item("facility-launch", "Facility Launch", 1, "cms", "", "coming soon ribbon launch live"),
-  item("website-images", "Image Placements", 3, "cms", "", "photos backgrounds logos upload"),
   item("customer-connect", "Customer Connect", 2, "integrations", "", "whatsapp campaigns customers marketing"),
   item("overview", "Dashboard", 0, "overview"),
   item(
@@ -44,15 +43,6 @@ export const modules = [
     "bookings",
   ),
   item("blocks", "Block slot", 0, "bookings", "", "maintenance", "bookings"),
-  item(
-    "archive",
-    "Older records",
-    0,
-    "bookings",
-    "",
-    "legacy pool",
-    "bookings",
-  ),
   item("turf", "Sports Turf", 1, "turf", "/turf"),
   item("pool", "Swimming Pool", 1, "pool", "/pool", "pool academy"),
   item("cowork", "Co-working", 1, "cowork", "/coworking", "workspace"),
@@ -88,8 +78,6 @@ export const modules = [
     ["events-cms", "Event announcements", "/events"],
     ["about-cms", "About us", "/about"],
     ["book-cms", "Book now", "/book-now"],
-    ["membership", "Membership page", "/membership"],
-    ["footer", "Shared footer", "/"],
     ["tv-display", "Lobby TV (/tv)", "/tv"],
   ].map(([id, label, url]) =>
     item(

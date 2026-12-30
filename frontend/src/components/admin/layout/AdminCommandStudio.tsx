@@ -24,7 +24,6 @@ import BanquetCmsStudio from "../cms/BanquetCmsStudio";
 import CafeCmsStudio from "../cms/CafeCmsStudio";
 import CoworkingCmsStudio from "../cms/CoworkingCmsStudio";
 import CustomerConnect from "../cms/CustomerConnect";
-import WebsiteImages from "../cms/WebsiteImages";
 import TvDisplayAdminPanel from "../cms/TvDisplayAdminPanel";
 import FacilityLaunchPanel from "../cms/FacilityLaunchPanel";
 import BookNowAdminStudio from "../bookings/BookNowAdminStudio";
@@ -303,7 +302,6 @@ export default function AdminCommandStudio() {
     if (k === "calendar") return <Agenda go={go} f={filters} change={change} />;
     if (k === "cms" || k === "settings")
       return <Studio items={items} go={go} settings={k === "settings"} />;
-    if (k === "website-images") return <WebsiteImages />;
     if (k === "staff") return <StaffRbacPanel />;
     if (k === "integrations") return <IntegrationsMembersPanel />;
     if (["desk", "gate", "blocks"].includes(k))
@@ -415,17 +413,19 @@ export default function AdminCommandStudio() {
             <h1 key={current.id}>{current.title}</h1>
           </div>
           <div className="tools">
-            <button
-              type="button"
-              onClick={() => {
-                setPwErr("");
-                setPwOk("");
-                setPwOpen(true);
-              }}
-              title="Change your admin password"
-            >
-              <KeyRound size={14} /> Password
-            </button>
+            {key === "staff" && (
+              <button
+                type="button"
+                onClick={() => {
+                  setPwErr("");
+                  setPwOk("");
+                  setPwOpen(true);
+                }}
+                title="Change your admin password"
+              >
+                <KeyRound size={14} /> Password
+              </button>
+            )}
             <button
               className="focusButton"
               aria-pressed={focus}

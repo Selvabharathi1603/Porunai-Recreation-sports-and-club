@@ -60,6 +60,34 @@ function getTodayIso(): string {
 export default function BookNowExperience({ initialSnapshot }: BookNowExperienceProps) {
   const [snap, setSnap] = useState<BookNowSnapshot | null>(initialSnapshot);
   const [retrying, setRetrying] = useState(false);
+
+  useEffect(() => {
+    let request: AbortController | undefined;
+    const refresh = () => {
+      if (document.hidden || request) return;
+      const controller = new AbortController();
+      request = controller;
+      void fetch(`${API_BASE_URL}/api/book-now`, { cache: "no-store", signal: controller.signal })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data: BookNowSnapshot | null) => {
+          if (controller.signal.aborted || !data) return;
+          setSnap((prev) =>
+            JSON.stringify(prev) === JSON.stringify(data) ? prev : data
+          );
+        })
+        .catch(() => {})
+        .finally(() => {
+          request = undefined;
+        });
+    };
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      request?.abort();
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, []);
   const heroRef = useRef<HTMLElement>(null);
   const heroBgRef = useRef<HTMLDivElement>(null);
   const heroH1Ref = useRef<HTMLHeadingElement>(null);

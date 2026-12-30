@@ -8,6 +8,8 @@
     "migrate": "tsx src/db/migrate.ts",
     "import:cafe-assets": "tsx scripts/import-cafe-assets.ts",
     "typecheck": "tsc --noEmit",
+    "backup:encrypted": "node scripts/backup-encrypted.mjs",
+    "test:security": "tsx --test tests/security.test.ts",
     "test": "tsx scripts/test-cafe-cms.ts"
   },
   "keywords": [],

@@ -185,3 +185,72 @@
   .footballLayer { inset: 0 0 auto; height: clamp(250px, 43svh, 440px); }
   .footballViewport { left: 22%; bottom: 0; width: 76%; height: 65%; }
 }
+
+@media (max-width: 600px) {
+  .page { padding-bottom: max(20px, env(safe-area-inset-bottom)); }
+  .stage {
+    height: 50svh;
+    clip-path: polygon(0 0, 100% 0, 0 100%);
+    animation-duration: .9s;
+  }
+  .footballLayer {
+    order: 2;
+    position: relative;
+    inset: auto;
+    flex: none;
+    width: min(100%, 460px);
+    height: clamp(114px, 15svh, 150px);
+    align-self: center;
+    margin-top: 8px;
+    clip-path: none;
+    animation: mobile-equipment-enter .7s .68s cubic-bezier(.22, 1, .36, 1) both;
+  }
+  .footballViewport { inset: 0 12px; width: auto; height: 100%; }
+  .footballFallback { left: 18%; top: 48%; --from-x: 12%; --to-x: 24%; --from-y: 64%; --to-y: 38%; }
+  .volleyballFallback { left: 43%; top: 50%; --from-x: 37%; --to-x: 49%; --from-y: 37%; --to-y: 62%; }
+  .batFallback { left: 66%; top: 48%; --from-x: 61%; --to-x: 71%; --from-y: 61%; --to-y: 38%; }
+  .cricketFallback { left: 85%; top: 53%; --from-x: 79%; --to-x: 91%; --from-y: 64%; --to-y: 39%; }
+  .sportFallback {
+    --mobile-ball-size: min(28cqw, 66cqh);
+    width: var(--mobile-ball-size);
+    animation-duration: 4.8s;
+  }
+  .volleyballFallback { width: calc(var(--mobile-ball-size) * .83); }
+  .batFallback { width: calc(var(--mobile-ball-size) * .42); }
+  .cricketFallback { width: calc(var(--mobile-ball-size) * .49); }
+  .formArea {
+    order: 1;
+    z-index: 2;
+    width: min(500px, calc(100% - 20px));
+    padding: 28px clamp(19px, 5.4vw, 26px);
+    margin: clamp(-176px, -20svh, -116px) 0 0;
+    border-radius: 20px;
+    background:
+      radial-gradient(ellipse at 6% 0%, #52775985, transparent 58%),
+      linear-gradient(145deg, #234333ed, #10271bf5);
+    box-shadow: 0 18px 42px #040f0ab3, inset 0 1px #f5d78278, 0 0 24px #ddbd551f;
+    animation: mobile-form-enter .75s .34s cubic-bezier(.22, 1, .36, 1) both;
+  }
+  .formArea::before {
+    content: "";
+    position: absolute;
+    top: -1px;
+    inset-inline: 14%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, #ffdf87, transparent);
+    pointer-events: none;
+  }
+  .welcomeRow { justify-content: center; }
+  .formHeading p { text-align: center; }
+  .field input { min-height: 58px; font-size: 16px; }
+}
+
+@keyframes mobile-form-enter {
+  from { opacity: 0; transform: translateY(20px) scale(.975); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes mobile-equipment-enter {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}

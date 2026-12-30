@@ -6,7 +6,11 @@ import {useEffect,useState} from "react";
 import {artwork,channels,publicBoard,schedule,type Board} from "@/lib/eventBoard";
 import styles from "./Announcements.module.css";
 
-export default function Announcements({placement,previewBoard}:{placement:"home"|"booking";previewBoard?:Pick<Board,"heading"|"items">}){
+export default function Announcements({placement,previewBoard,motionEnabled=true}:{
+  placement:"home"|"booking";
+  previewBoard?:Pick<Board,"heading"|"items">;
+  motionEnabled?:boolean;
+}){
   const [savedBoard,setBoard]=useState<Pick<Board,"heading"|"items">>();
   const board=previewBoard||savedBoard;
   useEffect(()=>{
@@ -31,7 +35,7 @@ export default function Announcements({placement,previewBoard}:{placement:"home"
   },[placement,previewBoard]);
   if(!board?.items.length)return null;
   const home=placement==="home";
-  return <section aria-labelledby={"announcements-"+placement} className={styles[placement]}>
+  return <section aria-labelledby={"announcements-"+placement} className={styles[placement]} data-motion={motionEnabled}>
     <div className={styles.wrap}>
       <div className={styles.line}>
         <h2 className="font-editorial" id={"announcements-"+placement}>{board.heading}</h2>

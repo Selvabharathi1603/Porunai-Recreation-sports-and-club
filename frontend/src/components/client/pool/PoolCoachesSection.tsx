@@ -1,8 +1,22 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { X } from "lucide-react";
+import { ManagedImage } from "@/components/shared/ManagedMedia";
+
+export interface PoolCoachCmsItem {
+  id?: string;
+  name: string;
+  role: string;
+  exp?: string;
+  cert?: string;
+  specialisation?: string;
+  timings?: string;
+  bio?: string;
+  photo?: string;
+  visible?: boolean;
+}
 
 const COACHES = [
   {
@@ -43,8 +57,49 @@ const COACHES = [
   },
 ];
 
-export default function PoolCoachesSection() {
-  const [selectedCoach, setSelectedCoach] = useState<(typeof COACHES)[0] | null>(null);
+function getInitials(name: string) {
+  return (
+    name
+      .replace(/^coach\s+/i, "")
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean)
+      .map((w) => w[0])
+      .slice(0, 2)
+      .join("")
+      .toUpperCase() || "PC"
+  );
+}
+
+export default function PoolCoachesSection({
+  coaches: cmsCoaches,
+}: {
+  coaches?: PoolCoachCmsItem[];
+} = {}) {
+  const coaches = useMemo(() => {
+    const visibleItems = Array.isArray(cmsCoaches)
+      ? cmsCoaches.filter((c) => c.visible !== false)
+      : [];
+    if (visibleItems.length === 0) return COACHES.map((c) => ({ ...c, photo: "" }));
+    return visibleItems.map((c, idx) => {
+      const fallback = COACHES[idx];
+      return {
+        name: c.name,
+        initials: getInitials(c.name),
+        role: c.role,
+        cert: c.cert || c.exp || fallback?.cert || "Certified Coach",
+        specialisation: c.specialisation || fallback?.specialisation || "Swimming & Technique",
+        timings: c.timings || fallback?.timings || "Morning & Evening Batches",
+        bio:
+          c.bio ||
+          fallback?.bio ||
+          `${c.name} (${c.role}${c.exp ? `, ${c.exp}` : ""}) leads structured Porunai Swim Academy sessions.`,
+        photo: c.photo || "",
+      };
+    });
+  }, [cmsCoaches]);
+
+  const [selectedCoach, setSelectedCoach] = useState<(typeof coaches)[0] | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
 
@@ -84,14 +139,18 @@ export default function PoolCoachesSection() {
 
         {/* Compact Horizontal Coach Profiles: 2 Columns x 2 Rows */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {COACHES.map((c) => (
+          {coaches.map((c) => (
             <article
               key={c.name}
               className="rounded-[20px] border border-[var(--porumai-border)] bg-[var(--porumai-green)] p-6 flex flex-col sm:flex-row items-start sm:items-center gap-5 transition duration-200 hover:bg-[var(--porumai-surface)]"
             >
-              {/* 72px Circular Initials Avatar */}
-              <div className="h-[72px] w-[72px] shrink-0 rounded-full border border-[var(--porumai-accent-border)] bg-[var(--porumai-background)] flex items-center justify-center text-xl font-extrabold text-[var(--porumai-yellow)]">
-                {c.initials}
+              {/* 72px Circular Avatar / Photo */}
+              <div className="h-[72px] w-[72px] shrink-0 rounded-full overflow-hidden border border-[var(--porumai-accent-border)] bg-[var(--porumai-background)] flex items-center justify-center text-xl font-extrabold text-[var(--porumai-yellow)]">
+                {c.photo ? (
+                  <ManagedImage src={c.photo} alt={c.name} className="h-full w-full object-cover" />
+                ) : (
+                  c.initials
+                )}
               </div>
 
               <div className="flex-1 min-w-0 space-y-1.5">
@@ -153,8 +212,12 @@ export default function PoolCoachesSection() {
             >
               <div className="flex items-start justify-between gap-4">
                 <div className="flex items-center gap-4">
-                  <div className="h-14 w-14 rounded-full border border-[var(--porumai-accent-border)] bg-[var(--porumai-background)] flex items-center justify-center text-lg font-extrabold text-[var(--porumai-yellow)]">
-                    {selectedCoach.initials}
+                  <div className="h-14 w-14 rounded-full overflow-hidden border border-[var(--porumai-accent-border)] bg-[var(--porumai-background)] flex items-center justify-center text-lg font-extrabold text-[var(--porumai-yellow)]">
+                    {selectedCoach.photo ? (
+                      <ManagedImage src={selectedCoach.photo} alt={selectedCoach.name} className="h-full w-full object-cover" />
+                    ) : (
+                      selectedCoach.initials
+                    )}
                   </div>
                   <div>
                     <span className="text-xs font-bold uppercase text-[var(--porumai-yellow)]">

@@ -213,7 +213,7 @@ export default function HeroSection({
         ref={copyRef}
         className="relative z-10 mx-auto max-w-4xl w-full px-5 sm:px-8 flex flex-col items-center text-center space-y-8 will-change-transform"
       >
-        <h1 className="flex flex-col gap-1.5 text-4xl sm:text-5xl lg:text-6xl xl:text-[66px] font-bold tracking-tight leading-[1.12] text-white drop-shadow-[0_6px_24px_rgba(0,0,0,0.72)]">
+        <h1 className={`${heroStyles.headline} flex flex-col gap-1.5 font-bold text-white drop-shadow-[0_6px_24px_rgba(0,0,0,0.72)]`}>
           <span className={heroStyles.lineMask}>
           <span 
             data-hero-line

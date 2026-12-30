@@ -1,6 +1,6 @@
-import { API_BASE_URL } from "./api";
+import { getServerApiUrl } from "./api";
 
-export { API_BASE_URL };
+export { API_BASE_URL } from "./api";
 
 export interface CmsSectionData {
   title?: string;
@@ -22,18 +22,16 @@ export async function fetchCmsSection<T extends object>(
   section: "overview" | "hero",
   fallback: T
 ): Promise<T> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 4500);
   try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 4500);
-
     const res = await fetch(
-      `${API_BASE_URL}/api/cms/${encodeURIComponent(pageKey)}/${section}`,
+      getServerApiUrl(`/api/cms/${encodeURIComponent(pageKey)}/${section}`),
       {
         signal: controller.signal,
         cache: "no-store",
       }
     );
-    clearTimeout(timeout);
 
     if (!res.ok) return fallback;
     const json = await res.json();
@@ -46,5 +44,7 @@ export async function fetchCmsSection<T extends object>(
     };
   } catch {
     return fallback;
+  } finally {
+    clearTimeout(timeout);
   }
 }

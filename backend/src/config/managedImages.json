@@ -116,9 +116,7 @@
   {
     "source": "/banquet/03-venue/01-stage.png",
     "label": "01 stage.png",
-    "usages": [
-      "components/client/banquet/BanquetVenueSection.tsx"
-    ]
+    "usages": []
   },
   {
     "source": "/banquet/03-venue/02-vip-lounge.png",
@@ -297,9 +295,7 @@
   {
     "source": "/coworking/1-exterior.png",
     "label": "1 exterior.png",
-    "usages": [
-      "components/client/coworking/CoworkingFinalCtaSection.tsx"
-    ]
+    "usages": []
   },
   {
     "source": "/coworking/10-flexi-pass.jpg",
@@ -340,7 +336,6 @@
     "usages": [
       "components/admin/cms/CoworkingCmsStudio.tsx",
       "components/client/coworking/CoworkingBookingSection.tsx",
-      "components/client/coworking/CoworkingTestimonialsSection.tsx",
       "components/client/coworking/WorkspaceSpecsSection.tsx"
     ]
   },

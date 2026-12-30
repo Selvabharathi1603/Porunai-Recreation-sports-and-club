@@ -9,12 +9,21 @@ if (!process.env.DATABASE_URL) {
   throw new Error(`DATABASE_URL is missing in ${envFile}`);
 }
 
-const dbUrl = process.env.DATABASE_URL;
-const isLocalDb = /localhost|127\.0\.0\.1/i.test(dbUrl);
+const parsedDbUrl = new URL(process.env.DATABASE_URL);
+const isLocalDb = ["localhost", "127.0.0.1", "[::1]"].includes(parsedDbUrl.hostname);
+// pg's connection-string SSL options can override the explicit TLS settings.
+if (!isLocalDb) {
+  for (const option of ["sslmode", "ssl", "sslcert", "sslkey", "sslrootcert", "sslaccept"]) {
+    parsedDbUrl.searchParams.delete(option);
+  }
+}
 
 export const pool = new Pool({
-  connectionString: dbUrl,
-  ssl: isLocalDb ? undefined : { rejectUnauthorized: false },
+  connectionString: parsedDbUrl.toString(),
+  ssl: isLocalDb ? undefined : {
+    rejectUnauthorized: true,
+    ...(process.env.DATABASE_CA_CERT ? { ca: process.env.DATABASE_CA_CERT.replace(/\\n/g, "\n") } : {}),
+  },
   max: process.env.VERCEL ? 10 : 50,
   idleTimeoutMillis: 30_000,
   connectionTimeoutMillis: 25_000,

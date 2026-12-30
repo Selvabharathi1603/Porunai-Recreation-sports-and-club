@@ -85,7 +85,7 @@ async function runTests() {
     const adminLogin = await fetch(`${baseUrl}/api/staff/login`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ identifier: "selva.admin", password: adminSecret }),
+      body: JSON.stringify({ identifier: "Owner", password: adminSecret }),
     });
     assert.equal(adminLogin.status, 200);
     const adminAuth = (await adminLogin.json()) as { token: string };
@@ -318,7 +318,7 @@ async function runTests() {
         slot_label: "09:00",
       }),
     });
-    assert.equal(cafeDirectRes.status, 400);
+    assert.equal(cafeDirectRes.status, 401);
     const badBookingSecRes = await fetch(`${baseUrl}/api/admin/cms/cafe/draft/section/booking_settings`, {
       method: "PUT",
       headers: adminHeaders,

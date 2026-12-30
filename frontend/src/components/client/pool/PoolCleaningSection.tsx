@@ -58,7 +58,45 @@ const MAINTENANCE_STEPS: MaintenanceStep[] = [
   },
 ];
 
-export default function PoolCleaningSection() {
+export interface PoolCleaningItem {
+  id: string;
+  title: string;
+  tamilTitle?: string;
+  desc: string;
+  image: string;
+  alt?: string;
+  visible?: boolean;
+}
+
+const CLEANING_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
+  filtration: Waves,
+  "uv-ozone": Sparkles,
+  robotic: Compass,
+  testing: Droplets,
+};
+const CLEANING_ICON_LIST = [Waves, Sparkles, Compass, Droplets];
+
+export default function PoolCleaningSection({
+  items,
+}: {
+  items?: PoolCleaningItem[];
+} = {}) {
+  const steps: MaintenanceStep[] = React.useMemo(() => {
+    const visibleItems = Array.isArray(items)
+      ? items.filter((it) => it.visible !== false)
+      : [];
+    if (visibleItems.length === 0) return MAINTENANCE_STEPS;
+    return visibleItems.map((it, idx) => ({
+      id: it.id || `step-${idx + 1}`,
+      num: String(idx + 1).padStart(2, "0"),
+      title: it.title,
+      desc: it.desc,
+      image: it.image,
+      alt: it.alt || it.title,
+      icon: CLEANING_ICONS[it.id] || CLEANING_ICON_LIST[idx % CLEANING_ICON_LIST.length],
+    }));
+  }, [items]);
+
   const sectionRef = useRef<HTMLElement>(null);
   const imageRefs = useRef<(HTMLImageElement | null)[]>([]);
   const manualOverrideRef = useRef<boolean>(false);
@@ -77,7 +115,7 @@ export default function PoolCleaningSection() {
         end: "bottom 65%",
         onUpdate: (self) => {
           if (manualOverrideRef.current) return;
-          const idx = Math.min(3, Math.max(0, Math.floor(self.progress * 4)));
+          const idx = Math.min(steps.length - 1, Math.max(0, Math.floor(self.progress * steps.length)));
           setActiveIndex((prev) => (prev === idx ? prev : idx));
         },
       });
@@ -89,7 +127,7 @@ export default function PoolCleaningSection() {
         window.clearTimeout(overrideTimerRef.current);
       }
     };
-  }, []);
+  }, [steps.length]);
 
   useEffect(() => {
     const prevIdx = prevIndexRef.current;
@@ -121,8 +159,9 @@ export default function PoolCleaningSection() {
     setActiveIndex(idx);
   };
 
-  const activeStep = MAINTENANCE_STEPS[activeIndex];
-  const progressPercent = ((activeIndex + 1) / MAINTENANCE_STEPS.length) * 100;
+  const safeIndex = Math.min(activeIndex, Math.max(0, steps.length - 1));
+  const activeStep = steps[safeIndex] || steps[0];
+  const progressPercent = ((safeIndex + 1) / steps.length) * 100;
 
   return (
     <section
@@ -146,7 +185,7 @@ export default function PoolCleaningSection() {
           {/* Left 54% (7 cols on 12-col grid ~58% or custom lg:grid-cols-[54%_46%]) */}
           <div className="lg:col-span-6 lg:sticky lg:top-28">
             <div className="relative aspect-[16/11] w-full rounded-[24px] overflow-hidden border border-white/12 bg-[#142D27] shadow-2xl">
-              {MAINTENANCE_STEPS.map((step, idx) => (
+              {steps.map((step, idx) => (
                 <ManagedImage
                   key={step.id}
                   ref={(el) => {
@@ -157,7 +196,7 @@ export default function PoolCleaningSection() {
                   className="absolute inset-0 h-full w-full object-cover object-center"
                   style={{
                     opacity: idx === 0 ? 1 : 0,
-                    zIndex: idx === activeIndex ? 2 : 1,
+                    zIndex: idx === safeIndex ? 2 : 1,
                   }}
                 />
               ))}
@@ -172,7 +211,7 @@ export default function PoolCleaningSection() {
               <div className="absolute bottom-4 left-4 right-4 z-20 flex items-center justify-between gap-4">
                 <div className="inline-flex items-center gap-3 rounded-xl border border-white/15 bg-[#0D211C]/85 backdrop-blur-md px-3.5 py-2">
                   <span className="font-mono text-xs font-bold text-[#FED93C] tabular-nums">
-                    {activeStep.num} / 04
+                    {activeStep.num} / {String(steps.length).padStart(2, "0")}
                   </span>
                   <span className="text-xs font-semibold text-white truncate max-w-[220px] sm:max-w-xs">
                     {activeStep.title}
@@ -192,8 +231,8 @@ export default function PoolCleaningSection() {
 
           {/* Right 46% */}
           <div className="lg:col-span-6 space-y-3">
-            {MAINTENANCE_STEPS.map((step, idx) => {
-              const isActive = idx === activeIndex;
+            {steps.map((step, idx) => {
+              const isActive = idx === safeIndex;
               const Icon = step.icon;
               return (
                 <button

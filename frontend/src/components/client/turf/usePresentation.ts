@@ -22,11 +22,13 @@ export function usePresentation(){
     }).catch(()=>{/* Retain the last good content during outages. */});
     refresh();
     window.addEventListener("focus",refresh);
+    document.addEventListener("visibilitychange",refresh);
     const onStorage=(event:StorageEvent)=>{if(event.key==="porunai-presentation") refresh()};
     window.addEventListener("storage",onStorage);
     return ()=>{
       mounted=false;
       window.removeEventListener("focus",refresh);
+      document.removeEventListener("visibilitychange",refresh);
       window.removeEventListener("storage",onStorage);
     };
   },[]);

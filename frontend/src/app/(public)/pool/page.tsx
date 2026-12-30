@@ -4,6 +4,8 @@ import PoolExperience, {
 } from "@/components/client/pool/PoolExperience";
 import { fetchCmsSection } from "@/lib/cms";
 
+export const dynamic = "force-dynamic";
+
 const DEFAULT_HERO: PoolHeroData = {
   eyebrow: "25m 6-Lane Swimming Pool",
   tamilTag: "உப்பு நீர் நீச்சல் குளம்",

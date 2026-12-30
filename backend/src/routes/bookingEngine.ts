@@ -3,6 +3,7 @@ import { Request, Response, Router } from "express";
 import type { PoolClient } from "pg";
 import { pool, query } from "../db";
 import { getAuthenticatedUserId } from "./auth";
+import { validHmac } from "../security/secrets";
 import { isFacilityVisitOnly, VISIT_ONLY_ERROR_BODY } from "../services/facilityCapabilities";
 import {
   BookingConflictError,
@@ -101,6 +102,14 @@ bookingEngineRouter.get("/services/:serviceSlug/slots", async (req: Request, res
     for (const resource of resources) {
       const capacity = Number(resource.capacity || 1);
       const meta = (resource.metadata_json || {}) as Record<string, unknown>;
+      const effectiveMeta =
+        serviceSlug === "pool"
+          ? {
+              ...meta,
+              base_rate: pricing.base_rate,
+              peak_rate: pricing.peak_rate,
+            }
+          : meta;
       const isExclusive =
         typeof meta.exclusive === "boolean"
           ? meta.exclusive
@@ -136,7 +145,7 @@ bookingEngineRouter.get("/services/:serviceSlug/slots", async (req: Request, res
         }
 
         const { unitPrice, isPeak } = computeSlotPrice(
-          resource,
+          { ...resource, metadata_json: effectiveMeta },
           schedule,
           pricing,
           requestedDate,
@@ -149,7 +158,7 @@ bookingEngineRouter.get("/services/:serviceSlug/slots", async (req: Request, res
           resource_id: resource.id,
           resource_name: resource.name,
           resource_code: (meta.code as string) || resource.name,
-          metadata_json: meta,
+          metadata_json: effectiveMeta,
           booking_date: requestedDate,
           start_time: win.start_time,
           end_time: win.end_time,
@@ -178,7 +187,17 @@ bookingEngineRouter.get("/services/:serviceSlug/slots", async (req: Request, res
     res.json({
       date: requestedDate,
       schedule,
-      resources: resourcesRes.rows,
+      resources:
+        serviceSlug === "pool"
+          ? resourcesRes.rows.map((resource) => ({
+              ...resource,
+              metadata_json: {
+                ...(resource.metadata_json || {}),
+                base_rate: pricing.base_rate,
+                peak_rate: pricing.peak_rate,
+              },
+            }))
+          : resourcesRes.rows,
       pricing,
       slots: liveSlots,
       coupons: couponsRes.rows,
@@ -334,7 +353,11 @@ bookingEngineRouter.post("/bookings/initiate", async (req: Request, res: Respons
   try {
     const body = req.body ?? {};
     const authUserId = getAuthenticatedUserId(req);
-    const userId = body.user_id || authUserId || null;
+    if (body.user_id && body.user_id !== authUserId) {
+      res.status(403).json({ error: "Cannot book for another account." });
+      return;
+    }
+    const userId = authUserId;
 
     let customerPhone = String(body.customer_phone || "").trim();
     let customerName = String(body.customer_name || "").trim();
@@ -377,6 +400,11 @@ bookingEngineRouter.post("/bookings/initiate", async (req: Request, res: Respons
       String(body.payment_method || "RAZORPAY").toUpperCase() === "PAY_AT_VENUE"
         ? "PAY_AT_VENUE"
         : "RAZORPAY";
+    if (requestedPayMethod === "RAZORPAY" &&
+        (!process.env.RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET)) {
+      res.status(503).json({ error: "Payment service is not configured yet." });
+      return;
+    }
 
     client = await pool.connect();
     await client.query("BEGIN");
@@ -398,11 +426,11 @@ bookingEngineRouter.post("/bookings/initiate", async (req: Request, res: Respons
     });
 
     const totalAmount = Number(result.booking.total_amount);
-    let razorpayOrderId = `order_test_${crypto.randomBytes(6).toString("hex")}`;
+    let razorpayOrderId = "";
     const keyId = process.env.RAZORPAY_KEY_ID;
     const keySecret = process.env.RAZORPAY_KEY_SECRET;
 
-    if (keyId && keySecret && totalAmount > 0) {
+    if (requestedPayMethod === "RAZORPAY" && keyId && keySecret && totalAmount > 0) {
       const authHeader = Buffer.from(`${keyId}:${keySecret}`).toString("base64");
       const rzpRes = await fetch("https://api.razorpay.com/v1/orders", {
         method: "POST",
@@ -424,6 +452,11 @@ bookingEngineRouter.post("/bookings/initiate", async (req: Request, res: Respons
         const rzpData = (await rzpRes.json()) as { id?: string };
         if (rzpData.id) razorpayOrderId = rzpData.id;
       }
+    }
+    if (requestedPayMethod === "RAZORPAY" && !razorpayOrderId) {
+      await client.query("ROLLBACK");
+      res.status(502).json({ error: "Could not create a payment order." });
+      return;
     }
 
     const { rows: updatedRows } = await client.query(
@@ -466,6 +499,14 @@ bookingEngineRouter.post("/bookings/release-lock", async (req: Request, res: Res
       return;
     }
     await client.query("BEGIN");
+    const { rows: [hold] } = await client.query(
+      "SELECT user_id FROM service_bookings WHERE id = $1 FOR UPDATE", [booking_id]
+    );
+    if (!hold || (hold.user_id && hold.user_id !== getAuthenticatedUserId(req))) {
+      await client.query("ROLLBACK");
+      res.status(404).json({ error: "Booking hold not found." });
+      return;
+    }
     await client.query(
       `UPDATE service_bookings
        SET booking_status = 'EXPIRED'
@@ -502,21 +543,21 @@ bookingEngineRouter.post("/payments/razorpay/verify", async (req: Request, res: 
     }
 
     const secret = process.env.RAZORPAY_KEY_SECRET;
-    if (secret) {
-      const expected = crypto
-        .createHmac("sha256", secret)
-        .update(`${razorpay_order_id}|${razorpay_payment_id}`)
-        .digest("hex");
-      const valid =
-        expected.length === String(razorpay_signature).length &&
-        crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(String(razorpay_signature)));
-      if (!valid) {
-        res.status(400).json({ error: "Invalid Razorpay payment signature." });
-        return;
-      }
+    if (!secret || !validHmac(secret, `${razorpay_order_id}|${razorpay_payment_id}`, razorpay_signature)) {
+      res.status(400).json({ error: "Invalid Razorpay payment signature." });
+      return;
     }
 
     await client.query("BEGIN");
+    const { rows: [paymentBooking] } = await client.query(
+      "SELECT razorpay_order_id, user_id FROM service_bookings WHERE id = $1 FOR UPDATE", [booking_id]
+    );
+    if (!paymentBooking || paymentBooking.razorpay_order_id !== razorpay_order_id ||
+        (paymentBooking.user_id && paymentBooking.user_id !== getAuthenticatedUserId(req))) {
+      await client.query("ROLLBACK");
+      res.status(404).json({ error: "Matching booking not found." });
+      return;
+    }
     const confirmed = await confirmBookingAndIssueQr(client, booking_id, {
       razorpay_payment_id,
       razorpay_signature,
@@ -595,6 +636,10 @@ bookingEngineRouter.post("/webhooks/razorpay", async (req: Request, res: Respons
   const sig = String(req.headers["x-razorpay-signature"] || "");
   const rawBody = (req as Request & { rawBody?: Buffer }).rawBody;
 
+  if (!webhookSecret || !rawBody || !validHmac(webhookSecret, rawBody, sig)) {
+    res.status(401).json({ error: "Invalid Razorpay webhook signature." });
+    return;
+  }
   if (webhookSecret && rawBody) {
     const expected = crypto.createHmac("sha256", webhookSecret).update(rawBody).digest("hex");
     if (
@@ -801,6 +846,10 @@ bookingEngineRouter.post("/webhooks/playspots", async (req: Request, res: Respon
   const sig = String(req.headers["x-playspots-signature"] || "");
   const rawBody = (req as Request & { rawBody?: Buffer }).rawBody;
 
+  if (!secret || !rawBody || !validHmac(secret, rawBody, sig)) {
+    res.status(401).json({ error: "Invalid PlaySpots webhook signature." });
+    return;
+  }
   if (secret) {
     const expected = crypto
       .createHmac("sha256", secret)
@@ -1608,12 +1657,6 @@ bookingEngineRouter.get("/users/me/bookings", async (req: Request, res: Response
 
     await expireStalePendingBookings();
 
-    const { rows: uRows } = await query(
-      `SELECT phone, whatsapp_phone FROM users WHERE id = $1::uuid LIMIT 1`,
-      [userId]
-    );
-    const userPhones = [uRows[0]?.phone, uRows[0]?.whatsapp_phone].filter(Boolean) as string[];
-
     const { rows } = await query(
       `SELECT b.*, r.name AS resource_name, r.metadata_json,
               q.qr_token, q.qr_status, q.qr_payload_json, q.scanned_at,
@@ -1627,9 +1670,9 @@ bookingEngineRouter.get("/users/me/bookings", async (req: Request, res: Response
        FROM service_bookings b
        LEFT JOIN service_resources r ON r.id = b.resource_id
        LEFT JOIN booking_qr_passes q ON q.booking_id = b.id
-       WHERE b.user_id = $1::uuid OR (cardinality($2::text[]) > 0 AND b.customer_phone = ANY($2::text[]))
+       WHERE b.user_id = $1::uuid
        ORDER BY b.booking_date DESC, b.created_at DESC`,
-      [userId, userPhones]
+      [userId]
     );
 
     const todayStr = getIstParts().dateStr;

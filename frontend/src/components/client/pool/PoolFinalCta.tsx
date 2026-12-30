@@ -7,7 +7,21 @@ import { ArrowUpRight } from "lucide-react";
 
 gsap.registerPlugin(ScrollTrigger);
 
-export default function PoolFinalCta() {
+export default function PoolFinalCta({
+  heading = "Ready to Start Swimming?",
+  desc = "Choose a swimming slot or join a structured coaching programme.",
+  primaryLabel = "Book a Swim Slot",
+  primaryTarget = "#pool-booking",
+  secondaryLabel = "Explore Coaching",
+  secondaryTarget = "#pool-academy",
+}: {
+  heading?: string;
+  desc?: string;
+  primaryLabel?: string;
+  primaryTarget?: string;
+  secondaryLabel?: string;
+  secondaryTarget?: string;
+} = {}) {
   const secRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -44,25 +58,24 @@ export default function PoolFinalCta() {
           }}
           className="font-extrabold tracking-tight text-[var(--porumai-white)]"
         >
-          Ready to Start{" "}
-          <span className="text-[var(--porumai-yellow)]">Swimming?</span>
+          {heading}
         </h2>
         <p className="text-base text-[var(--porumai-secondary)] max-w-xl mx-auto">
-          Choose a swimming slot or join a structured coaching programme.
+          {desc}
         </p>
         <div className="flex flex-wrap justify-center gap-3 pt-2">
           <a
-            href="#pool-booking"
+            href={primaryTarget}
             className="min-h-[44px] inline-flex items-center gap-2 rounded-full bg-[var(--porumai-yellow)] hover:brightness-105 active:scale-[0.98] px-7 py-3.5 text-xs sm:text-sm font-extrabold text-[var(--porumai-green)] transition duration-150"
           >
-            <span>Book a Swim Slot</span>
+            <span>{primaryLabel}</span>
             <ArrowUpRight className="h-4 w-4" />
           </a>
           <a
-            href="#pool-academy"
+            href={secondaryTarget}
             className="min-h-[44px] inline-flex items-center gap-2 rounded-full border border-[var(--porumai-border)] bg-[var(--porumai-background)] hover:border-[var(--porumai-yellow)] hover:text-[var(--porumai-yellow)] active:scale-[0.98] px-7 py-3.5 text-xs sm:text-sm font-bold text-[var(--porumai-white)] transition duration-150"
           >
-            <span>Explore Coaching</span>
+            <span>{secondaryLabel}</span>
           </a>
         </div>
       </div>

@@ -1,20 +1,21 @@
 "use client";
-import { ManagedVideo } from "@/components/shared/ManagedMedia";
 
-import { ManagedImage, ManagedSurface } from "@/components/shared/ManagedMedia";
-
-
-import React, { useEffect, useRef } from "react";
+import { ManagedImage, ManagedVideo } from "@/components/shared/ManagedMedia";
+import { useEffect, useRef } from "react";
 import { ArrowRight, Calendar, ArrowDown } from "lucide-react";
+import styles from "./pool-experience.module.css";
 
 export default function PoolHero({
-  eyebrow,
-  tamilTag,
   title,
   subtitle,
   operatingHours = "06:00 AM – 06:00 PM",
   videoUrl = "/videos/pool/hero-blue-water.webm",
   posterUrl = "/images/swiiming pool.jpg",
+  primaryCtaLabel = "Book Swim Slot",
+  primaryCtaTarget = "#pool-booking",
+  secondaryCtaLabel = "Academy Enquiry",
+  secondaryCtaTarget = "#pool-academy",
+  specs,
 }: {
   eyebrow: string;
   tamilTag: string;
@@ -23,47 +24,50 @@ export default function PoolHero({
   operatingHours?: string;
   videoUrl?: string;
   posterUrl?: string;
+  primaryCtaLabel?: string;
+  primaryCtaTarget?: string;
+  secondaryCtaLabel?: string;
+  secondaryCtaTarget?: string;
+  specs?: Array<{ id: string; label: string; value: string }>;
 }) {
   const sectionRef = useRef<HTMLElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
-    const vid = videoRef.current;
-    const sec = sectionRef.current;
-    if (!vid || !sec) return;
-
-    const obs =
-      typeof IntersectionObserver !== "undefined"
-        ? new IntersectionObserver(
-            ([entry]) => {
-              if (entry.isIntersecting) {
-                void vid.play().catch(() => {});
-              } else {
-                vid.pause();
-              }
-            },
-            { threshold: 0.1 }
-          )
-        : null;
-    obs?.observe(sec);
-
-    return () => {
-      obs?.disconnect();
+    const video = videoRef.current;
+    const section = sectionRef.current;
+    if (!video || !section) return;
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let visible = true;
+    const syncPlayback = () => {
+      if (visible && !motion.matches && !document.hidden) {
+        void video.play().catch(() => {});
+      } else {
+        video.pause();
+      }
     };
-  }, []);
-
-  useEffect(() => {
-    const sec = sectionRef.current;
-    if (!sec) return;
-
-    // Progressive enhancement: keep all text and CTAs visible by default
-    return () => {};
-  }, []);
+    const observer = typeof IntersectionObserver === "undefined" ? null :
+      new IntersectionObserver(([entry]) => {
+        visible = entry.isIntersecting;
+        syncPlayback();
+      }, { threshold: 0.1 });
+    observer?.observe(section);
+    motion.addEventListener("change", syncPlayback);
+    document.addEventListener("visibilitychange", syncPlayback);
+    syncPlayback();
+    return () => {
+      observer?.disconnect();
+      motion.removeEventListener("change", syncPlayback);
+      document.removeEventListener("visibilitychange", syncPlayback);
+      video.pause();
+    };
+  }, [videoUrl]);
 
   const scrollToSection = (id: string, focusHeadingId?: string) => {
     const el = document.getElementById(id);
     if (!el) return;
-    el.scrollIntoView({ behavior: "smooth", block: "start" });
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({ behavior: reduced ? "instant" : "smooth", block: "start" });
     if (focusHeadingId) {
       window.setTimeout(() => {
         const heading = document.getElementById(focusHeadingId);
@@ -71,107 +75,70 @@ export default function PoolHero({
           heading.setAttribute("tabindex", "-1");
           heading.focus({ preventScroll: true });
         }
-      }, 500);
+      }, reduced ? 0 : 500);
     }
   };
 
+  const handleCta = (target: string, defaultId: string, focusHeadingId?: string) => {
+    if (target.startsWith("#")) {
+      scrollToSection(target.slice(1), focusHeadingId);
+      return;
+    }
+    if (/^https?:\/\//i.test(target) || target.startsWith("/")) {
+      window.location.href = target;
+      return;
+    }
+    scrollToSection(defaultId, focusHeadingId);
+  };
+
+  const displaySpecs =
+    Array.isArray(specs) && specs.length > 0
+      ? specs.map((s) => (s.id === "hours" && !s.value ? operatingHours : s.value))
+      : ["25m · 6 Lanes", "4ft – 6ft Depth", "UV + Low-Chlorine Ozone", operatingHours];
+
   return (
-    <section
-      ref={sectionRef}
-      className="relative min-h-[auto] lg:min-h-[88svh] flex flex-col items-center justify-center overflow-hidden border-b border-[var(--porumai-border)] bg-[var(--porumai-background)] pt-24 pb-12 sm:pt-28 sm:pb-16"
-    >
-      {/* Full-Screen Blue Water Video + Static Fallback + Dark Green Readability Overlay */}
-      <div
-        aria-hidden="true"
-        className="pool-hero-media pointer-events-none absolute inset-0 z-0"
-      >
-        <ManagedImage
-          src={posterUrl}
-          alt=""
-          className="h-full w-full object-cover object-center opacity-45"
-        />
-        <ManagedVideo
-          ref={videoRef}
-          autoPlay
-          loop
-          muted
-          playsInline
-          controls={false}
-          poster={posterUrl}
-          src={videoUrl}
-          onError={(e) => {
-            e.currentTarget.style.display = "none";
-          }}
-          className="absolute inset-0 h-full w-full object-cover object-center"
-        />
-        <ManagedSurface as="div"
-          className="absolute inset-0"
-          style={{
-            background:
-              "linear-gradient(180deg, rgba(8, 25, 21, 0.48) 0%, rgba(8, 25, 21, 0.52) 50%, rgba(13, 33, 28, 0.78) 100%)",
-          }}
-        />
-      </div>
-
-      {/* Decorative background video has no visible pause overlay */}
-
-      {/* Perfectly Centred Hero Content */}
-      <div className="relative z-10 max-w-[1440px] mx-auto w-full px-5 md:px-[6vw] flex flex-col items-center justify-center text-center">
-
-        <h1
-          className="pool-hero-title mt-4 max-w-[1100px] font-bold tracking-[-0.035em] text-white leading-[1.07] text-balance"
-          style={{ fontSize: "clamp(2.5rem, 4.6vw, 5rem)" }}
-        >
-          {title}
-        </h1>
-
-        <p
-          className="pool-hero-sub mt-5 max-w-[680px] text-[#BBCBC5] leading-relaxed"
-          style={{ fontSize: "clamp(1rem, 1.25vw, 1.25rem)" }}
-        >
-          {subtitle}
-        </p>
-
-        {/* Both Required CTAs */}
-        <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4 w-full sm:w-auto">
-          <button
-            type="button"
-            onClick={() => scrollToSection("pool-booking", "pool-booking-heading")}
-            className="pool-hero-cta group inline-flex items-center justify-center gap-2.5 min-h-[52px] w-full sm:w-auto rounded-xl bg-[#FED93C] px-7 py-3.5 text-sm font-extrabold text-[#142D27] shadow-lg transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#ffe15c] active:scale-[0.97] cursor-pointer"
-          >
-            <Calendar className="h-4 w-4 shrink-0" />
-            <span>Book Swim Slot</span>
-            <ArrowRight className="h-4 w-4 shrink-0 transition-transform duration-200 group-hover:translate-x-1" />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => scrollToSection("pool-academy", "pool-academy-heading")}
-            className="pool-hero-cta group inline-flex items-center justify-center gap-2.5 min-h-[52px] w-full sm:w-auto rounded-xl border border-white/20 bg-[#142D27]/70 backdrop-blur-md px-7 py-3.5 text-sm font-bold text-white transition-all duration-200 hover:-translate-y-0.5 hover:border-[#FED93C]/50 hover:bg-[#1C3B33]/80 active:scale-[0.97] cursor-pointer"
-          >
-            <span>Academy Enquiry</span>
-            <ArrowRight className="h-4 w-4 shrink-0 transition-transform duration-200 group-hover:translate-x-1" />
-          </button>
+    <section ref={sectionRef} data-pool-hero className={styles.hero}>
+      <div className={styles.heroInner}>
+        <div className={styles.heroCopy}>
+          <h1>{title}</h1>
+          <p>{subtitle}</p>
+          <div className={styles.heroActions}>
+            <button type="button" className={styles.primaryButton}
+              onClick={() => handleCta(primaryCtaTarget, "pool-booking", "pool-booking-heading")}>
+              <Calendar size={17} aria-hidden="true" />
+              {primaryCtaLabel}
+              <ArrowRight size={17} aria-hidden="true" />
+            </button>
+            <button type="button" className={styles.secondaryButton}
+              onClick={() => handleCta(secondaryCtaTarget, "pool-academy", "pool-academy-heading")}>
+              {secondaryCtaLabel}
+              <ArrowRight size={17} aria-hidden="true" />
+            </button>
+          </div>
         </div>
-
-        {/* Pool Specification Strip */}
-        <div className="pool-hero-ribbon mt-10 inline-flex flex-wrap items-center justify-center gap-x-6 gap-y-2 rounded-2xl border border-white/12 bg-[#0D211C]/75 backdrop-blur-md px-6 py-3.5 text-xs sm:text-sm text-[#BBCBC5]">
-          <span className="font-mono tabular-nums text-white font-semibold">25m · 6 Lanes</span>
-          <span className="text-white/25" aria-hidden="true">|</span>
-          <span className="font-mono tabular-nums">4ft – 6ft Depth</span>
-          <span className="text-white/25" aria-hidden="true">|</span>
-          <span>UV + Low-Chlorine Ozone</span>
-          <span className="text-white/25" aria-hidden="true">|</span>
-          <span className="font-mono tabular-nums text-[#FED93C]">{operatingHours}</span>
+        <div className={styles.mediaFrame} aria-hidden="true">
+          <div className={styles.mediaWindow}>
+            <ManagedImage src={posterUrl} alt="" className={styles.poster} loading="eager" />
+            <ManagedVideo key={videoUrl} ref={videoRef} loop muted playsInline
+              preload="metadata" poster={posterUrl} src={videoUrl}
+              onError={(event) => { event.currentTarget.style.visibility = "hidden"; }}
+              className={styles.video} />
+          </div>
+          <svg className={styles.lanes} viewBox="0 0 600 420" preserveAspectRatio="none">
+            <path d="M-80 320 C 100 300 130 100 340 75 S 570 30 690 -65" />
+            <path d="M-80 355 C 100 335 140 135 350 110 S 580 65 690 -30" />
+            <path d="M-80 390 C 100 370 150 170 360 145 S 590 100 690 5" />
+          </svg>
         </div>
-
-        <button
-          type="button"
+        <div className={styles.specs}>
+          {displaySpecs.map((val, idx) => (
+            <span key={idx}>{val}</span>
+          ))}
+        </div>
+        <button type="button" className={styles.downButton}
           onClick={() => scrollToSection("pool-cleaning")}
-          aria-label="Scroll to pool maintenance section"
-          className="mt-8 inline-flex items-center justify-center h-10 w-10 rounded-full border border-white/15 bg-white/5 text-white/70 hover:text-[#FED93C] hover:border-[#FED93C]/40 transition-colors cursor-pointer"
-        >
-          <ArrowDown className="h-4 w-4" />
+          aria-label="Scroll to pool maintenance section">
+          <ArrowDown size={18} aria-hidden="true" />
         </button>
       </div>
     </section>

@@ -39,23 +39,36 @@ export default function CoworkingExperience({
 
   useEffect(() => {
     if (isPreview) return;
-    let active = true;
-    fetch(`${API_BASE}/api/cms/coworking`, { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: CoworkingBundle | null) => {
-        if (!active || !data) return;
-        setBundle(data);
-        if (data.resources?.length) {
-          const firstCode = data.resources[0].metadata_json?.code || data.resources[0].id;
-          setSelectedResourceCode((cur) => cur || firstCode);
-        }
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+    let request: AbortController | undefined;
+    const refresh = () => {
+      if (document.hidden || request) return;
+      const controller = new AbortController();
+      request = controller;
+      void fetch(`${API_BASE}/api/cms/coworking`, { cache: "no-store", signal: controller.signal })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data: CoworkingBundle | null) => {
+          if (controller.signal.aborted || !data) return;
+          setBundle((prev) =>
+            JSON.stringify(prev) === JSON.stringify(data) ? prev : data
+          );
+          if (data.resources?.length) {
+            const firstCode = data.resources[0].metadata_json?.code || data.resources[0].id;
+            setSelectedResourceCode((cur) => cur || firstCode);
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          request = undefined;
+          if (!controller.signal.aborted) setLoading(false);
+        });
+    };
+    refresh();
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
     return () => {
-      active = false;
+      request?.abort();
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
     };
   }, [isPreview]);
 

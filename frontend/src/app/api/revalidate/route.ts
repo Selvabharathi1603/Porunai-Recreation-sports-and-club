@@ -4,11 +4,9 @@ import { revalidatePath, revalidateTag } from "next/cache";
 export async function POST(req: NextRequest) {
   try {
     const secret = process.env.REVALIDATE_SECRET;
-    if (secret) {
-      const provided = req.headers.get("x-revalidate-secret");
-      if (provided !== secret) {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-      }
+    const provided = req.headers.get("x-revalidate-secret");
+    if (!secret || provided !== secret) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const body = (await req.json().catch(() => ({}))) as {

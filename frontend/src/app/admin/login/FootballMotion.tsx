@@ -177,7 +177,7 @@ export default function FootballMotion({ reducedMotion }: { reducedMotion: boole
         shadows.forEach(shadow => scene.add(shadow));
         dispose.push(() => { shadowMap.dispose(); shadowGeometry.dispose(); shadowMaterial.dispose(); });
 
-        let width = 1, height = 1, radius = 20;
+        let width = 1, height = 1, radius = 20, hasDiagonalBoundary = true;
         let viewportLeft = 0, viewportTop = 0, layerLeft = 0, layerTop = 0, layerWidth = 1, layerHeight = 1;
         let pointer: { x: number; y: number } | null = null;
         const bodies = Array.from({ length: 4 }, () => ({ x: 0, y: 0, vx: 0, vy: 0 }));
@@ -190,11 +190,15 @@ export default function FootballMotion({ reducedMotion }: { reducedMotion: boole
         const resizeScene = () => {
           if (!element || !renderer) return;
           const rect = element.getBoundingClientRect();
-          const layer = element.parentElement?.getBoundingClientRect();
+          const layerElement = element.parentElement;
+          const layer = layerElement?.getBoundingClientRect();
+          hasDiagonalBoundary = !layerElement || getComputedStyle(layerElement).clipPath !== "none";
           viewportLeft = rect.left; viewportTop = rect.top;
           if (layer) { layerLeft = layer.left; layerTop = layer.top; layerWidth = layer.width; layerHeight = layer.height; }
           width = Math.max(1, rect.width); height = Math.max(1, rect.height);
-          radius = Math.max(12, Math.min(width * 0.12, height * 0.23, 105));
+          const widthLimit = width * (hasDiagonalBoundary ? 0.12 : 0.14);
+          const heightLimit = height * (hasDiagonalBoundary ? 0.23 : 0.33);
+          radius = Math.max(12, Math.min(widthLimit, heightLimit, 105));
           renderer.setSize(width, height);
           camera.left = -width / 2; camera.right = width / 2;
           camera.top = height / 2; camera.bottom = -height / 2; camera.updateProjectionMatrix();
@@ -280,16 +284,21 @@ export default function FootballMotion({ reducedMotion }: { reducedMotion: boole
           if (!reducedMotion && time - lastPaint < 32) { frame = requestAnimationFrame(draw); return; }
           const dt = Math.min(0.05, Math.max(0.008, (time - (lastPaint || time - 33)) / 1000));
           lastPaint = time;
-          const t = reducedMotion ? 0 : time * 0.0009;
+          const t = reducedMotion ? 0 : time * (hasDiagonalBoundary ? 0.0009 : 0.00135);
           const objects = [
             { mesh: ball, u: 0.59, v: 0.72, ax: 0.17, ay: 0.11, phase: 0, size: 1, extent: 1.08 },
             { mesh: volleyball, u: 0.79, v: 0.43, ax: 0.11, ay: 0.12, phase: 2.1, size: 0.83, extent: 0.90 },
             { mesh: bat, u: 0.34, v: 0.76, ax: 0.12, ay: 0.10, phase: 3.2, size: 0.78, extent: 1.25 },
             { mesh: cricket, u: 0.73, v: 0.82, ax: 0.16, ay: 0.08, phase: 4.7, size: 0.49, extent: 0.53 },
           ];
+          const rowPositions = [0.18, 0.43, 0.66, 0.85];
           const bases = objects.map(({ u, v, ax, ay, phase }, index) => {
-            const x = width * (u - 0.5 + ax * Math.sin(t * (0.78 + index * 0.07) + phase));
-            const y = height * (0.5 - v + ay * Math.cos(t * (1.05 + index * 0.08) + phase));
+            const centerX = hasDiagonalBoundary ? u : rowPositions[index];
+            const centerY = hasDiagonalBoundary ? v : 0.5;
+            const driftX = hasDiagonalBoundary ? ax : 0.055;
+            const driftY = hasDiagonalBoundary ? ay : 0.14;
+            const x = width * (centerX - 0.5 + driftX * Math.sin(t * (0.78 + index * 0.07) + phase));
+            const y = height * (0.5 - centerY + driftY * Math.cos(t * (1.05 + index * 0.08) + phase));
             return { x, y };
           });
           const positions = bases.map((base, index) => {
@@ -312,8 +321,10 @@ export default function FootballMotion({ reducedMotion }: { reducedMotion: boole
           const constrain = (p: typeof positions[number]) => {
             p.x = Math.max(-width / 2 + p.margin, Math.min(width / 2 - p.margin, p.x));
             const screenX = viewportLeft + width / 2 + p.x;
-            const boundaryY = layerTop + layerHeight * (1 - (screenX - layerLeft) / layerWidth) + p.margin;
-            p.y = Math.max(-height / 2 + p.margin, Math.min(p.y, viewportTop + height / 2 - boundaryY, height / 2 - p.margin));
+            const top = hasDiagonalBoundary
+              ? viewportTop + height / 2 - (layerTop + layerHeight * (1 - (screenX - layerLeft) / layerWidth) + p.margin)
+              : height / 2 - p.margin;
+            p.y = Math.max(-height / 2 + p.margin, Math.min(p.y, top, height / 2 - p.margin));
           };
           positions.forEach(constrain);
           // Keep the moving equipment from passing through one another.

@@ -24,40 +24,42 @@ export default function HomePage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    const hasScrollRestoration = "scrollRestoration" in window.history;
-    const prevRestoration = hasScrollRestoration ? window.history.scrollRestoration : undefined;
-    if (hasScrollRestoration) {
-      window.history.scrollRestoration = "manual";
-    }
-    window.scrollTo({ top: 0, left: 0, behavior: "auto" });
-    const rafId = window.requestAnimationFrame(() => {
-      window.scrollTo({ top: 0, left: 0, behavior: "auto" });
-    });
-    return () => {
-      window.cancelAnimationFrame(rafId);
-      if (hasScrollRestoration && prevRestoration) {
-        window.history.scrollRestoration = prevRestoration;
-      }
+    let request: AbortController | undefined;
+    const refresh = () => {
+      if (document.hidden || request) return;
+      const controller = new AbortController();
+      request = controller;
+      void fetch(`${API_BASE}/api/cms/global`, { cache: "no-store", signal: controller.signal })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (controller.signal.aborted || !data?.sections) return;
+          const incoming = data.sections as GlobalHomeCmsBundle;
+          setBundle((previous) => {
+            const keys = Object.keys(incoming) as (keyof GlobalHomeCmsBundle)[];
+            let changed = keys.length !== Object.keys(previous).length;
+            const entries = keys.map((key) => {
+              if (JSON.stringify(previous[key]) === JSON.stringify(incoming[key])) {
+                return [key, previous[key]];
+              }
+              changed = true;
+              return [key, incoming[key]];
+            });
+            return changed ? Object.fromEntries(entries) as GlobalHomeCmsBundle : previous;
+          });
+        })
+        .catch(() => {})
+        .finally(() => {
+          request = undefined;
+          if (!controller.signal.aborted) setLoading(false);
+        });
     };
-  }, []);
-
-  useEffect(() => {
-    let active = true;
-    fetch(`${API_BASE}/api/cms/global`, { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (!active) return;
-        if (data?.sections) {
-          setBundle(data.sections as GlobalHomeCmsBundle);
-        }
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+    refresh();
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
     return () => {
-      active = false;
+      request?.abort();
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
     };
   }, []);
 
@@ -74,7 +76,7 @@ export default function HomePage() {
       />
       <HeroSection data={bundle.hero} loading={loading} motionSettings={motionSettings} />
       <ServicesSection data={bundle.services} loading={loading} motionSettings={motionSettings} />
-      <Announcements placement="home" />
+      <Announcements placement="home" motionEnabled={motionSettings.intensity !== "off"} />
       <ReelsGridSection data={bundle.reels_grid} loading={loading} motionSettings={motionSettings} />
       <HomeAvailabilitySection motionEnabled={motionSettings.intensity !== "off"} />
       <MembershipSection data={bundle.membership_section} loading={loading} motionSettings={motionSettings} />

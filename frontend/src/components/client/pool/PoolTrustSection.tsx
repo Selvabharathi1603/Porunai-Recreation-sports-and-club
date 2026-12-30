@@ -94,17 +94,76 @@ const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 const SEGMENT_GAP = 4;
 const SEGMENT_LENGTH = RING_CIRCUMFERENCE / 6 - SEGMENT_GAP;
 
-export default function PoolTrustSection() {
+export interface PoolTrustMediaCms {
+  heading?: string;
+  tamilHeading?: string;
+  defaultVideo?: string;
+  fallbackVideo?: string;
+  staticFallback?: string;
+}
+
+export interface PoolTrustFeatureCms {
+  id: string;
+  title: string;
+  desc: string;
+  image: string;
+  alt?: string;
+  visible?: boolean;
+}
+
+const TRUST_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
+  lifeguard: ShieldCheck,
+  beginner: Waves,
+  deck: Footprints,
+  lanes: Columns3,
+  coaching: Timer,
+  rescue: LifeBuoy,
+};
+const TRUST_ICON_LIST = [ShieldCheck, Waves, Footprints, Columns3, Timer, LifeBuoy];
+
+export default function PoolTrustSection({
+  trustMedia,
+  features: cmsFeatures,
+}: {
+  trustMedia?: PoolTrustMediaCms;
+  features?: PoolTrustFeatureCms[];
+} = {}) {
+  const trustFeatures: TrustFeature[] = React.useMemo(() => {
+    const visibleItems = Array.isArray(cmsFeatures)
+      ? cmsFeatures.filter((it) => it.visible !== false)
+      : [];
+    if (visibleItems.length === 0) return TRUST_FEATURES;
+    return visibleItems.map((it, idx) => ({
+      id: it.id || `trust-${idx + 1}`,
+      num: String(idx + 1).padStart(2, "0"),
+      title: it.title,
+      desc: it.desc,
+      image: it.image,
+      alt: it.alt || it.title,
+      icon: TRUST_ICONS[it.id] || TRUST_ICON_LIST[idx % TRUST_ICON_LIST.length],
+    }));
+  }, [cmsFeatures]);
+
+  const defaultVideo = trustMedia?.defaultVideo || "/images/freestyle.webm";
+  const fallbackVideo = trustMedia?.fallbackVideo || "/images/glide.webm";
+  const staticFallback = trustMedia?.staticFallback || "/images/lanes.jpg";
+  const sectionHeading = trustMedia?.heading || "Why Swimmers Can Trust the Pool";
+
   const sectionRef = useRef<HTMLElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
 
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const [pinnedIdx, setPinnedIdx] = useState<number | null>(null);
-  const [videoSrc, setVideoSrc] = useState<string>("/images/freestyle.webm");
+  const [videoSrc, setVideoSrc] = useState<string>(defaultVideo);
   const [videoFailed, setVideoFailed] = useState<boolean>(false);
 
+  useEffect(() => {
+    setVideoSrc(defaultVideo);
+    setVideoFailed(false);
+  }, [defaultVideo]);
+
   const activeIdx = hoveredIdx !== null ? hoveredIdx : pinnedIdx;
-  const activeFeature = activeIdx !== null ? TRUST_FEATURES[activeIdx] : null;
+  const activeFeature = activeIdx !== null ? trustFeatures[activeIdx] ?? null : null;
 
   // Pause video when section is offscreen or when a feature image is active
   useEffect(() => {
@@ -147,12 +206,13 @@ export default function PoolTrustSection() {
     setPinnedIdx((prev) => (prev === idx ? null : idx));
   };
 
+  const totalFeatures = trustFeatures.length;
   const handlePrev = () => {
-    setPinnedIdx((prev) => (prev === null ? 5 : (prev - 1 + 6) % 6));
+    setPinnedIdx((prev) => (prev === null ? totalFeatures - 1 : (prev - 1 + totalFeatures) % totalFeatures));
   };
 
   const handleNext = () => {
-    setPinnedIdx((prev) => (prev === null ? 0 : (prev + 1) % 6));
+    setPinnedIdx((prev) => (prev === null ? 0 : (prev + 1) % totalFeatures));
   };
 
   const handleReset = () => {
@@ -166,8 +226,9 @@ export default function PoolTrustSection() {
     }
   };
 
-  const leftFeatures = TRUST_FEATURES.slice(0, 3);
-  const rightFeatures = TRUST_FEATURES.slice(3, 6);
+  const splitAt = Math.ceil(trustFeatures.length / 2);
+  const leftFeatures = trustFeatures.slice(0, splitAt);
+  const rightFeatures = trustFeatures.slice(splitAt);
 
   return (
     <section
@@ -182,7 +243,7 @@ export default function PoolTrustSection() {
             className="trust-heading font-bold tracking-[-0.02em] text-white leading-tight text-balance"
             style={{ fontSize: "clamp(2rem, 3.2vw, 3.5rem)" }}
           >
-            Why Swimmers Can Trust the Pool
+            {sectionHeading}
           </h2>
           <p className="trust-heading text-sm sm:text-base text-[#BBCBC5] leading-relaxed max-w-2xl mx-auto">
             From your first swim to your fastest lap, explore the care behind every session.
@@ -253,9 +314,11 @@ export default function PoolTrustSection() {
                 className="pointer-events-none absolute inset-0 h-full w-full -rotate-90"
                 aria-hidden="true"
               >
-                {TRUST_FEATURES.map((feat, idx) => {
+                {trustFeatures.map((feat, idx) => {
                   const isSegActive = activeIdx === idx;
-                  const offset = -(idx * (RING_CIRCUMFERENCE / 6));
+                  const count = Math.max(1, trustFeatures.length);
+                  const segLen = RING_CIRCUMFERENCE / count - SEGMENT_GAP;
+                  const offset = -(idx * (RING_CIRCUMFERENCE / count));
                   return (
                     <circle
                       key={feat.id}
@@ -266,7 +329,7 @@ export default function PoolTrustSection() {
                       stroke={isSegActive ? "#FED93C" : "rgba(254,217,60,0.22)"}
                       strokeWidth={isSegActive ? 1.8 : 0.9}
                       strokeLinecap="round"
-                      strokeDasharray={`${SEGMENT_LENGTH} ${RING_CIRCUMFERENCE - SEGMENT_LENGTH}`}
+                      strokeDasharray={`${segLen} ${RING_CIRCUMFERENCE - segLen}`}
                       strokeDashoffset={offset}
                       className="transition-all duration-300"
                     />
@@ -280,7 +343,7 @@ export default function PoolTrustSection() {
               >
                 {/* Static Fallback */}
                 <ManagedImage
-                  src="/images/lanes.jpg"
+                  src={staticFallback}
                   alt="Porunai 25m swimming pool lanes"
                   className="absolute inset-0 h-full w-full object-cover object-center"
                 />
@@ -296,8 +359,8 @@ export default function PoolTrustSection() {
                     controls={false}
                     src={videoSrc}
                     onError={() => {
-                      if (videoSrc === "/images/freestyle.webm") {
-                        setVideoSrc("/images/glide.webm");
+                      if (videoSrc === defaultVideo && fallbackVideo && fallbackVideo !== defaultVideo) {
+                        setVideoSrc(fallbackVideo);
                       } else {
                         setVideoFailed(true);
                       }
@@ -309,7 +372,7 @@ export default function PoolTrustSection() {
                 )}
 
                 {/* Active Feature Image Overlay */}
-                {TRUST_FEATURES.map((feat, idx) => {
+                {trustFeatures.map((feat, idx) => {
                   const isShown = activeIdx === idx;
                   return (
                     <ManagedImage
@@ -341,7 +404,7 @@ export default function PoolTrustSection() {
               </button>
 
               <span className="font-mono text-xs font-bold tabular-nums text-[#BBCBC5] min-w-[110px] text-center">
-                {activeIdx !== null ? `${String(activeIdx + 1).padStart(2, "0")} / 06` : "Explore Safety Features"}
+                {activeIdx !== null ? `${String(activeIdx + 1).padStart(2, "0")} / ${String(totalFeatures).padStart(2, "0")}` : "Explore Safety Features"}
               </span>
 
               <button
@@ -370,7 +433,7 @@ export default function PoolTrustSection() {
           {/* Right Column (04-06) */}
           <div className="space-y-4 order-3">
             {rightFeatures.map((feat, i) => {
-              const idx = i + 3;
+              const idx = i + splitAt;
               const isActive = activeIdx === idx;
               const Icon = feat.icon;
               return (

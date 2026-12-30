@@ -1,11 +1,12 @@
 import crypto from "node:crypto";
 import { Request, Response, Router } from "express";
 import { query } from "../db";
+import { otpKey, signingKey } from "../security/secrets";
 
 export const authRouter = Router();
 
-const OTP_SECRET = process.env.OTP_HMAC_SECRET || "porunai-dev-otp-secret";
-const JWT_SECRET = process.env.JWT_SECRET || OTP_SECRET;
+const OTP_SECRET = otpKey();
+const JWT_SECRET = signingKey("customer");
 const SESSION_COOKIE_NAME = "porunai_session";
 
 function normalizeIndianMobile(raw: string): string | null {
@@ -209,9 +210,6 @@ async function dispatchOtp(rawPhone: string, fullNameHint = "") {
         console.error("[SMS OTP] dispatch failed:", e);
       }
     }
-    if (!smsDispatched) {
-      console.log(`[SMS OTP Dev] To: ${normalizedPhone} | Msg: "${smsBody}" | OTP: ${otp}`);
-    }
   }
 
   let waDispatched = false;
@@ -241,12 +239,13 @@ async function dispatchOtp(rawPhone: string, fullNameHint = "") {
         console.error("[WhatsApp OTP] dispatch failed:", e);
       }
     }
-    if (!waDispatched) {
-      console.log(`[WhatsApp OTP Dev] To: ${normalizedPhone} | Msg: "${waBody}" | OTP: ${otp}`);
-    }
   }
 
   const anyLiveDispatched = smsDispatched || waDispatched;
+  if (!anyLiveDispatched && process.env.NODE_ENV === "production") {
+    await query("UPDATE otp_verifications SET expires_at = NOW() WHERE phone = $1 AND otp_hash = $2", [normalizedPhone, otpHash]);
+    return { status: 503 as const, body: { error: "OTP delivery is currently unavailable. Please try again later." } };
+  }
 
   return {
     status: 200 as const,
@@ -303,6 +302,17 @@ async function verifyOtpAndIssueSession(
     return;
   }
 
+  const attempt = await query(
+    `UPDATE otp_verifications SET attempts = attempts + 1
+     WHERE id = $1 AND attempts < 5 AND verified_at IS NULL AND expires_at > NOW()
+     RETURNING attempts`,
+    [record.id]
+  );
+  if (!attempt.rows.length) {
+    res.status(429).json({ error: "OTP is no longer available. Request a new code." });
+    return;
+  }
+
   const expectedHash = hashOtp(normalizedPhone, cleanOtp);
   const match =
     record.otp_hash.length === expectedHash.length &&
@@ -312,11 +322,7 @@ async function verifyOtpAndIssueSession(
     );
 
   if (!match) {
-    const nextAttempts = record.attempts + 1;
-    await query(`UPDATE otp_verifications SET attempts = $1 WHERE id = $2`, [
-      nextAttempts,
-      record.id,
-    ]);
+    const nextAttempts = Number(attempt.rows[0].attempts);
     res.status(401).json({
       error: "Invalid OTP code.",
       attempts_remaining: Math.max(0, 5 - nextAttempts),
@@ -324,7 +330,14 @@ async function verifyOtpAndIssueSession(
     return;
   }
 
-  await query(`UPDATE otp_verifications SET verified_at = NOW() WHERE id = $1`, [record.id]);
+  const consumed = await query(
+    `UPDATE otp_verifications SET verified_at = NOW()
+     WHERE id = $1 AND verified_at IS NULL AND expires_at > NOW() RETURNING id`, [record.id]
+  );
+  if (!consumed.rows.length) {
+    res.status(409).json({ error: "OTP is no longer available. Request a new code." });
+    return;
+  }
 
   // Check if user already exists
   const { rows: existingRows } = await query(

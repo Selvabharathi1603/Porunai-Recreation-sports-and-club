@@ -55,20 +55,40 @@ export default function PassesExperience({ hero }: { hero: PassesHeroData }) {
   const [activePassName, setActivePassName] = useState("Gold Club Pass");
 
   useEffect(() => {
-    let active = true;
-    fetch(`${API_BASE}/api/passes`, { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (!active || !data) return;
-        if (data.hero) setHeroData((prev) => ({ ...prev, ...data.hero }));
-        if (Array.isArray(data.plans)) setPlans(data.plans);
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+    let request: AbortController | undefined;
+    const refresh = () => {
+      if (document.hidden || request) return;
+      const controller = new AbortController();
+      request = controller;
+      void fetch(`${API_BASE}/api/passes`, { cache: "no-store", signal: controller.signal })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (controller.signal.aborted || !data) return;
+          if (data.hero) {
+            setHeroData((prev) => {
+              const next = { ...prev, ...data.hero };
+              return JSON.stringify(prev) === JSON.stringify(next) ? prev : next;
+            });
+          }
+          if (Array.isArray(data.plans)) {
+            setPlans((prev) =>
+              JSON.stringify(prev) === JSON.stringify(data.plans) ? prev : data.plans
+            );
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          request = undefined;
+          if (!controller.signal.aborted) setLoading(false);
+        });
+    };
+    refresh();
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
     return () => {
-      active = false;
+      request?.abort();
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
     };
   }, []);
 

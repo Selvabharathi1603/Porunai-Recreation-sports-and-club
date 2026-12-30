@@ -1,6 +1,7 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
+import { API_BASE_URL } from "@/lib/api";
 import AboutHero from "./AboutHero";
 import AboutStoryStack from "./AboutStoryStack";
 import AboutWhyPorunai from "./AboutWhyPorunai";
@@ -25,9 +26,41 @@ const DEFAULT_ORDER: Array<{ key: AboutSectionKey; isVisible: boolean }> = [
 ];
 
 export default function AboutExperience({
-  bundle,
+  bundle: initialBundle,
   isPreview = false,
 }: AboutExperienceProps) {
+  const [savedBundle, setSavedBundle] = useState<AboutBundle>(initialBundle);
+  const bundle = isPreview ? initialBundle : savedBundle;
+
+  useEffect(() => {
+    if (isPreview) return;
+    let request: AbortController | undefined;
+    const refresh = () => {
+      if (document.hidden || request) return;
+      const controller = new AbortController();
+      request = controller;
+      void fetch(`${API_BASE_URL}/api/cms/about`, { cache: "no-store", signal: controller.signal })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data: AboutBundle | null) => {
+          if (controller.signal.aborted || !data) return;
+          setSavedBundle((prev) =>
+            JSON.stringify(prev) === JSON.stringify(data) ? prev : data
+          );
+        })
+        .catch(() => {})
+        .finally(() => {
+          request = undefined;
+        });
+    };
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      request?.abort();
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [isPreview]);
+
   const { sections, stories, benefits, leaders, gallery } = bundle;
   const settings = sections.page_settings;
   const motionEnabled = settings?.motion?.pageMotionEnabled !== false;

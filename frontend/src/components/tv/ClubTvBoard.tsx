@@ -185,7 +185,7 @@ export default function ClubTvBoard({ availabilityView = false }: { availability
     ((turfLive && !!turf?.availableCount) || (poolLive && pool?.sessions.some(s=>s.openSpots>0)));
   const spaces=data?.coworking?.spaces ?? [];
   if (availabilityView) return <AvailabilityBoard data={data} reconnecting={reconnecting}
-    clockLabel={clockLabel} bookingUrl={origin ? `${origin}/book-now` : ""} retry={fetchStatus} />;
+    clockLabel={clockLabel} retry={fetchStatus} />;
   return <div className={styles.board}>
     <header>
       <Image width={100} height={62} loading="eager" src="/images/porunai-logo-en.png" alt="Porunai"/>

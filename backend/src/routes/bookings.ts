@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { requireStaffPermission } from "../middleware/staffAuth";
 import { query } from "../db";
 import { isFacilityVisitOnly, VISIT_ONLY_ERROR_BODY } from "../services/facilityCapabilities";
 
@@ -15,7 +16,7 @@ bookingsRouter.get("/bookings", async (_req, res) => {
   }
 });
 
-bookingsRouter.post("/bookings", async (req, res) => {
+bookingsRouter.post("/bookings", requireStaffPermission("bookings"), async (req, res) => {
   try {
     const { ref_code, facility, item_title, customer_name, phone, date_label, slot_label, amount = 0, status = "Confirmed" } = req.body ?? {};
     if (await isFacilityVisitOnly(String(facility || ""))) {
