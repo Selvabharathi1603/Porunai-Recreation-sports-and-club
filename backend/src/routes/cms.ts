@@ -103,6 +103,26 @@ function footerValidationError(content: Record<string, unknown>): string | null 
   return null;
 }
 
+function homeAvailabilityError(content: Record<string, unknown>): string | null {
+  for (const [key, length] of [["heading", 48], ["description", 96], ["actionLabel", 24]] as const) {
+    const value = content[key];
+    if (typeof value !== "string" || !value.trim() || value.trim().length > length) {
+      return `Enter ${key === "actionLabel" ? "a button label" : `a ${key}`} up to ${length} characters.`;
+    }
+  }
+
+  const url = content.imageUrl;
+  if (
+    typeof url !== "string" || url.length > 2048 || /[\\\s]/.test(url)
+    || !/^(\/(?!\/)|https?:\/\/)/i.test(url)
+    || !URL.canParse(url, "https://porunai.local")
+  ) {
+    return "Choose a valid image URL or upload an image.";
+  }
+
+  return null;
+}
+
 // CMS: Upsert section + visibility
 cmsRouter.put("/cms/:pageKey/:sectionKey", async (req, res) => {
   try {
@@ -125,6 +145,14 @@ cmsRouter.put("/cms/:pageKey/:sectionKey", async (req, res) => {
 
     if (pageKey === "global" && sectionKey === "footer") {
       const error = footerValidationError(content_json as Record<string, unknown>);
+      if (error) {
+        res.status(400).json({ error });
+        return;
+      }
+    }
+
+    if (pageKey === "global" && sectionKey === "home_availability") {
+      const error = homeAvailabilityError(content_json);
       if (error) {
         res.status(400).json({ error });
         return;

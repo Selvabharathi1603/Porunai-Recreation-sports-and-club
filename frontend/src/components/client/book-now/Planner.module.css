@@ -273,7 +273,18 @@
 .direction{position:relative;display:inline-block;flex:none;width:22px;height:16px;margin-left:10px;vertical-align:-2px;color:currentColor}
 .direction:before{content:"";position:absolute;left:0;top:7px;width:18px;height:2px;border-radius:2px;background:currentColor}
 .direction:after{content:"";position:absolute;right:2px;top:3px;width:9px;height:9px;border-top:2px solid currentColor;border-right:2px solid currentColor;transform:rotate(45deg)}
-.action{display:flex;align-items:center;justify-content:center}
+.action{display:flex;align-items:center;justify-content:center;gap:8px}
+.action:has(> [data-service]){gap:12px;padding:4px 4px 4px 16px}
+.ticket:is([data-kind="turf"],[data-kind="pool"],[data-launch-disabled]) .action {
+  width:100%;min-height:46px;padding:4px 12px;gap:8px;line-height:1.15;
+}
+@media(min-width:1024px) {
+  .ticket:is([data-kind="turf"],[data-kind="pool"],[data-launch-disabled]) .action {min-height:40px}
+}
+.actionLabel{min-width:0;overflow-wrap:anywhere}
+.cafeAction{width:fit-content;font-size:14px;text-decoration:none}
+.cafeAction[aria-disabled="true"]{color:#e4ca86;background:#273b2d}
+.cafeAction:focus-visible{outline:2px solid #ffdb54;outline-offset:4px}
 .booking .primary{position:relative;padding-right:42px;min-height:46px}
 .booking .primary:before{content:"";position:absolute;right:19px;top:calc(50% - 4px);width:8px;height:8px;border-top:2px solid currentColor;border-right:2px solid currentColor;transform:rotate(45deg);pointer-events:none}
 @media(prefers-reduced-motion:no-preference){

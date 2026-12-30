@@ -252,10 +252,25 @@ export const DEFAULT_POLICIES_CMS: PoliciesCmsData = {
   ],
 };
 
+export interface HomeAvailabilityCmsData {
+  heading: string;
+  description: string;
+  actionLabel: string;
+  imageUrl: string;
+}
+
+export const DEFAULT_HOME_AVAILABILITY: HomeAvailabilityCmsData = {
+  heading: "Check Availability",
+  description: "Today’s turf slots and pool sessions",
+  actionLabel: "View times",
+  imageUrl: "/home-availability/turf.webp",
+};
+
 export interface GlobalHomeCmsBundle {
   hero?: HeroCmsData;
   services?: ServicesCmsData;
   reels_grid?: ReelsGridCmsData;
+  home_availability?: HomeAvailabilityCmsData;
   founder_section?: FounderCmsData;
   policies?: PoliciesCmsData;
   membership_section?: MembershipCmsData;

@@ -1,17 +1,20 @@
 "use client";
 
 import { API_BASE_URL } from "@/lib/api";
-import React, { useEffect, useRef, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import React, { useRef, useState } from "react";
+import { motion, AnimatePresence, MotionConfig } from "framer-motion";
 import {
   ArrowRight,
   CheckCircle2,
   ClipboardPaste,
   Loader2,
-  MessageCircle,
   RefreshCw,
-  ShieldCheck,
 } from "lucide-react";
+
+import CustomerLoginTicket from "./CustomerLoginTicket";
+import ticketStyles from "./CustomerLoginTicket.module.css";
+import otpStyles from "./OtpCode.module.css";
+import { formatOtpWait, useOtpRequestGate } from "./useOtpRequestGate";
 
 const API_BASE = API_BASE_URL;
 
@@ -34,7 +37,7 @@ export default function WhatsAppOtpAuth({
   const [countryCode, setCountryCode] = useState("+91");
   const [phone, setPhone] = useState("");
   const [digits, setDigits] = useState<string[]>(["", "", "", "", "", ""]);
-  const [countdown, setCountdown] = useState(30);
+  const [retryVerification, setRetryVerification] = useState(false);
   const [sending, setSending] = useState(false);
   const [checking, setChecking] = useState(false);
   const [shakeKey, setShakeKey] = useState(0);
@@ -56,23 +59,22 @@ export default function WhatsAppOtpAuth({
   const isNameValid = fullName.trim().length >= 2;
   const isPhoneValid = /^[6-9]\d{9}$/.test(cleanDigits);
   const fullPhone = `+91${cleanDigits}`;
+  const gate = useOtpRequestGate(fullPhone);
 
   const maskedPhone =
     cleanDigits.length >= 5
       ? `${countryCode} ${cleanDigits.slice(0, 2)}••• ••${cleanDigits.slice(-3)}`
       : fullPhone;
 
-  useEffect(() => {
-    if (step !== "otp" || countdown <= 0) return;
-    const t = window.setInterval(() => {
-      setCountdown((c) => Math.max(0, c - 1));
-    }, 1000);
-    return () => window.clearInterval(t);
-  }, [step, countdown]);
-
   const handleSendOtp = async (e?: React.FormEvent) => {
     e?.preventDefault();
     if (!isNameValid || !isPhoneValid || sending) return;
+    if (step === "entry" && gate.resumeCode()) {
+      setErrorMsg(null);
+      setStep("otp");
+      return;
+    }
+    if (!gate.begin("send")) return;
     setErrorMsg(null);
     setSending(true);
     try {
@@ -84,28 +86,31 @@ export default function WhatsAppOtpAuth({
           whatsapp_phone: fullPhone,
         }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => null);
+      if (gate.applyRateLimit("send", res, data?.retry_after_seconds ?? 30)) return;
       if (!res.ok) {
-        setErrorMsg(data.error || "Unable to send WhatsApp OTP.");
-        setSending(false);
+        setErrorMsg(data?.error || "Unable to send WhatsApp OTP.");
         return;
       }
-      setSending(false);
       setDevOtpHint(typeof data.dev_otp === "string" ? data.dev_otp : null);
       setStep("otp");
-      setCountdown(30);
+      gate.recordSend(data.expires_in_seconds);
+      setRetryVerification(false);
       setDigits(["", "", "", "", "", ""]);
       window.setTimeout(() => inputRefs.current[0]?.focus(), 80);
     } catch {
+      setErrorMsg("Could not send a code. Check your connection and try again.");
+    } finally {
       setSending(false);
-      setErrorMsg("Backend unreachable. Ensure Express server is running on port 4000.");
+      gate.finish();
     }
   };
 
   const verifyOtpCode = async (code: string) => {
-    if (code.length !== 6 || checking) return;
+    if (code.length !== 6 || !gate.begin("verify")) return;
     setErrorMsg(null);
     setChecking(true);
+    setRetryVerification(false);
     try {
       const res = await fetch(`${API_BASE}/api/auth/whatsapp/verify-otp`, {
         method: "POST",
@@ -116,23 +121,30 @@ export default function WhatsAppOtpAuth({
           otp: code,
         }),
       });
-      const data = await res.json();
-      if (!res.ok) {
-        setChecking(false);
-        setShakeKey((k) => k + 1);
-        const rem =
-          typeof data.attempts_remaining === "number"
-            ? ` (${data.attempts_remaining} attempts remaining)`
-            : "";
-        setErrorMsg((data.error || "Invalid OTP code.") + rem);
+      const data = await res.json().catch(() => null);
+      if (gate.applyRateLimit("verify", res, data?.retry_after_seconds ?? (data ? undefined : 30))) {
+        setRetryVerification(true);
         return;
       }
-      setChecking(false);
+      if (!res.ok) {
+        if (res.status === 400 || res.status === 429 || data?.attempts_remaining === 0) gate.discardCode();
+        setShakeKey((k) => k + 1);
+        const rem =
+          typeof data?.attempts_remaining === "number"
+            ? ` (${data.attempts_remaining} attempts remaining)`
+            : "";
+        setErrorMsg((data?.error || "Invalid OTP code.") + rem);
+        return;
+      }
       setVerifiedData({ user: data.user, token: data.token });
+      gate.discardCode();
       setStep("verified");
     } catch {
-      setChecking(false);
+      setRetryVerification(true);
       setErrorMsg("Verification failed. Please check your backend connection.");
+    } finally {
+      setChecking(false);
+      gate.finish();
     }
   };
 
@@ -186,26 +198,23 @@ export default function WhatsAppOtpAuth({
   };
 
   return (
-    <div className="w-full max-w-md mx-auto rounded-[24px] border border-[#F5C724]/25 bg-[#0f241b]/85 backdrop-blur-2xl p-6 sm:p-8 text-white shadow-[0_24px_60px_rgba(0,0,0,0.5)]">
+    <MotionConfig reducedMotion="user">
+    <CustomerLoginTicket stage={step === "entry" ? "details" : step === "otp" ? "code" : "complete"}>
       <AnimatePresence mode="wait">
         {step === "entry" && (
           <motion.form
             key="entry"
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -12 }}
-            transition={{ duration: 0.22 }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.14 }}
             onSubmit={handleSendOtp}
-            className="space-y-5"
+            className="space-y-4 sm:space-y-5"
           >
             <div className="space-y-1.5">
-              <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-[#F5C724]">
-                <MessageCircle className="h-3.5 w-3.5" />
-                <span>WhatsApp Verification</span>
-              </div>
-              <h2 className="text-2xl font-bold text-white">Sign in with WhatsApp</h2>
+              <h2 className={ticketStyles.heading}>Sign in with WhatsApp</h2>
               <p className="text-xs text-[#BBCBC5]">
-                Enter your full name and WhatsApp number to receive a 6-digit verification code.
+                We&apos;ll send a six-digit code to your WhatsApp number.
               </p>
             </div>
 
@@ -218,10 +227,12 @@ export default function WhatsAppOtpAuth({
                   id="wa-full-name"
                   name="wa_full_name"
                   type="text"
+                  readOnly={sending}
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="Enter your full name"
-                  className="w-full min-h-[46px] rounded-xl border border-white/15 bg-[#081116]/80 px-4 text-sm text-white placeholder:text-white/35 focus:border-[#F5C724] focus:outline-none"
+                  autoComplete="name"
+                  className={ticketStyles.field + " w-full min-h-[48px] px-3"}
                 />
               </div>
 
@@ -229,14 +240,14 @@ export default function WhatsAppOtpAuth({
                 <label htmlFor="wa-phone" className="block text-xs font-semibold text-[#BBCBC5] mb-1.5">
                   WhatsApp Phone Number
                 </label>
-                <div className="flex gap-2">
+                <div className={ticketStyles.field + " flex min-h-[48px]"}>
                   <select
                     id="wa-country-code"
                     name="wa_country_code"
                     value={countryCode}
                     onChange={(e) => setCountryCode(e.target.value)}
                     aria-label="Country code"
-                    className="min-h-[46px] rounded-xl border border-white/15 bg-[#081116]/80 px-3 font-mono text-xs text-white focus:border-[#F5C724] focus:outline-none"
+                    className={ticketStyles.prefix + " bg-transparent"}
                   >
                     <option value="+91">+91</option>
                   </select>
@@ -245,35 +256,15 @@ export default function WhatsAppOtpAuth({
                     name="wa_phone"
                     type="tel"
                     inputMode="numeric"
+                    readOnly={sending}
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="98765 43210"
-                    className="flex-1 min-h-[46px] rounded-xl border border-white/15 bg-[#081116]/80 px-4 font-mono text-sm text-white placeholder:text-white/35 focus:border-[#F5C724] focus:outline-none"
+                    autoComplete="tel-national"
+                    className="min-w-0 flex-1 bg-transparent px-3 font-semibold tabular-nums focus:outline-none"
                   />
                 </div>
               </div>
-            </div>
-
-            {/* Readiness Pills */}
-            <div className="flex flex-wrap gap-2 text-[11px]">
-              <span
-                className={`rounded-full px-2.5 py-1 font-semibold border ${
-                  isNameValid
-                    ? "border-emerald-400/40 bg-emerald-500/15 text-emerald-300"
-                    : "border-white/10 bg-white/5 text-white/45"
-                }`}
-              >
-                {isNameValid ? "✓ Full Name ready" : "Full Name required"}
-              </span>
-              <span
-                className={`rounded-full px-2.5 py-1 font-semibold border ${
-                  isPhoneValid
-                    ? "border-emerald-400/40 bg-emerald-500/15 text-emerald-300"
-                    : "border-white/10 bg-white/5 text-white/45"
-                }`}
-              >
-                {isPhoneValid ? "✓ WhatsApp number valid" : "10-digit WhatsApp number"}
-              </span>
             </div>
 
             {errorMsg && (
@@ -282,10 +273,16 @@ export default function WhatsAppOtpAuth({
               </p>
             )}
 
+            {gate.sendWait > 0 && !gate.hasCode && (
+              <p role="status" className="text-sm text-[#ffe287]">
+                OTP requests are temporarily limited. You can request a code when the timer ends.
+              </p>
+            )}
+
             <button
               type="submit"
-              disabled={!isNameValid || !isPhoneValid || sending}
-              className="w-full inline-flex items-center justify-center gap-2 min-h-[48px] rounded-xl bg-[#F5C724] px-6 text-sm font-extrabold text-[#122B21] hover:bg-[#ffd645] active:scale-[0.98] disabled:opacity-50 transition-all cursor-pointer"
+              className={ticketStyles.action}
+              disabled={!isNameValid || !isPhoneValid || sending || (gate.sendWait > 0 && !gate.hasCode)}
             >
               {sending ? (
                 <>
@@ -294,7 +291,7 @@ export default function WhatsAppOtpAuth({
                 </>
               ) : (
                 <>
-                  <span>Send WhatsApp OTP</span>
+                  <span>{gate.hasCode ? "Enter existing code" : gate.sendWait > 0 ? `Try again in ${formatOtpWait(gate.sendWait)}` : "Send WhatsApp OTP"}</span>
                   <ArrowRight className="h-4 w-4" />
                 </>
               )}
@@ -305,18 +302,14 @@ export default function WhatsAppOtpAuth({
         {step === "otp" && (
           <motion.div
             key="otp"
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -12 }}
-            transition={{ duration: 0.22 }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.14 }}
             className="space-y-5"
           >
             <div className="space-y-1.5">
-              <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-[#F5C724]">
-                <ShieldCheck className="h-3.5 w-3.5" />
-                <span>OTP Sent via WhatsApp</span>
-              </div>
-              <h2 className="text-2xl font-bold text-white">Enter 6-digit code</h2>
+              <h2 className={ticketStyles.heading}>Enter your code</h2>
               <p className="text-xs text-[#BBCBC5]">
                 Sent to <span className="font-mono text-white font-semibold">{maskedPhone}</span>
               </p>
@@ -327,56 +320,33 @@ export default function WhatsAppOtpAuth({
               )}
             </div>
 
-            {/* 2 Grouped 3-Digit Clusters */}
-            <motion.div
+            <div
               key={shakeKey}
-              animate={shakeKey > 0 ? { x: [0, -8, 8, -6, 6, 0] } : {}}
-              transition={{ duration: 0.35 }}
-              className="flex items-center justify-center gap-2 sm:gap-3"
+              className={otpStyles.cluster}
+              aria-busy={checking}
               onPaste={(e) => {
                 e.preventDefault();
                 handlePasteText(e.clipboardData.getData("text"));
               }}
             >
-              {[0, 1, 2].map((idx) => (
-                <input
-                  key={idx}
-                  id={`wa-otp-digit-${idx + 1}`}
-                  name={`wa_otp_digit_${idx + 1}`}
-                  ref={(el) => {
-                    inputRefs.current[idx] = el;
-                  }}
-                  type="text"
-                  inputMode="numeric"
-                  autoComplete={idx === 0 ? "one-time-code" : "off"}
-                  maxLength={1}
-                  value={digits[idx]}
-                  onChange={(e) => handleDigitChange(idx, e.target.value)}
-                  onKeyDown={(e) => handleDigitKeyDown(idx, e)}
-                  aria-label={`OTP digit ${idx + 1}`}
-                  className="h-12 w-10 sm:w-11 rounded-xl border border-white/20 bg-[#081116]/90 text-center font-mono text-lg font-extrabold text-[#F5C724] tabular-nums focus:border-[#F5C724] focus:outline-none"
-                />
+              {digits.map((digit, idx) => (
+                <div key={idx} className={otpStyles.box}>
+                  <input
+                    ref={(el) => { inputRefs.current[idx] = el; }}
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete={idx === 0 ? "one-time-code" : "off"}
+                    autoFocus={idx === 0}
+                    maxLength={6}
+                    value={digit}
+                    onChange={(e) => handleDigitChange(idx, e.target.value)}
+                    onKeyDown={(e) => handleDigitKeyDown(idx, e)}
+                    aria-label={"OTP digit " + (idx + 1)}
+                    aria-invalid={Boolean(errorMsg)}
+                  />
+                </div>
               ))}
-              <span className="text-white/35 font-bold">—</span>
-              {[3, 4, 5].map((idx) => (
-                <input
-                  key={idx}
-                  id={`wa-otp-digit-${idx + 1}`}
-                  name={`wa_otp_digit_${idx + 1}`}
-                  ref={(el) => {
-                    inputRefs.current[idx] = el;
-                  }}
-                  type="text"
-                  inputMode="numeric"
-                  maxLength={1}
-                  value={digits[idx]}
-                  onChange={(e) => handleDigitChange(idx, e.target.value)}
-                  onKeyDown={(e) => handleDigitKeyDown(idx, e)}
-                  aria-label={`OTP digit ${idx + 1}`}
-                  className="h-12 w-10 sm:w-11 rounded-xl border border-white/20 bg-[#081116]/90 text-center font-mono text-lg font-extrabold text-[#F5C724] tabular-nums focus:border-[#F5C724] focus:outline-none"
-                />
-              ))}
-            </motion.div>
+            </div>
 
             <div className="flex items-center justify-between gap-2 text-xs">
               <button
@@ -388,14 +358,15 @@ export default function WhatsAppOtpAuth({
                 <span>Paste code</span>
               </button>
 
-              {countdown > 0 ? (
+              {gate.sendWait > 0 ? (
                 <span className="font-mono text-[#BBCBC5] tabular-nums">
-                  Resend in 0:{String(countdown).padStart(2, "0")}
+                  Resend in {formatOtpWait(gate.sendWait)}
                 </span>
               ) : (
                 <button
                   type="button"
-                  onClick={() => handleSendOtp()}
+                  onClick={() => void handleSendOtp()}
+                  disabled={sending}
                   className="inline-flex items-center gap-1 font-bold text-[#F5C724] hover:underline cursor-pointer"
                 >
                   <RefreshCw className="h-3 w-3" />
@@ -404,6 +375,16 @@ export default function WhatsAppOtpAuth({
               )}
             </div>
 
+            {gate.verifyWait > 0 && (
+              <p role="status" className="text-sm text-[#ffe287]">
+                Try verifying again in {formatOtpWait(gate.verifyWait)}.
+              </p>
+            )}
+            {retryVerification && !checking && gate.verifyWait === 0 && digits.every(Boolean) && (
+              <button type="button" className={ticketStyles.action} onClick={() => void verifyOtpCode(digits.join(""))}>
+                Verify code again
+              </button>
+            )}
             {checking && (
               <div className="flex items-center justify-center gap-2 text-xs font-semibold text-[#F5C724]">
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -430,9 +411,9 @@ export default function WhatsAppOtpAuth({
         {step === "verified" && verifiedData && (
           <motion.div
             key="verified"
-            initial={{ opacity: 0, scale: 0.96 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.25 }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.14 }}
             className="space-y-5 text-center"
           >
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300">
@@ -441,13 +422,13 @@ export default function WhatsAppOtpAuth({
             <div className="space-y-1">
               <h2 className="text-xl font-bold text-white">You&apos;re signed in</h2>
               <p className="text-xs text-[#BBCBC5]">
-                Verified as <span className="font-semibold text-white">{verifiedData.user.full_name}</span> · This device is trusted
+                Signed in as <span className="font-semibold text-white">{verifiedData.user.full_name}</span>.
               </p>
             </div>
             <button
               type="button"
               onClick={() => onVerified?.(verifiedData.user, verifiedData.token)}
-              className="w-full inline-flex items-center justify-center gap-2 min-h-[48px] rounded-xl bg-[#F5C724] px-6 text-sm font-extrabold text-[#122B21] hover:bg-[#ffd645] cursor-pointer"
+              className={ticketStyles.action}
             >
               <span>{ctaLabel}</span>
               <ArrowRight className="h-4 w-4" />
@@ -455,6 +436,7 @@ export default function WhatsAppOtpAuth({
           </motion.div>
         )}
       </AnimatePresence>
-    </div>
+    </CustomerLoginTicket>
+    </MotionConfig>
   );
 }

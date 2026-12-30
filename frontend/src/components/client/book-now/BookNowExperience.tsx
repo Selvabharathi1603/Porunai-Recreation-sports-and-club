@@ -18,6 +18,7 @@ import {
 import Announcements from "../Announcements";
 import DayPlanner, { artwork } from "./DayPlanner";
 import ServiceStepBooking from "./ServiceStepBooking";
+import ServiceButtonScene from "./ServiceButtonScene";
 import styles from "./Planner.module.css";
 import { FacilityAction, FacilityActionLabel, FacilityVisitLink, LaunchBadge } from "../facility-launch/FacilityLaunch";
 import BookNowCheckoutDrawer from "./BookNowCheckoutDrawer";
@@ -439,9 +440,14 @@ export default function BookNowExperience({ initialSnapshot }: BookNowExperience
             {svcSec.showCafeVisitLink !== false && snap.cafeInfo && (
               <FacilityVisitLink facility="cafe"
                 href={snap.cafeInfo.href || "/cafe"}
-                className="text-sm font-semibold text-[#F5C724] hover:underline underline-offset-4 min-h-[44px] inline-flex items-center"
+                className={`${styles.action} ${styles.cafeAction}`}
+                onPointerEnter={(event) => {
+                  if (event.pointerType === "mouse") event.currentTarget.setAttribute("data-lit", "");
+                }}
+                onPointerLeave={(event) => event.currentTarget.removeAttribute("data-lit")}
               >
-                {svcSec.cafeLinkLabelEn || "Visit Café"} (Visit-Only)
+                <span className={styles.actionLabel}>{svcSec.cafeLinkLabelEn || "Visit Café"} (Visit-Only)</span>
+                <ServiceButtonScene service="cafe" />
               </FacilityVisitLink>
             )}
           </div>
@@ -473,7 +479,12 @@ export default function BookNowExperience({ initialSnapshot }: BookNowExperience
                   <span>{svc.startingPricePaise !== null
                     ? <>From <strong>{formatPaise(svc.startingPricePaise)}</strong> {svc.priceUnit.startsWith("per ") ? "" : "/ "}{svc.priceUnit}</>
                     : "Custom quote"}</span>
-                  <span className={styles.action}><FacilityActionLabel facility={svc.slug}>{svc.actionLabel}<span aria-hidden="true" className={styles.direction}/></FacilityActionLabel></span>
+                  <span className={styles.action}>
+                    <FacilityActionLabel facility={svc.slug}>
+                      <span className={styles.actionLabel}>{svc.actionLabel}</span>
+                      <ServiceButtonScene service={svc.slug} />
+                    </FacilityActionLabel>
+                  </span>
                 </span>
               </FacilityAction>
             ))}
@@ -844,8 +855,11 @@ export default function BookNowExperience({ initialSnapshot }: BookNowExperience
           >
             <div className="flex items-center justify-between border-b border-white/10 pb-4">
               <div>
-                <h2 className="font-editorial text-2xl font-semibold text-white">
+                <h2 className="flex items-center gap-2.5 font-editorial text-2xl font-semibold text-white">
                   {selectedServiceDrawer.name}
+                  {selectedServiceDrawer.slug !== "turf" && selectedServiceDrawer.slug !== "pool" && (
+                    <ServiceButtonScene service={selectedServiceDrawer.slug} entering />
+                  )}
                 </h2>
                 <p className="text-xs text-white/70">{selectedServiceDrawer.description}</p>
               </div>

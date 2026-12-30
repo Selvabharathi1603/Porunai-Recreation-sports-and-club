@@ -1,0 +1,153 @@
+.scene {
+  display: inline-block;
+  position: relative;
+  isolation: isolate;
+  flex: 0 0 auto;
+  width: clamp(88px, 24vw, 120px);
+  height: clamp(51px, 14vw, 64px);
+  overflow: hidden;
+  border-radius: 100px;
+  background: #142b21;
+  vertical-align: middle;
+  pointer-events: none;
+}
+
+.scene[data-entering="true"] {
+  width: 78px;
+  height: 44px;
+}
+
+.setting,
+.subject {
+  position: absolute;
+  display: block;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+
+.setting {
+  inset: 0;
+  background-size: cover;
+}
+
+.subject {
+  background-size: contain;
+}
+
+.scene:is([data-service="turf"], [data-service="pool"]) {
+  height: 32px;
+  background: transparent;
+  border-radius: 0;
+}
+
+.scene[data-service="turf"] {
+  width: clamp(64px, 27vw, 96px);
+}
+
+.scene[data-service="turf"] .subject {
+  inset: 0;
+}
+
+.scene[data-service="turf"] .subject::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 0;
+  height: 28px;
+  aspect-ratio: 1;
+  background-image: url("/book-now-buttons/football.webp");
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+  filter: drop-shadow(1px 2px 2px #392a1459);
+}
+
+.scene[data-service="pool"] {
+  width: min(50%, 148px);
+}
+
+.scene[data-service="pool"] .subject {
+  top: 50%;
+  left: 0;
+  width: 84%;
+  aspect-ratio: 440 / 113;
+  translate: 0 -50%;
+  background: url("/book-now-buttons/swimmer-strokes.webp") 0 0 / 100% 200% no-repeat;
+}
+
+.scene[data-service="banquet"] .setting {
+  background-image: url("/book-now-buttons/banquet.webp");
+}
+
+.scene[data-service="coworking"] .setting {
+  background-image: url("/book-now-buttons/coworking.webp");
+  background-size: contain;
+  background-color: #050b08;
+  transform-origin: 50% 90%;
+}
+
+.scene[data-service="cafe"] {
+  background: radial-gradient(ellipse at 50% 74%, #64452d, #2a1b13 70%);
+}
+
+.scene[data-service="cafe"] .subject {
+  inset: 3% 8%;
+  background-image: url("/book-now-buttons/espresso.webp");
+  filter: drop-shadow(0 3px 3px #1a1009a6);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  button:not(:disabled):is(:active, :focus-visible, [data-lit]) {
+    .scene[data-service="turf"] .subject {
+      animation: ballTravel 1.15s ease-in-out 4 alternate;
+    }
+    .scene[data-service="turf"] .subject::before {
+      animation: ballSpin 1.15s ease-in-out 4 alternate;
+    }
+    .scene[data-service="pool"] .subject {
+      animation: swimForward 1.2s ease-in-out 3, swimStroke .6s steps(1, end) 6;
+    }
+  }
+
+  .scene[data-entering="true"],
+  :is(button:not(:disabled), a[href]):is(:active, :focus-visible, [data-lit]) .scene {
+    --scene-ease: cubic-bezier(.22, 1, .36, 1);
+
+    &[data-service="banquet"] .setting { animation: stageReveal 550ms var(--scene-ease); }
+    &[data-service="coworking"] .setting { animation: laptopTilt 470ms var(--scene-ease); }
+    &[data-service="cafe"] .subject { animation: cupSettle 440ms var(--scene-ease); }
+  }
+}
+
+@keyframes ballTravel {
+  to { transform: translateX(calc(100% - 29px)); }
+}
+
+@keyframes ballSpin {
+  to { transform: rotate(240deg); }
+}
+
+@keyframes swimForward {
+  0% { transform: translateX(0); }
+  84% { opacity: 1; }
+  100% { transform: translateX(18%); opacity: 0; }
+}
+
+@keyframes swimStroke {
+  50% { background-position-y: 100%; }
+}
+
+@keyframes stageReveal {
+  from { transform: scale(1.18); opacity: .65; }
+  to { transform: none; opacity: 1; }
+}
+
+@keyframes laptopTilt {
+  from { transform: perspective(150px) rotateX(-32deg); }
+  to { transform: none; }
+}
+
+@keyframes cupSettle {
+  from { transform: translate(12%, -7%) rotate(10deg); }
+  to { transform: none; }
+}

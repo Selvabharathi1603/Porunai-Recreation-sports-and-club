@@ -1,0 +1,108 @@
+.ticket {
+  --paper: #f7f4e9;
+  --forest: #142c22;
+  --gold: #f5c724;
+  width: 100%;
+  max-width: 27rem;
+  color: var(--paper);
+  background: var(--forest);
+  border: 1px solid #3c5547;
+  border-radius: 14px;
+}
+
+.steps {
+  display: flex;
+  gap: 22px;
+  padding: 0 50px 0 24px;
+  margin: 0;
+  list-style: none;
+  border-bottom: 1px solid #3c5547;
+  color: #c0cfc4;
+  font-size: .8125rem;
+  font-weight: 550;
+}
+
+.steps li {
+  padding: 14px 0 11px;
+  border-bottom: 2px solid transparent;
+}
+
+.steps li[aria-current="step"] {
+  border-bottom-color: var(--gold);
+  color: var(--paper);
+  font-weight: 700;
+}
+
+.body {
+  position: relative;
+  min-width: 0;
+  padding: 24px;
+}
+
+.heading {
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-size: clamp(1.25rem, 5.4vw, 1.625rem);
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--paper);
+}
+
+.ticket .field {
+  color: var(--forest);
+  background: var(--paper);
+  border: 1px solid #c2c6b9;
+  border-radius: 7px;
+  font-size: 1rem;
+}
+
+.ticket .field:focus-within {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.ticket .field input { color: inherit; }
+.ticket .field::placeholder,
+.ticket .field input::placeholder { color: #627167; }
+
+.ticket .prefix {
+  align-self: stretch;
+  display: grid;
+  align-items: center;
+  flex: none;
+  padding-inline: 12px;
+  border-inline-end: 1px solid #c2c6b9;
+  font-size: .875rem;
+  font-weight: 650;
+}
+
+.action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  width: 100%;
+  padding: 9px 14px;
+  border-radius: 7px;
+  color: var(--forest);
+  background: var(--gold);
+  font-size: .875rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.action svg { flex: none; }
+
+.action:disabled {
+  color: #e0e9e1;
+  background: #405a4c;
+  cursor: default;
+}
+
+.action:focus-visible { outline: 2px solid var(--paper); outline-offset: 3px; }
+.action:hover:not(:disabled) { background: #ffda55; }
+
+@media (max-width: 380px) {
+  .body { padding: 18px 16px; }
+  .steps { padding-inline-start: 16px; gap: 16px; }
+}

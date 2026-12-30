@@ -30,6 +30,7 @@ export interface TvTurfSlot {
   endTime: string;
   label: string;
   status: TvSlotStatus;
+  bookingState?: Exclude<TvSlotStatus, "ONGOING">;
   isOngoing: boolean;
   remainingMins: number | null;
   reason: string | null;

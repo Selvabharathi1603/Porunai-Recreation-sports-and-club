@@ -2,29 +2,25 @@
 
 import { API_BASE_URL } from "@/lib/api";
 import React, { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import gsap from "gsap";
+import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import {
   ArrowLeft,
   ArrowRight,
   AtSign,
-  Check,
   CheckCircle2,
   ClipboardPaste,
   Loader2,
   Mail,
-  MessageCircle,
-  Phone,
   RefreshCw,
-  ShieldCheck,
-  Smartphone,
-  Sparkles,
   User,
   X,
 } from "lucide-react";
 import { AuthUser, useAuth } from "./AuthContext";
 import { useToast } from "@/components/shared/ToastContext";
 import otpStyles from "./OtpCode.module.css";
+import CustomerLoginTicket from "./CustomerLoginTicket";
+import ticketStyles from "./CustomerLoginTicket.module.css";
+import { formatOtpWait, useOtpRequestGate } from "./useOtpRequestGate";
 
 const API_BASE = API_BASE_URL;
 
@@ -48,7 +44,7 @@ export default function AuthModal() {
   const [phoneInput, setPhoneInput] = useState("");
   const [digits, setDigits] = useState<string[]>(["", "", "", "", "", ""]);
   const [channelsSent, setChannelsSent] = useState<("sms" | "whatsapp")[]>(["sms", "whatsapp"]);
-  const [countdown, setCountdown] = useState(30);
+  const [retryVerification, setRetryVerification] = useState(false);
   const [sending, setSending] = useState(false);
   const [checking, setChecking] = useState(false);
   const [attemptsRemaining, setAttemptsRemaining] = useState<number | null>(null);
@@ -66,7 +62,6 @@ export default function AuthModal() {
   const [savingProfile, setSavingProfile] = useState(false);
 
   const otpInputRefs = useRef<(HTMLInputElement | null)[]>([]);
-  const verifiedBadgeRef = useRef<HTMLDivElement | null>(null);
   const phoneInputRef = useRef<HTMLInputElement | null>(null);
 
   const rawDigits = phoneInput.replace(/\D/g, "");
@@ -78,6 +73,7 @@ export default function AuthModal() {
       : rawDigits;
   const isPhoneValid = /^[6-9]\d{9}$/.test(cleanDigits);
   const fullPhone = `+91${cleanDigits}`;
+  const gate = useOtpRequestGate(fullPhone);
 
   const maskedPhone =
     cleanDigits.length >= 5
@@ -92,6 +88,7 @@ export default function AuthModal() {
     setAttemptsRemaining(null);
     setDigits(["", "", "", "", "", ""]);
     setDevOtpHint(null);
+    setRetryVerification(false);
     setChecking(false);
     setSending(false);
     setFullName("");
@@ -102,30 +99,6 @@ export default function AuthModal() {
     const t = window.setTimeout(() => phoneInputRef.current?.focus(), 140);
     return () => window.clearTimeout(t);
   }, [isModalOpen]);
-
-  // Resend countdown
-  useEffect(() => {
-    if (!isModalOpen || step !== "otp" || countdown <= 0) return;
-    const timer = window.setInterval(() => {
-      setCountdown((c) => Math.max(0, c - 1));
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [isModalOpen, step, countdown]);
-
-  // GSAP verified pop
-  useEffect(() => {
-    if (!isModalOpen || step !== "verified" || !verifiedBadgeRef.current) return;
-    const prefersReduced =
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (prefersReduced) return;
-
-    gsap.fromTo(
-      verifiedBadgeRef.current,
-      { scale: 0.88, opacity: 0 },
-      { scale: 1, opacity: 1, duration: 0.36, ease: "back.out(1.6)" }
-    );
-  }, [isModalOpen, step]);
 
   // Auto-suggest handle from fullName unless manually edited
   useEffect(() => {
@@ -170,6 +143,12 @@ export default function AuthModal() {
   const handleSendOtp = async (e?: React.FormEvent) => {
     e?.preventDefault();
     if (!isPhoneValid || sending) return;
+    if (step === "phone" && gate.resumeCode()) {
+      setErrorMsg(null);
+      setStep("otp");
+      return;
+    }
+    if (!gate.begin("send")) return;
     setErrorMsg(null);
     setAttemptsRemaining(null);
     setSending(true);
@@ -180,15 +159,14 @@ export default function AuthModal() {
         credentials: "include",
         body: JSON.stringify({ phone: fullPhone }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => null);
+      if (gate.applyRateLimit("send", res, data?.retry_after_seconds ?? 30)) return;
       if (!res.ok) {
-        const msg = data.error || "Unable to send OTP.";
+        const msg = data?.error || "Unable to send OTP.";
         setErrorMsg(msg);
         showToast(msg, "error");
-        setSending(false);
         return;
       }
-      setSending(false);
       showToast(`OTP sent to ${maskedPhone}`, "success");
       setChannelsSent(
         Array.isArray(data.channels_sent) && data.channels_sent.length > 0
@@ -197,19 +175,23 @@ export default function AuthModal() {
       );
       setDevOtpHint(typeof data.dev_otp === "string" ? data.dev_otp : null);
       setStep("otp");
-      setCountdown(30);
+      gate.recordSend(data.expires_in_seconds);
+      setRetryVerification(false);
       setDigits(["", "", "", "", "", ""]);
       window.setTimeout(() => otpInputRefs.current[0]?.focus(), 100);
     } catch {
+      setErrorMsg("Could not send a code. Check your connection and try again.");
+    } finally {
       setSending(false);
-      setErrorMsg("Backend unreachable. Ensure Express server is running on port 4000.");
+      gate.finish();
     }
   };
 
   const verifyOtpCode = async (code: string) => {
-    if (code.length !== 6 || checking) return;
+    if (code.length !== 6 || !gate.begin("verify")) return;
     setErrorMsg(null);
     setChecking(true);
+    setRetryVerification(false);
     try {
       const res = await fetch(`${API_BASE}/api/auth/verify-otp`, {
         method: "POST",
@@ -217,14 +199,18 @@ export default function AuthModal() {
         credentials: "include",
         body: JSON.stringify({ phone: fullPhone, otp: code }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => null);
+      if (gate.applyRateLimit("verify", res, data?.retry_after_seconds ?? (data ? undefined : 30))) {
+        setRetryVerification(true);
+        return;
+      }
       if (!res.ok) {
-        setChecking(false);
+        if (res.status === 400 || res.status === 429 || data?.attempts_remaining === 0) gate.discardCode();
         setShakeKey((k) => k + 1);
-        if (typeof data.attempts_remaining === "number") {
+        if (typeof data?.attempts_remaining === "number") {
           setAttemptsRemaining(data.attempts_remaining);
         }
-        const msg = data.error || "Invalid OTP code.";
+        const msg = data?.error || "Invalid OTP code.";
         setErrorMsg(msg);
         showToast(msg, "error");
         setDigits(["", "", "", "", "", ""]);
@@ -232,8 +218,8 @@ export default function AuthModal() {
         return;
       }
 
-      setChecking(false);
       const verifiedUser = data.user as AuthUser;
+      gate.discardCode();
       const issuedToken = String(data.token || "");
       setSessionToken(issuedToken);
       setStep("verified");
@@ -246,8 +232,11 @@ export default function AuthModal() {
         }
       }, 650);
     } catch {
-      setChecking(false);
+      setRetryVerification(true);
       setErrorMsg("Verification failed. Check your connection and try again.");
+    } finally {
+      setChecking(false);
+      gate.finish();
     }
   };
 
@@ -355,6 +344,7 @@ export default function AuthModal() {
   };
 
   return (
+    <MotionConfig reducedMotion="user">
     <AnimatePresence>
       {isModalOpen && (
         <motion.div
@@ -364,24 +354,19 @@ export default function AuthModal() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.18 }}
-          className="fixed inset-0 z-[80] flex items-center justify-center bg-[#040a08]/80 backdrop-blur-md p-4 overflow-y-auto"
+          transition={{ duration: 0.14 }}
+          className="fixed inset-0 z-[80] flex items-start justify-center bg-[#040a08]/80 p-3 sm:p-4 overflow-y-auto"
           onClick={(e) => {
             if (e.target === e.currentTarget) closeAuthModal();
           }}
         >
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: 12 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 8 }}
-            transition={{ type: "spring", stiffness: 360, damping: 28 }}
-            className="relative w-full max-w-md rounded-[28px] border border-[#F5C724]/30 bg-gradient-to-b from-[#122B21]/95 via-[#0b1b14]/98 to-[#081116] p-6 sm:p-7 text-[#F4F6F5] shadow-[0_28px_80px_rgba(0,0,0,0.75)] backdrop-blur-2xl"
-          >
+          <div className="relative w-full max-w-[27rem] my-auto">
+            <CustomerLoginTicket stage={step === "phone" ? "details" : step === "otp" ? "code" : "complete"}>
             <button
               type="button"
               onClick={closeAuthModal}
               aria-label="Close login modal"
-              className="absolute top-4 right-4 h-9 w-9 inline-flex items-center justify-center rounded-full border border-white/15 bg-white/5 text-[#B5C7BF] hover:text-[#F5C724] hover:border-[#F5C724]/40 transition cursor-pointer"
+              className="absolute z-10 top-3 right-3 h-8 w-8 inline-flex items-center justify-center rounded-full border border-white/20 bg-[#132b21] text-[#e4eddf] hover:text-[#F5C724] hover:border-[#F5C724]/40 transition cursor-pointer"
             >
               <X className="h-4 w-4" />
             </button>
@@ -391,51 +376,28 @@ export default function AuthModal() {
                 <motion.form
                   key="screen-phone"
                   onSubmit={handleSendOtp}
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.2 }}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.14 }}
                   className="space-y-5"
                 >
                   <div className="space-y-1.5 pr-8">
-                    <h2 className="text-2xl font-bold tracking-tight text-white">
+                    <h2 className={ticketStyles.heading}>
                       Sign in with your mobile
                     </h2>
-                    <p className="text-xs text-[#B5C7BF] leading-relaxed">
-                      We&apos;ll send a 6-digit verification code via SMS &amp; WhatsApp.
+                    <p className="text-sm text-[#d3dfd2] leading-relaxed">
+                      We&apos;ll send a six-digit verification code.
                     </p>
                   </div>
 
                   <div className="space-y-2">
-                    <div className="flex items-center justify-between">
-                      <label
-                        htmlFor="porunai-auth-phone"
-                        className="text-xs font-semibold text-[#B5C7BF]"
-                      >
-                        Mobile Number
-                      </label>
-                      <span
-                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold transition ${
-                          isPhoneValid
-                            ? "bg-emerald-500/15 text-emerald-300 border border-emerald-400/35"
-                            : "bg-white/5 text-[#B5C7BF] border border-white/10"
-                        }`}
-                      >
-                        {isPhoneValid ? (
-                          <>
-                            <Check className="h-3 w-3" /> Valid +91 number
-                          </>
-                        ) : (
-                          `${cleanDigits.length}/10 digits`
-                        )}
-                      </span>
-                    </div>
+                    <label htmlFor="porunai-auth-phone" className="block text-sm font-semibold">
+                      Mobile number
+                    </label>
 
-                    <div className="flex items-center gap-2 rounded-2xl border border-[#F5C724]/25 bg-[#081116]/90 px-3.5 py-3 focus-within:border-[#F5C724] transition">
-                      <span className="inline-flex items-center gap-1.5 rounded-xl bg-[#122B21] border border-[#F5C724]/25 px-2.5 py-1 text-xs font-bold text-[#F5C724] shrink-0">
-                        <span aria-hidden="true">🇮🇳</span>
-                        <span>+91</span>
-                      </span>
+                    <div className={`${ticketStyles.field} flex items-center min-h-14`}>
+                      <span className={ticketStyles.prefix}>+91</span>
                       <input
                         ref={phoneInputRef}
                         id="porunai-auth-phone"
@@ -444,30 +406,33 @@ export default function AuthModal() {
                         inputMode="numeric"
                         autoComplete="tel-national"
                         maxLength={12}
+                        readOnly={sending}
                         placeholder="98765 43210"
                         value={phoneInput}
                         onChange={(e) => {
                           setPhoneInput(e.target.value);
                           setErrorMsg(null);
                         }}
-                        className="w-full bg-transparent text-base font-semibold tracking-wide text-white placeholder:text-white/25 focus:outline-none tabular-nums"
+                        className="w-full min-w-0 bg-transparent py-3 px-3 text-base font-semibold tracking-wide focus:outline-none tabular-nums"
                       />
                     </div>
                   </div>
 
                   {errorMsg && (
-                    <div className="rounded-xl border border-rose-400/35 bg-rose-500/10 px-3.5 py-2.5 text-xs font-medium text-rose-200">
+                    <div role="alert" className="rounded-xl border border-rose-400/35 bg-rose-500/10 px-3.5 py-2.5 text-xs font-medium text-rose-200">
                       {errorMsg}
                     </div>
                   )}
 
-                  <motion.button
+                  {gate.sendWait > 0 && !gate.hasCode && (
+                    <p role="status" className="text-sm text-[#ffe287]">
+                      OTP requests are temporarily limited. You can request a code when the timer ends.
+                    </p>
+                  )}
+                  <button
                     type="submit"
-                    disabled={!isPhoneValid || sending}
-                    whileHover={isPhoneValid && !sending ? { scale: 1.015 } : undefined}
-                    whileTap={isPhoneValid && !sending ? { scale: 0.98 } : undefined}
-                    transition={{ type: "spring", stiffness: 420, damping: 24 }}
-                    className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#F5C724] to-[#ffd644] px-6 py-3.5 text-sm font-bold text-[#081116] shadow-[0_10px_30px_rgba(245,199,36,0.28)] disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+                    className={ticketStyles.action}
+                    disabled={!isPhoneValid || sending || (gate.sendWait > 0 && !gate.hasCode)}
                   >
                     {sending ? (
                       <>
@@ -476,21 +441,21 @@ export default function AuthModal() {
                       </>
                     ) : (
                       <>
-                        <span>{modalCtaLabel}</span>
+                        <span>{gate.hasCode ? "Enter existing code" : gate.sendWait > 0 ? `Try again in ${formatOtpWait(gate.sendWait)}` : modalCtaLabel}</span>
                         <ArrowRight className="h-4 w-4" />
                       </>
                     )}
-                  </motion.button>
+                  </button>
                 </motion.form>
               )}
 
               {step === "otp" && (
                 <motion.div
                   key="screen-otp"
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.2 }}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.14 }}
                   className="space-y-5"
                 >
                   <div className="space-y-2 pr-8">
@@ -505,24 +470,13 @@ export default function AuthModal() {
                       <ArrowLeft className="h-3.5 w-3.5" />
                       <span>Change number</span>
                     </button>
-                    <h2 className="text-2xl font-bold tracking-tight text-white">
+                    <h2 className={ticketStyles.heading}>
                       Enter 6-digit code
                     </h2>
                     <p className="text-xs text-[#B5C7BF]">
                       Sent to <strong className="text-white tabular-nums">{maskedPhone}</strong>
+                      {" via "}{channelsSent.map((channel) => channel === "sms" ? "SMS" : "WhatsApp").join(" and ")}.
                     </p>
-                    <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                      {channelsSent.includes("sms") && (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-[#F5C724]/30 bg-[#F5C724]/10 px-2.5 py-0.5 text-[10px] font-semibold text-[#F5C724]">
-                          <Smartphone className="h-3 w-3" /> SMS
-                        </span>
-                      )}
-                      {channelsSent.includes("whatsapp") && (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/35 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-300">
-                          <MessageCircle className="h-3 w-3" /> WhatsApp
-                        </span>
-                      )}
-                    </div>
                   </div>
 
                   {devOtpHint && (
@@ -541,17 +495,16 @@ export default function AuthModal() {
                   <div
                     key={shakeKey}
                     className={otpStyles.cluster}
-                    data-checking={checking}
-                    data-error={Boolean(errorMsg)}
+                    aria-busy={checking}
                   >
                     {digits.map((digit, idx) => (
-                      <div key={idx} className={otpStyles.box} data-filled={Boolean(digit)}
-                        style={{ "--index": idx } as React.CSSProperties}>
+                      <div key={idx} className={otpStyles.box}>
                         <input
                           ref={(el) => { otpInputRefs.current[idx] = el; }}
                           type="text"
                           inputMode="numeric"
                           autoComplete={idx === 0 ? "one-time-code" : "off"}
+                          autoFocus={idx === 0}
                           maxLength={6}
                           aria-label={`OTP digit ${idx + 1}`}
                           aria-invalid={Boolean(errorMsg)}
@@ -563,6 +516,16 @@ export default function AuthModal() {
                       </div>
                     ))}
                   </div>
+                  {gate.verifyWait > 0 && (
+                    <p role="status" className="text-sm text-[#ffe287]">
+                      Try verifying again in {formatOtpWait(gate.verifyWait)}.
+                    </p>
+                  )}
+                  {retryVerification && !checking && gate.verifyWait === 0 && digits.every(Boolean) && (
+                    <button type="button" className={ticketStyles.action} onClick={() => void verifyOtpCode(digits.join(""))}>
+                      Verify code again
+                    </button>
+                  )}
                   {checking && (
                     <div role="status" className="flex items-center justify-center gap-2 text-xs font-semibold text-[#F5C724]">
                       <span>Checking code...</span>
@@ -570,7 +533,7 @@ export default function AuthModal() {
                   )}
 
                   {errorMsg && (
-                    <div className="rounded-xl border border-rose-400/35 bg-rose-500/10 px-3.5 py-2.5 text-xs font-medium text-rose-200 flex items-center justify-between gap-2">
+                    <div role="alert" className="rounded-xl border border-rose-400/35 bg-rose-500/10 px-3.5 py-2.5 text-xs font-medium text-rose-200 flex items-center justify-between gap-2">
                       <span>{errorMsg}</span>
                       {attemptsRemaining !== null && (
                         <span className="shrink-0 font-bold text-rose-300 tabular-nums">
@@ -590,9 +553,9 @@ export default function AuthModal() {
                       <span>Paste code</span>
                     </button>
 
-                    {countdown > 0 ? (
+                    {gate.sendWait > 0 ? (
                       <span className="text-xs font-medium text-[#F5C724] tabular-nums">
-                        Resend in 0:{String(countdown).padStart(2, "0")}
+                        Resend in {formatOtpWait(gate.sendWait)}
                       </span>
                     ) : (
                       <button
@@ -615,17 +578,10 @@ export default function AuthModal() {
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
-                  className="py-10 flex flex-col items-center text-center space-y-4"
+                  className="py-6 text-center"
+                  role="status"
                 >
-                  <div ref={verifiedBadgeRef} className={otpStyles.success} aria-hidden="true">
-                    {Array.from({ length: 6 }, (_, idx) => <span key={idx} />)}
-                  </div>
-                  <div className="space-y-1">
-                    <h3 className="text-xl font-bold text-white">Verified</h3>
-                    <p className="text-xs text-[#B5C7BF]">
-                      {maskedPhone} authenticated cleanly.
-                    </p>
-                  </div>
+                  <p className="text-lg font-semibold">Phone number verified</p>
                 </motion.div>
               )}
 
@@ -633,10 +589,10 @@ export default function AuthModal() {
                 <motion.form
                   key="screen-profile"
                   onSubmit={handleCompleteProfile}
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.22 }}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.14 }}
                   className="space-y-4"
                 >
                   <div className="space-y-1.5 pr-8">
@@ -751,9 +707,7 @@ export default function AuthModal() {
                       handleStatus === "invalid" ||
                       savingProfile
                     }
-                    whileHover={{ scale: 1.015 }}
-                    whileTap={{ scale: 0.98 }}
-                    className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#F5C724] to-[#ffd644] px-6 py-3.5 text-sm font-bold text-[#081116] shadow-[0_10px_30px_rgba(245,199,36,0.28)] disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+                    className={ticketStyles.action}
                   >
                     {savingProfile ? (
                       <>
@@ -770,9 +724,11 @@ export default function AuthModal() {
                 </motion.form>
               )}
             </AnimatePresence>
-          </motion.div>
+            </CustomerLoginTicket>
+          </div>
         </motion.div>
       )}
     </AnimatePresence>
+    </MotionConfig>
   );
 }

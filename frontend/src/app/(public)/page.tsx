@@ -78,7 +78,7 @@ export default function HomePage() {
       <ServicesSection data={bundle.services} loading={loading} motionSettings={motionSettings} />
       <Announcements placement="home" motionEnabled={motionSettings.intensity !== "off"} />
       <ReelsGridSection data={bundle.reels_grid} loading={loading} motionSettings={motionSettings} />
-      <HomeAvailabilitySection motionEnabled={motionSettings.intensity !== "off"} />
+      <HomeAvailabilitySection data={bundle.home_availability} motionEnabled={motionSettings.intensity !== "off"} />
       <MembershipSection data={bundle.membership_section} loading={loading} motionSettings={motionSettings} />
       <FounderSection data={bundle.founder_section} loading={loading} motionSettings={motionSettings} />
       <TestimonialsSection motionSettings={motionSettings} />

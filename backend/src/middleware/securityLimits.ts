@@ -35,7 +35,10 @@ export const securityLimits: RequestHandler = async (req, res, next) => {
         [key, windowSeconds]
       );
       if (rows[0].hits > limit) {
-        res.set("Retry-After", String(rows[0].retry)).status(429).json({ error: "Too many requests. Please try again later." });
+        res.set("Retry-After", String(rows[0].retry)).status(429).json({
+          error: "Too many requests. Please try again later.",
+          retry_after_seconds: rows[0].retry,
+        });
         return;
       }
     }

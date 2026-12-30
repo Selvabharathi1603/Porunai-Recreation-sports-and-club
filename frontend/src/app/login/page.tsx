@@ -8,13 +8,10 @@ export default function LoginPage() {
   const router = useRouter();
 
   return (
-    <main className="min-h-screen bg-[#081116] text-white flex flex-col items-center justify-center px-4 py-20">
-      <div className="mb-8 text-center space-y-2">
-        <span className="text-[11px] font-bold uppercase tracking-[0.24em] text-[#F5C724]">
-          PORUNAI SPORTS &amp; RECREATION CLUB
-        </span>
-        <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-white">
-          Member &amp; Guest Access
+    <main className="min-h-svh bg-[#0c1e17] text-white flex flex-col items-center justify-center px-4 py-6 sm:py-12">
+      <div className="mb-4 w-full max-w-[27rem]">
+        <h1 className="font-sans text-xl font-semibold text-[#faf4de]">
+          Porunai Sports Club
         </h1>
       </div>
 

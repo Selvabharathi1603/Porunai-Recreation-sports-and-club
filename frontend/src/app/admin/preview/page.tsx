@@ -23,6 +23,7 @@ const Services = dynamic(() => import("@/components/client/home/ServicesSection"
 const Membership = dynamic(() => import("@/components/client/home/MembershipSection"));
 const Founder = dynamic(() => import("@/components/client/home/FounderSection"));
 const Reels = dynamic(() => import("@/components/client/home/ReelsGridSection"));
+const HomeAvailability = dynamic(() => import("@/components/client/home/HomeAvailabilitySection"));
 const Footer = dynamic(() => import("@/components/client/layout/ClubFooter"));
 const TurfHero = dynamic(() => import("@/components/client/turf/TurfHeroSection"));
 const TurfArena = dynamic(() => import("@/components/client/turf/TurfArenaShowcase"));
@@ -52,6 +53,7 @@ function PreviewContent({ page, data, section }: CmsPreviewPayload) {
   if (section === "services") return <Services loading={false} data={home.services} motionSettings={settings} />;
   if (section === "membership") return <Membership loading={false} data={home.membership_section} motionSettings={settings} />;
   if (section === "reels") return <Reels loading={false} data={home.reels_grid} motionSettings={settings} />;
+  if (section === "availability") return <HomeAvailability data={home.home_availability} motionEnabled={false} />;
   if (section === "founder") return <Founder loading={false} data={home.founder_section} motionSettings={settings} />;
   if (section === "footer") return <Footer previewData={home.footer} />;
   if (section === "testimonials") return <Testimonials previewData={home.testimonials} motionSettings={settings} />;

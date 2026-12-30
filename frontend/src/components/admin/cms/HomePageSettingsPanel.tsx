@@ -18,11 +18,13 @@ import {
   Upload,
 } from "lucide-react";
 import {
+  DEFAULT_HOME_AVAILABILITY,
   DEFAULT_HOME_MOTION_SETTINGS,
   DEFAULT_POLICIES_CMS,
   FooterCmsData,
   FounderCmsData,
   HeroCmsData,
+  HomeAvailabilityCmsData,
   HomeMotionIntensity,
   HomeMotionSettings,
   MembershipCmsData,
@@ -36,7 +38,7 @@ import { prepareUploadPayload } from "@/lib/mediaCompress";
 
 const API_BASE = API_BASE_URL;
 
-type StepTab = "hero" | "services" | "membership" | "reels" | "founder" | "testimonials" | "footer";
+type StepTab = "hero" | "services" | "membership" | "reels" | "availability" | "founder" | "testimonials" | "footer";
 
 interface AdminTestimonial {
   id: string;
@@ -77,6 +79,7 @@ function MediaUploadField({
   linkPlaceholder = "Or paste media / reel URL...",
   onUploaded,
   onError,
+  onUploadingChange,
 }: {
   label: string;
   accept: "video/*" | "image/*";
@@ -85,6 +88,7 @@ function MediaUploadField({
   linkPlaceholder?: string;
   onUploaded: (url: string) => void;
   onError: (msg: string) => void;
+  onUploadingChange?: (uploading: boolean) => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
@@ -94,6 +98,7 @@ function MediaUploadField({
     const file = e.target.files?.[0];
     if (!file) return;
     setUploading(true);
+    onUploadingChange?.(true);
     try {
       const prepared = await prepareUploadPayload(file, accept === "image/*");
       const res = await staffFetch(`${API_BASE}/api/admin/upload`, {
@@ -115,6 +120,7 @@ function MediaUploadField({
       onError("Upload failed. Check backend connection.");
     } finally {
       setUploading(false);
+      onUploadingChange?.(false);
       if (inputRef.current) inputRef.current.value = "";
     }
   };
@@ -177,6 +183,8 @@ export default function HomePageSettingsPanel({initial="hero"}:{initial?:StepTab
   const [services, setServices] = useState<ServicesCmsData | null>(null);
   const [membership, setMembership] = useState<MembershipCmsData | null>(null);
   const [reels, setReels] = useState<ReelsGridCmsData | null>(null);
+  const [availability, setAvailability] = useState<HomeAvailabilityCmsData>(DEFAULT_HOME_AVAILABILITY);
+  const [availabilityImageUploading, setAvailabilityImageUploading] = useState(false);
   const [founder, setFounder] = useState<FounderCmsData | null>(null);
   const [footer, setFooter] = useState<FooterCmsData | null>(null);
   const [policies, setPolicies] = useState<PoliciesCmsData>(DEFAULT_POLICIES_CMS);
@@ -234,6 +242,7 @@ export default function HomePageSettingsPanel({initial="hero"}:{initial?:StepTab
         if (s.services) setServices(s.services);
         if (s.membership_section) setMembership(s.membership_section);
         if (s.reels_grid) setReels(s.reels_grid);
+        setAvailability({ ...DEFAULT_HOME_AVAILABILITY, ...s.home_availability });
         if (s.founder_section) setFounder(s.founder_section);
         if (s.footer) setFooter(s.footer);
         if (s.policies?.sections?.length) {
@@ -292,7 +301,8 @@ export default function HomePageSettingsPanel({initial="hero"}:{initial?:StepTab
         body: JSON.stringify({ content_json: payload, is_visible: true }),
       });
       if (!res.ok) {
-        reportError(`Failed to save ${label}.`);
+        const data = await res.json().catch(() => null);
+        reportError(data?.error || `Failed to save ${label}.`);
       } else {
         showNotice(`${label} saved.`);
       }
@@ -412,15 +422,15 @@ export default function HomePageSettingsPanel({initial="hero"}:{initial?:StepTab
     { id: "services", label: "Services" },
     { id: "membership", label: "Membership" },
     { id: "reels", label: "Reels" },
+    { id: "availability", label: "Check Availability" },
     { id: "founder", label: "Founder & About Us" },
     { id: "testimonials", label: "Reviews" },
     { id: "footer", label: "Footer & subscribers" },
   ];
 
   return (
-    <CmsEditorWorkspace page="home" enabled={!loading} section={step} data={{ hero, services, membership_section: membership, reels_grid: reels, founder_section: founder, footer, testimonials: { reviews: reviews.filter(review => review.is_visible), mode: tSettings.testimonials_source_mode, googleRating: tSettings.gbp_cached_rating, googleReviewCount: tSettings.gbp_cached_total_reviews, writeReviewUrl: tSettings.gbp_place_review_url }, motion_settings: motionSettings }}>
+    <CmsEditorWorkspace page="home" enabled={!loading} section={step} data={{ hero, services, membership_section: membership, reels_grid: reels, home_availability: availability, founder_section: founder, footer, testimonials: { reviews: reviews.filter(review => review.is_visible), mode: tSettings.testimonials_source_mode, googleRating: tSettings.gbp_cached_rating, googleReviewCount: tSettings.gbp_cached_total_reviews, writeReviewUrl: tSettings.gbp_place_review_url }, motion_settings: motionSettings }}>
 <div className="space-y-6">
-      {/* 6-Step Navigation */}
       <div className="flex flex-wrap gap-2 rounded-2xl border border-white/15 bg-[#081116]/85 p-2">
         {STEPS.map((s) => (
           <button
@@ -1040,6 +1050,57 @@ export default function HomePageSettingsPanel({initial="hero"}:{initial?:StepTab
           )}
 
           {/* STEP 4: FOUNDER SECTION (WITH PORTRAIT UPLOAD) */}
+          {step === "availability" && (
+            <div className="space-y-4 rounded-2xl border border-white/15 bg-[#122B21] p-4">
+              <h3 className="text-lg font-bold text-white">Check Availability</h3>
+              {([
+                ["heading", "Heading", 48],
+                ["description", "Description", 96],
+                ["actionLabel", "Button label", 24],
+              ] as const).map(([field, label, limit]) => (
+                <label key={field} className="block space-y-1.5 text-sm text-[#d7e3db]">
+                  <span>{label}</span>
+                  <input
+                    type="text"
+                    value={availability[field]}
+                    maxLength={limit}
+                    onChange={(event) => setAvailability({ ...availability, [field]: event.target.value })}
+                    className="block w-full rounded-lg border border-white/20 bg-[#081116] px-3 py-2.5 text-white focus-visible:outline-2 focus-visible:outline-[#F5C724]"
+                  />
+                </label>
+              ))}
+              <MediaUploadField
+                label="Availability image"
+                accept="image/*"
+                value={availability.imageUrl}
+                allowLink={false}
+                onUploaded={(imageUrl) => setAvailability((current) => ({ ...current, imageUrl }))}
+                onUploadingChange={setAvailabilityImageUploading}
+                onError={reportError}
+              />
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => void saveCmsSection("home_availability", availability, "Check Availability")}
+                  disabled={saving || availabilityImageUploading || !availability.heading.trim() || !availability.description.trim() || !availability.actionLabel.trim()}
+                  className="inline-flex items-center gap-2 rounded-lg bg-[#F5C724] px-4 py-2 text-sm font-bold text-[#081116] disabled:opacity-50"
+                >
+                  <Save className="h-4 w-4" /> Save and publish
+                </button>
+                {availability.imageUrl !== DEFAULT_HOME_AVAILABILITY.imageUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setAvailability({ ...availability, imageUrl: DEFAULT_HOME_AVAILABILITY.imageUrl })}
+                    disabled={availabilityImageUploading}
+                    className="text-sm font-semibold text-[#f5c724] underline underline-offset-4 disabled:opacity-50"
+                  >
+                    Use default image
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
           {step === "founder" && founder && (
             <div className="rounded-3xl border border-white/15 bg-[#081116]/85 p-6 space-y-5">
               <h3 className="text-sm font-bold text-[#F5C724]">
