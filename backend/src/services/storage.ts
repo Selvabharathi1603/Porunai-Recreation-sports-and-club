@@ -264,6 +264,8 @@ export async function uploadMediaFile(
     }
 
     finalUrl = `${getPublicBaseUrl()}/${encodedPath}`;
+  } else if (process.env.VERCEL && contentType.startsWith("image/") && cleanBuffer.byteLength <= 2 * 1024 * 1024) {
+    finalUrl = `data:${contentType};base64,${cleanBuffer.toString("base64")}`;
   } else {
     const uploadsDir = getLocalUploadsDir();
     const destPath = path.join(uploadsDir, relativeKey);
