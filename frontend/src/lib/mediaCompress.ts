@@ -132,6 +132,12 @@ async function compressVideoBlob(file: File): Promise<{
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("Canvas context unavailable");
 
+    const durationSec = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 10;
+    const targetBitsPerSec = Math.min(
+      900_000,
+      Math.max(250_000, Math.floor((2_200_000 * 8) / durationSec))
+    );
+
     const stream = canvas.captureStream(24);
     const mimeType = MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
       ? "video/webm;codecs=vp9"
@@ -139,7 +145,7 @@ async function compressVideoBlob(file: File): Promise<{
 
     const recorder = new MediaRecorder(stream, {
       mimeType,
-      videoBitsPerSecond: 900_000,
+      videoBitsPerSecond: targetBitsPerSec,
     });
 
     const chunks: BlobPart[] = [];
@@ -154,13 +160,19 @@ async function compressVideoBlob(file: File): Promise<{
     recorder.start();
     await video.play();
 
-    // Cap real-time transcoding pass to 12s for snappy admin UX
-    const maxMs = Math.min(12000, (video.duration || 6) * 1000);
+    const safetyMaxMs = Math.max(15000, durationSec * 1000 + 2000);
     const start = performance.now();
-    const draw = () => {
-      if (video.paused || video.ended || performance.now() - start >= maxMs) {
+    const stopRecording = () => {
+      if (recorder.state !== "inactive") {
         video.pause();
         recorder.stop();
+      }
+    };
+    video.onended = stopRecording;
+
+    const draw = () => {
+      if (video.paused || video.ended || performance.now() - start >= safetyMaxMs) {
+        stopRecording();
         return;
       }
       ctx.drawImage(video, 0, 0, width, height);
@@ -272,7 +284,7 @@ export async function prepareUploadPayload(
     }
   }
 
-  if (file.type.startsWith("video/") && file.size > 1_800_000) {
+  if (file.type.startsWith("video/") && file.size > 2_800_000) {
     try {
       const vid = await compressVideoBlob(file);
       if (vid.blob && vid.compressedBytes > 0 && vid.compressedBytes < file.size) {
