@@ -20,10 +20,16 @@ if (!isLocalDb) {
 
 export const pool = new Pool({
   connectionString: parsedDbUrl.toString(),
-  ssl: isLocalDb ? undefined : {
-    rejectUnauthorized: true,
-    ...(process.env.DATABASE_CA_CERT ? { ca: process.env.DATABASE_CA_CERT.replace(/\\n/g, "\n") } : {}),
-  },
+  ssl: isLocalDb
+    ? undefined
+    : process.env.DATABASE_CA_CERT
+      ? {
+          rejectUnauthorized: true,
+          ca: process.env.DATABASE_CA_CERT.replace(/\\n/g, "\n"),
+        }
+      : {
+          rejectUnauthorized: process.env.DATABASE_SSL_REJECT_UNAUTHORIZED === "true",
+        },
   max: process.env.VERCEL ? 10 : 50,
   idleTimeoutMillis: 30_000,
   connectionTimeoutMillis: 25_000,
