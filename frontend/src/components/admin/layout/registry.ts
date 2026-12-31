@@ -21,6 +21,7 @@ export const modules = [
   item("facility-launch", "Facility Launch", 1, "cms", "", "coming soon ribbon launch live"),
   item("customer-connect", "Customer Connect", 2, "integrations", "", "whatsapp campaigns customers marketing"),
   item("overview", "Dashboard", 0, "overview"),
+  item("facilities", "Facilities", 1, "overview", "", "facility directory"),
   item(
     "bookings",
     "Bookings",
@@ -102,6 +103,10 @@ export const modules = [
   item("activity", "Activity History", 4, "activity", "", "audit"),
 ];
 export type Destination = (typeof modules)[number];
+export const facilityRoots = ["turf", "pool", "cowork", "banquet", "cafe"];
+export function isFacilityPage(destination: Destination) {
+  return facilityRoots.includes(destination.id) || facilityRoots.includes(destination.parent);
+}
 const legacy: Record<string, string> = {
   "turf-dashboard": "turf",
   "turf-slots": "turf-settings",
@@ -115,7 +120,7 @@ export function selected() {
 }
 export function allowed(user: StaffUser) {
   return modules.filter(
-    (m) => (m.id==="events-cms" || m.id==="tv-display" || m.id==="facility-launch") ? /^super[\s_]*admin$/i.test(user.role || "") :
+    (m) => (m.id==="events-cms" || m.id==="tv-display" || m.id==="facility-launch" || m.id==="facilities") ? /^super[\s_]*admin$/i.test(user.role || "") :
       user.role === "Super Admin" ||
       user.permissions_json?.[m.permission] === true ||
       (m.id === "cafe" && user.permissions_json?.cms === true),

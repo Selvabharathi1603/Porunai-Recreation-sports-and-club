@@ -88,7 +88,14 @@ export default function DraftPreviewPage() {
         const text = event.data.text.toLowerCase();
         const match = Array.from(document.querySelectorAll("h1,h2,h3,h4,p,span")).find(el =>
           el.childElementCount === 0 && el.textContent?.trim().toLowerCase() === text);
-        if (match) match.scrollIntoView({ block: "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+        if (match) {
+          const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+          match.scrollIntoView({ block: "center", behavior: reduce ? "instant" : "smooth" });
+          match.animate([
+            { outline: "2px solid #f5c724", outlineOffset: "5px" },
+            { outline: reduce ? "2px solid #f5c724" : "2px solid transparent", outlineOffset: "5px" },
+          ], { duration: 900 });
+        }
         return;
       }
       if (event.data?.type !== "porunai-cms-preview") return;

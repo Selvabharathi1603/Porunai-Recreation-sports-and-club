@@ -11,6 +11,8 @@ import {
   useData,
 } from "./Kit";
 import { Go } from "./registry";
+import DashboardOperations, { type DashboardBooking } from "./DashboardOperations";
+import ClubView from "./ClubView";
 type Sale = Row & { visits: Row[] | null };
 type Sales = {
   items: Sale[];
@@ -21,8 +23,10 @@ type Sales = {
   unresolved: number;
 };
 type Summary = {
+  periodDays?: number;
   trend: Row[];
   arrivals?: Row[];
+  todaySchedule?: DashboardBooking[];
   recent?: Sale[];
   enquiries?: number;
   customers?: number;
@@ -35,10 +39,12 @@ function SaleTable({
   rows,
   go,
   gate,
+  highlightId,
 }: {
   rows: Sale[];
   go: Go;
   gate: boolean;
+  highlightId?: string;
 }) {
   const [active, set] = useState<Sale>();
   return (
@@ -64,6 +70,7 @@ function SaleTable({
           payment: "Payment",
         }}
         select={(r) => set(rows.find((s) => s.id === r.id))}
+        highlightId={highlightId}
       />
       {active && (
         <Sheet title={active.ref} close={() => set(undefined)}>
@@ -111,9 +118,10 @@ export function Dashboard({
   has: (s: string) => boolean;
 }) {
   const [days, set] = useState(7);
-  const { data: d, bar } = useData<Summary>("admin/overview?days=" + days);
+  const { data, lastData, bar, reload, error } = useData<Summary>("admin/overview?days=" + days);
+  const d = data ?? lastData;
   const period = {
-    from: shift(today(), 1 - days),
+    from: shift(today(), 1 - (d?.periodDays ?? days)),
     to: today(),
     period: "created",
   };
@@ -148,6 +156,15 @@ export function Dashboard({
           <button onClick={() => go("gate")}>Check-in</button>
         </div>
       )}
+      <ClubView schedule={d?.todaySchedule} enquiries={d?.enquiries} unavailable={Boolean(error)} go={go} has={has} />
+      <DashboardOperations
+        bookings={d && (d.todaySchedule ?? [])}
+        unavailable={Boolean(error)}
+        canCheckIn={has("gate")}
+        onOpenGate={() => go("gate")}
+        onOpenCalendar={has("calendar") ? () => go("calendar", { date: today() }) : undefined}
+        onCheckedIn={reload}
+      />
       {d && (
         <>
           <div className="metrics">
@@ -186,7 +203,7 @@ export function Dashboard({
               <p>
                 {period.from} — {period.to}
               </p>
-              <div className="chart">
+              <div className="chart" data-admin-reveal>
                 {d.trend.map((r) => {
                   const n = finance
                     ? Number(r.gross) - Number(r.refunds)
@@ -199,7 +216,7 @@ export function Dashboard({
                       aria-label={label}
                       role="img"
                       style={{
-                        height: Math.max(1, (Math.abs(n) / peak) * 100) + "%",
+                        scale: `1 ${Math.max(.01, Math.abs(n) / peak)}`,
                         opacity: n < 0 ? 0.45 : 1,
                       }}
                     />
@@ -305,7 +322,8 @@ export function Desk({
 }) {
   const [q, search] = useState(phone),
     [error, fail] = useState(""),
-    [busy, setBusy] = useState(false);
+    [busy, setBusy] = useState(false),
+    [exported, setExported] = useState(false);
   const f: Row = {
     ...(finance
       ? { period: "created", from: shift(today(), -6), to: today() }
@@ -314,12 +332,16 @@ export function Desk({
   };
   const page = Number(f.page) || 1;
   const endpoint = finance ? "admin/accounts" : "admin/bookings/desk";
-  const { bar, data: d } = useData<Sales>(endpoint, { ...f, q });
+  const { bar, data: d, previousData } = useData<Sales>(endpoint, { ...f, q });
+  const previousStatuses = new Map(previousData?.items.map(item => [item.id, item.status]));
+  const changed = d?.items.find(item => previousStatuses.has(item.id) && previousStatuses.get(item.id) !== item.status);
   const [invoices, show] = useState(false);
   function update(key: string, value: string) {
+    setExported(false);
     change({ ...f, page: "1", [key]: value });
   }
   async function exportAll() {
+    setExported(false);
     setBusy(true);
     fail("");
     try {
@@ -334,6 +356,7 @@ export function Desk({
       )
         throw Error("Records changed. Refresh before exporting.");
       download(rows, "Porunai-" + f.period + "-" + f.from + "-" + f.to);
+      setExported(true);
     } catch (e) {
       fail((e as Error).message);
     } finally {
@@ -478,7 +501,10 @@ export function Desk({
                   · Unknown partial amounts excluded {d.unresolved}
                 </p>
               )}
-              <SaleTable rows={d.items} go={go} gate={gate} />
+              {finance && exported && <p role="status" className="adminSaveNotice">CSV download started.</p>}
+              <div className="adminResultsArrival">
+                <SaleTable rows={d.items} go={go} gate={gate} highlightId={changed?.id} />
+              </div>
               <div className="tools">
                 <button
                   disabled={page <= 1}
@@ -556,6 +582,15 @@ export function Agenda({
   );
   const [active, set] = useState<Sale>(),
     [error, fail] = useState("");
+  const [direction, setDirection] = useState<"previous" | "next">();
+  const todayDate = today();
+  function navigatePeriod(step: number) {
+    const nextDate = mode === "Month"
+      ? shift(from, step > 0 ? 32 : -1).slice(0, 8) + "01"
+      : shift(date, step * (mode === "Week" ? 7 : 1));
+    setDirection(step < 0 ? "previous" : "next");
+    change({ ...f, date: nextDate });
+  }
   return (
     <div className="stack">
       <div className="line">
@@ -564,12 +599,12 @@ export function Agenda({
             <button
               key={m}
               aria-pressed={mode === m}
-              onClick={() => change({ ...f, mode: m })}
+              onClick={() => { setDirection(undefined); change({ ...f, mode: m }); }}
             >
               {m}
             </button>
           ))}
-          <button onClick={() => change({ ...f, date: today() })}>Today</button>
+          <button onClick={() => { setDirection(undefined); change({ ...f, date: todayDate }); }}>Today</button>
         </div>
         {bar}
       </div>
@@ -578,7 +613,7 @@ export function Agenda({
           type="date"
           aria-label="Jump to date"
           value={date}
-          onChange={(e) => change({ ...f, date: e.target.value })}
+          onChange={(e) => { setDirection(undefined); change({ ...f, date: e.target.value }); }}
         />
         <select
           aria-label="Facility"
@@ -611,9 +646,14 @@ export function Agenda({
         </button>
       </div>
       <section className="panel">
-        <h2>
-          {from} — {to} · IST
-        </h2>
+        <div className="adminCalendarHeader">
+          <button type="button" aria-label={`Previous ${mode.toLowerCase()}`} onClick={() => navigatePeriod(-1)}>‹</button>
+          <div key={`${mode}-${from}`} className="adminCalendarRange" data-direction={direction} aria-live="polite">
+            <h2>{from === to ? from : `${from} — ${to}`} · IST</h2>
+            {from <= todayDate && todayDate <= to && <small>Includes today</small>}
+          </div>
+          <button type="button" aria-label={`Next ${mode.toLowerCase()}`} onClick={() => navigatePeriod(1)}>›</button>
+        </div>
         {error && <p role="alert">{error}</p>}
         {data && (
           <Records

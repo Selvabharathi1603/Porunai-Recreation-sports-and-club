@@ -1,6 +1,5 @@
 "use client";
 import Image from "@/components/shared/ManagedMedia";
-import { motion, useReducedMotion } from "framer-motion";
 import {
   LayoutDashboard,
   CalendarDays,
@@ -49,9 +48,10 @@ const icons: Record<string, LucideIcon> = {
   staff: ShieldCheck,
   integrations: Plug,
   activity: History,
+  facilities: Building2,
 };
 import { useState } from "react";
-import { groups, Destination, Go } from "./registry";
+import { groups, Destination, Go, facilityRoots, isFacilityPage } from "./registry";
 import type { StaffUser } from "./AdminTypes";
 export default function AdminSidebar({
   user,
@@ -72,18 +72,8 @@ export default function AdminSidebar({
 }) {
   const [q, search] = useState("");
   const [expanded, set] = useState<Record<number, boolean>>({});
-  const reduce = useReducedMotion();
   return (
-    <motion.aside
-      className="rail"
-      initial={false}
-      animate={toggle ? { width: compact ? 82 : 280 } : undefined}
-      transition={
-        reduce
-          ? { duration: 0 }
-          : { type: "spring", stiffness: 320, damping: 30 }
-      }
-    >
+    <aside className="rail" style={toggle ? { width: compact ? 82 : 280 } : undefined}>
       <div className="identity">
         <Image
           unoptimized
@@ -125,6 +115,7 @@ export default function AdminSidebar({
           const matches = items.filter(
             (x) =>
               x.group === i &&
+              !(items.some(item => item.id === "facilities") && facilityRoots.includes(x.id)) &&
               (!compact && q.trim()
                 ? (x.title + " " + x.aliases)
                     .toLowerCase()
@@ -154,7 +145,8 @@ export default function AdminSidebar({
                       aria-label={m.title}
                       className="destination"
                       aria-current={
-                        (current.parent || current.id) === m.id
+                        (isFacilityPage(current) && items.some(item => item.id === "facilities")
+                          ? "facilities" : current.parent || current.id) === m.id
                           ? "page"
                           : undefined
                       }
@@ -186,6 +178,6 @@ export default function AdminSidebar({
           <span>Sign out</span>
         </button>
       </footer>
-    </motion.aside>
+    </aside>
   );
 }

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Row, Sheet, Records, useData, request } from "../layout/Kit";
-import { modules } from "../layout/registry";
+import { groups, modules } from "../layout/registry";
 
 type User = Row & {
   phone?: string;
@@ -15,6 +15,10 @@ export default function StaffRbacPanel() {
     [busy, save] = useState(false),
     [error, fail] = useState("");
   const keys = [...new Set([...modules.map((m) => m.permission), "cancel"])];
+  const permissionGroups = groups.map((title, index) => ({
+    title,
+    permissions: keys.filter(key => (modules.find(module => module.permission === key)?.group ?? 0) === index),
+  }));
 
   return (
     <div className="stack">
@@ -152,15 +156,18 @@ export default function StaffRbacPanel() {
               Super Admin has full access. Other roles use the selected
               permissions.
             </p>
-            {keys.map((k) => (
-              <label className="check" key={k}>
-                <input
-                  name={k}
-                  type="checkbox"
-                  defaultChecked={active?.permissions_json?.[k] === true}
-                />
-                {k}
-              </label>
+            {permissionGroups.filter(group => group.permissions.length > 0).map(({ title, permissions }) => (
+              <details className="adminPermissionGroup" key={title}>
+                <summary>{title}</summary>
+                <div className="adminPermissionFields">
+                  {permissions.map(key => (
+                    <label className="check" key={key}>
+                      <input name={key} type="checkbox" defaultChecked={active?.permissions_json?.[key] === true} />
+                      {key === "cancel" ? "Cancel bookings" : modules.find(module => module.permission === key)?.title || key}
+                    </label>
+                  ))}
+                </div>
+              </details>
             ))}
             {error && <p role="alert">{error}</p>}
             <div className="line">

@@ -214,7 +214,7 @@ export default function IntegrationsMembersPanel() {
       )}
 
       {saveNotice && (
-        <div className="rounded-2xl border border-emerald-400/40 bg-emerald-500/15 px-4 py-3 text-xs font-semibold text-emerald-300 flex items-center gap-2">
+        <div role="status" className="adminSaveNotice rounded-2xl border border-emerald-400/40 bg-emerald-500/15 px-4 py-3 text-xs font-semibold text-emerald-300 flex items-center gap-2">
           <CheckCircle2 className="h-4 w-4" />
           <span>{saveNotice}</span>
         </div>
@@ -244,7 +244,7 @@ export default function IntegrationsMembersPanel() {
             </div>
 
             <div className="space-y-3">
-              <label className="flex items-center justify-between rounded-2xl border border-white/10 bg-[#0f1e26]/80 p-4 cursor-pointer">
+              <label data-enabled={settings.sms_otp_enabled} className="adminIntegrationChannel flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#0f1e26]/80 p-4 cursor-pointer">
                 <div className="flex items-center gap-3">
                   <Smartphone className="h-5 w-5 text-[#F5C724]" />
                   <div>
@@ -264,7 +264,7 @@ export default function IntegrationsMembersPanel() {
                 />
               </label>
 
-              <label className="flex items-center justify-between rounded-2xl border border-white/10 bg-[#0f1e26]/80 p-4 cursor-pointer">
+              <label data-enabled={settings.whatsapp_otp_enabled} className="adminIntegrationChannel flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#0f1e26]/80 p-4 cursor-pointer">
                 <div className="flex items-center gap-3">
                   <MessageCircle className="h-5 w-5 text-emerald-400" />
                   <div>
@@ -286,7 +286,7 @@ export default function IntegrationsMembersPanel() {
             </div>
 
             <div className="rounded-2xl border border-[#F5C724]/20 bg-[#122B21]/60 p-3.5 text-xs text-[#B5C7BF]">
-              Active mode:{" "}
+              Selected dispatch mode:{" "}
               <strong className="text-[#F5C724]">
                 {settings.sms_otp_enabled && settings.whatsapp_otp_enabled
                   ? "Dual (SMS + WhatsApp)"

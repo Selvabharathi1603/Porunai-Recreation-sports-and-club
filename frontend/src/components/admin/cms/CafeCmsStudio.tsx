@@ -58,9 +58,9 @@ const TAB_ITEMS: Array<{ id: CafeAdminTab; label: string }> = [
 const INPUT_CLS =
   "w-full rounded-xl border border-white/15 bg-[#0B1B14] px-3 py-2 text-xs text-white placeholder:text-white/40 focus:border-[#F5C724] focus:outline-none";
 
-export default function CafeCmsStudio() {
+export default function CafeCmsStudio({ initialTab = "hero" }: { initialTab?: CafeAdminTab }) {
   const { showToast } = useToast();
-  const [activeTab, setActiveTab] = useState<CafeAdminTab>("hero");
+  const [activeTab, setActiveTab] = useState<CafeAdminTab>(initialTab);
 
 
   const [loading, setLoading] = useState(true);

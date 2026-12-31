@@ -120,9 +120,11 @@ export default function CoworkingCmsStudio() {
   // Availability check date
   const [availDate, setAvailDate] = useState<string>(() => new Date().toISOString().slice(0, 10));
   const [availSummary, setAvailSummary] = useState<{
+    date: string;
     bookedCounts: Array<{ item_title: string; cnt: number }>;
     slotOverrides: Array<{ resource_id: string; is_academy_or_blocked: boolean; block_label?: string; status: string }>;
-  }>({ bookedCounts: [], slotOverrides: [] });
+  }>();
+  const [failedAvailabilityDate, setFailedAvailabilityDate] = useState("");
 
   // New resource form
   const [newResName, setNewResName] = useState("");
@@ -168,18 +170,28 @@ export default function CoworkingCmsStudio() {
 
   useEffect(() => {
     if (module !== "availability") return;
+    const controller = new AbortController();
     staffFetch(`${API_BASE}/api/coworking/availability?date=${encodeURIComponent(availDate)}`, {
       cache: "no-store",
+      signal: controller.signal,
     })
-      .then((r) => (r.ok ? r.json() : null))
+      .then((response) => {
+        if (!response.ok) throw new Error("Availability request failed.");
+        return response.json();
+      })
       .then((data) => {
-        if (!data) return;
+        if (controller.signal.aborted) return;
         setAvailSummary({
+          date: availDate,
           bookedCounts: data.bookedCounts || [],
           slotOverrides: data.slotOverrides || [],
         });
+        setFailedAvailabilityDate("");
       })
-      .catch(() => {});
+      .catch(() => {
+        if (!controller.signal.aborted) setFailedAvailabilityDate(availDate);
+      });
+    return () => controller.abort();
   }, [module, availDate]);
 
   const saveDraftSection = async (
@@ -1460,17 +1472,23 @@ export default function CoworkingCmsStudio() {
           {module === "availability" ? (
             <div className="rounded-3xl border border-white/12 bg-[#122B21]/85 p-6 space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <h3 className="text-lg font-bold flex items-center gap-2">
+                <h3 data-admin-reveal className="text-lg font-bold flex items-center gap-2">
                   <Calendar className="h-5 w-5 text-[#F5C724]" /> Daily Availability &amp; Blocks
                 </h3>
                 <input
                   type="date"
+                  aria-label="Co-working availability date"
                   value={availDate}
                   onChange={(e) => setAvailDate(e.target.value)}
                   className="rounded-xl border border-white/15 bg-[#0B1B14] px-3 py-2 text-xs text-white"
                 />
               </div>
 
+              {availSummary?.date !== availDate || failedAvailabilityDate === availDate ? (
+                <p role="status">{failedAvailabilityDate === availDate ? "Availability could not be loaded for this date." : "Loading workspace availability…"}</p>
+              ) : !resources.length ? (
+                <p>No workspaces are configured.</p>
+              ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {resources.map((r) => {
                   const booked = availSummary.bookedCounts
@@ -1479,26 +1497,30 @@ export default function CoworkingCmsStudio() {
                   const blocked = availSummary.slotOverrides.some(
                     (s) => s.resource_id === r.id && s.is_academy_or_blocked
                   );
+                  const available = blocked ? 0 : Math.max(0, r.capacity - booked);
                   return (
                     <div
                       key={r.id}
-                      className="rounded-2xl border border-white/12 bg-[#0B1B14] p-4 flex items-center justify-between gap-3"
+                      className="rounded-2xl border border-white/12 bg-[#0B1B14] p-4 space-y-2"
                     >
                       <div>
                         <p className="text-sm font-bold text-white">{r.name}</p>
                         <p className="text-xs text-white/70">
                           {blocked
                             ? "Blocked for maintenance/private event"
-                            : `${Math.max(0, r.capacity - booked)} of ${r.capacity} available`}
+                            : `${available} of ${r.capacity} available`}
                         </p>
                       </div>
-                      <span className="rounded-full border border-[#F5C724]/40 px-3 py-1 text-xs font-bold text-[#F5C724]">
-                        {availDate}
-                      </span>
+                      {r.capacity > 0 && (
+                        <div className="adminDeskCapacity" aria-hidden="true">
+                          <span style={{ scale: `${Math.min(1, available / r.capacity)} 1` }} />
+                        </div>
+                      )}
                     </div>
                   );
                 })}
               </div>
+              )}
             </div>
           ) : null}
 

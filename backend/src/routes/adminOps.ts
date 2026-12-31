@@ -96,6 +96,20 @@ adminOpsRouter.get("/admin/overview", requireStaffPermission("overview"), async 
        LIMIT 8`
     );
 
+    const todayScheduleRes = await query(
+      `SELECT sb.id, sb.booking_reference AS reference, sb.service_slug AS facility,
+              sb.booking_date::text AS day, sb.start_time AS starts, sb.end_time AS ends,
+              sb.end_at, sb.booking_status AS status, sb.customer_name, sb.guest_count,
+              COALESCE(sr.name, sb.legacy_resource_name, sb.service_slug) AS resource
+       FROM service_bookings sb
+       LEFT JOIN service_resources sr ON sr.id = sb.resource_id
+       WHERE sb.booking_date = (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Kolkata')::date
+         AND sb.service_slug IN ('turf', 'pool', 'cowork', 'coworking', 'banquet')
+         AND sb.booking_status IN ('PENDING', 'CONFIRMED', 'CHECKED_IN')
+       ORDER BY sb.start_time, sb.id
+       LIMIT 200`
+    );
+
     const [svcCmsRes, slotCountsRes] = await Promise.all([
       query<{ content_json: { items?: Array<{ id?: string; title?: string; href?: string; isVisible?: boolean }> } }>(
         `SELECT content_json FROM cms_sections WHERE page_key = 'global' AND section_key = 'services' LIMIT 1`
@@ -195,6 +209,7 @@ adminOpsRouter.get("/admin/overview", requireStaffPermission("overview"), async 
       // Canonical Desk.tsx Summary fields
       trend,
       arrivals: arrivalsRes.rows.map(mapBookingToSaleRow),
+      todaySchedule: todayScheduleRes.rows,
       recent: recentRes.rows.map(mapBookingToSaleRow),
       enquiries: openEnquiriesCount,
       customers: customersCount,

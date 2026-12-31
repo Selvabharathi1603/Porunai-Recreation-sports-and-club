@@ -449,7 +449,7 @@ export default function HomePageSettingsPanel({initial="hero"}:{initial?:StepTab
       </div>
 
       {notice && (
-        <div className="rounded-2xl border border-emerald-400/40 bg-emerald-500/15 px-4 py-3 text-xs font-semibold text-emerald-300 flex items-center gap-2">
+        <div role="status" className="adminSaveNotice rounded-2xl border border-emerald-400/40 bg-emerald-500/15 px-4 py-3 text-xs font-semibold text-emerald-300 flex items-center gap-2">
           <CheckCircle2 className="h-4 w-4" />
           <span>{notice}</span>
         </div>
@@ -1085,7 +1085,7 @@ export default function HomePageSettingsPanel({initial="hero"}:{initial?:StepTab
                   disabled={saving || availabilityImageUploading || !availability.heading.trim() || !availability.description.trim() || !availability.actionLabel.trim()}
                   className="inline-flex items-center gap-2 rounded-lg bg-[#F5C724] px-4 py-2 text-sm font-bold text-[#081116] disabled:opacity-50"
                 >
-                  <Save className="h-4 w-4" /> Save and publish
+                  <Save className="h-4 w-4" /> {saving ? "Publishing…" : "Save and publish"}
                 </button>
                 {availability.imageUrl !== DEFAULT_HOME_AVAILABILITY.imageUrl && (
                   <button

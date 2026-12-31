@@ -1,0 +1,113 @@
+@font-face {
+  font-family: "Club Display";
+  src: url("@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-standard-normal.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Club Sans";
+  src: url("@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 1000;
+  font-display: swap;
+}
+.workspace {
+  --font-sans: "Club Sans", system-ui, sans-serif;
+  --admin-display: "Club Display", var(--font-sans);
+  --admin-glass: linear-gradient(120deg, #ffffff09, #ffffff02 72%), #163127;
+  --admin-edge: #bfd8bb32;
+}
+.workspace.porunai-bg-shine {
+  gap: clamp(14px, 2vw, 30px);
+  background: #0c211b;
+}
+.workspace.porunai-bg-shine::before { display: none; }
+.workspace.porunai-bg-shine main {
+  background: transparent;
+  backdrop-filter: none;
+  border: none;
+  box-shadow: none;
+  padding: 0 0 40px;
+}
+.workspace > .desktop .rail {
+  background: linear-gradient(158deg, #234237, #102a21 62%);
+  border-color: var(--admin-edge);
+  box-shadow: inset 0 1px #ffffff19;
+}
+.workspace .rail nav .groupName {
+  text-transform: none;
+  font-size: 13px;
+  letter-spacing: .015em;
+  color: #acc6b8;
+}
+.workspace .rail nav .destination[aria-current="page"] {
+  background: #e4ebce;
+  color: #153228;
+  border-color: transparent;
+  box-shadow: none;
+}
+.workspace .rail nav .destination[aria-current="page"]::before { display: none; }
+.workspace .rail nav .destination[aria-current="page"] svg { color: inherit; }
+.workspace header.adminMasthead {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  align-items: end;
+  gap: 14px 24px;
+  margin: 0 0 22px;
+  padding: clamp(16px, 2.4vw, 36px);
+  background: linear-gradient(110deg, #244c3b, #15372d 74%);
+  border: 1px solid #c9dfc038;
+  border-radius: 18px;
+  box-shadow: inset 0 1px #ffffff18;
+}
+.adminMasthead::before, .adminMasthead::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  width: 180px;
+  height: 180px;
+  top: -94px;
+  right: 10%;
+  border: 1px solid #daeac320;
+  border-radius: 50%;
+}
+.adminMasthead::after { width: 340px; right: 4%; border-radius: 0; transform: rotate(-23deg); }
+.workspace .adminMasthead h1 {
+  font-family: var(--admin-display);
+  font-size: clamp(32px, 4vw, 62px);
+  font-weight: 580;
+  letter-spacing: -.055em;
+  line-height: 1.06;
+  color: #f6f4dc;
+}
+.adminPageIdentity { display: grid; gap: 9px; min-width: 0; }
+.adminLocation { display: flex; align-items: center; gap: 8px; font-size: 14px; color: #c1d5c6; }
+.workspace header .adminLocation button { padding: 0; width: 44px; min-height: 44px; }
+.workspace header .adminLocation .backFacilities { width: auto; padding: 0 12px; }
+.workspace :is(.stack, .panel, .sheet, .legacy) :is(h2, h3, .font-editorial),
+.workspace .metrics strong { font-family: var(--admin-display); }
+.workspace :is(.stack, .sheet) h2 { font-weight: 620; letter-spacing: -.035em; }
+.workspace .metrics button strong { font-size: clamp(26px, 2.7vw, 42px); letter-spacing: -.04em; line-height: 1.12; }
+.workspace .tableWrap thead { background: #243f33; }
+.workspace .tableWrap th { color: #dfebd9; font-weight: 650; }
+.workspace .tableWrap tbody tr:nth-child(even) { background-color: #ffffff03; }
+.workspace :is(.panel, .sheet, .legacy) :is(input, select, textarea):focus-visible {
+  outline: 2px solid #ecd16b;
+  outline-offset: 2px;
+}
+.workspace.focused .adminMasthead { background: var(--base); }
+.workspace.focused .adminMasthead::before, .workspace.focused .adminMasthead::after { display: none; }
+@media (max-width: 900px) {
+  .workspace.porunai-bg-shine { padding: 12px; }
+  .workspace header.adminMasthead { margin-bottom: 16px; }
+  .workspace header .adminLocation button { padding: 0; }
+  .workspace header .adminLocation .backFacilities { padding: 0 12px; }
+}
+@media (max-width: 520px) {
+  .workspace header.adminMasthead { align-items: start; flex-direction: column; }
+  .workspace .adminPageIdentity { gap: 6px; }
+  .workspace .adminMasthead .tools { gap: 6px; }
+  .workspace .adminMasthead .tools :is(button, a) { min-height: 44px; }
+  .workspace .stack :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) { font-size: 16px; }
+}

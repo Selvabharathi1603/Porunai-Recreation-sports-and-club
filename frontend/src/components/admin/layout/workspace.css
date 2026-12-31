@@ -214,6 +214,7 @@
 }
 .workspace .chart div {
   flex: 1;
+  height: 100%;
   max-width: 56px;
   background: #86c9a5;
   border-radius: 5px 5px 0 0;
@@ -615,12 +616,6 @@
 .workspace .chart div {
   background: linear-gradient(#f5c724, #e7b32388);
   transform-origin: bottom;
-  animation: porunai-bars 0.35s ease-out;
-}
-@keyframes porunai-bars {
-  from {
-    transform: scaleY(0.02);
-  }
 }
 .workspace :is(button, a):not(.legacy *):active {
   transform: scale(0.98);
@@ -698,14 +693,12 @@
   .workspace header.line { gap: 8px; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .workspace header h1, .workspace .rail .destination,
-  .workspace .metrics button, .workspace .pair > section {
+  .workspace header h1, .workspace .metrics button {
     animation: admin-rise 260ms cubic-bezier(.22,1,.36,1) backwards;
   }
   .workspace .metrics button:nth-child(2) { animation-delay: 40ms; }
   .workspace .metrics button:nth-child(3) { animation-delay: 80ms; }
   .workspace .metrics button:nth-child(4) { animation-delay: 120ms; }
-  .workspace .pair > section { animation-delay: 100ms; }
   .workspace .sheet[open] { animation: admin-sheet 230ms cubic-bezier(.22,1,.36,1); }
   .workspace .sheet[open]::backdrop { animation: admin-veil 180ms ease-out; }
   .workspace .rail nav button.destination {
@@ -870,10 +863,129 @@
 @media (max-width: 600px) { .workspace .mediaIntro { align-items: flex-start; flex-direction: column; } .workspace .mediaFilters select { flex: 1; } }
 
 @media (prefers-reduced-motion: no-preference) {
-  .workspace .adminScrollEnter { animation: admin-scroll-enter 340ms cubic-bezier(.22,1,.36,1) both; }
+  .workspace .adminScrollEnter { animation: admin-scroll-enter 230ms var(--admin-ease); }
+  .workspace .chart div { transition: scale 240ms var(--admin-ease); }
+  .workspace .chart.adminScrollEnter { animation: none; }
+  .workspace .chart.adminScrollEnter div { animation: admin-chart-rise 280ms var(--admin-ease); }
   .workspace .cmsEditorPane input:not([type=checkbox]):focus, .workspace .cmsEditorPane textarea:focus { transition: border-color 160ms ease, box-shadow 160ms ease; box-shadow: 0 0 0 3px #f5c72425; }
 }
 @keyframes admin-scroll-enter {
-  from { opacity: .72; transform: translateY(10px); }
+  from { opacity: .75; transform: translateY(5px); }
   to { opacity: 1; transform: none; }
+}
+
+.workspace .adminCalendarHeader {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.workspace .adminCalendarHeader button { min-width: 44px; font-size: 1.3rem; }
+.workspace .adminCalendarRange { text-align: center; min-width: 0; }
+.workspace .adminCalendarRange small { color: #f5d480; }
+.workspace .adminSaveNotice { color: #b6edca; }
+.workspace .tableWrap tr[data-highlighted] td { background: #c6e6a70f; }
+.workspace .tableWrap tr[data-highlighted] td:first-child { box-shadow: inset 3px 0 #d9c36f; }
+
+@media (max-width: 600px) {
+  .workspace .tabs { flex-wrap: nowrap; overflow-x: auto; padding: 3px 2px 8px; scrollbar-width: thin; }
+  .workspace .tabs > button { flex: none; white-space: nowrap; min-height: 44px; }
+  .workspace .adminCalendarRange h2 { font-size: clamp(15px, 4.8vw, 20px); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .workspace .adminCalendarRange[data-direction="next"] { animation: admin-calendar-next 180ms var(--admin-ease); }
+  .workspace .adminCalendarRange[data-direction="previous"] { animation: admin-calendar-previous 180ms var(--admin-ease); }
+  .workspace .adminResultsArrival { animation: admin-results 180ms ease-out; }
+  .workspace .tableWrap tr[data-highlighted] td { animation: admin-row-mark 600ms ease-out; }
+  .workspace .adminSaveNotice { animation: admin-scroll-enter 180ms var(--admin-ease); }
+}
+@keyframes admin-chart-rise { from { transform: scaleY(.04); } }
+@keyframes admin-calendar-next { from { opacity: .55; transform: translateX(8px); } }
+@keyframes admin-calendar-previous { from { opacity: .55; transform: translateX(-8px); } }
+@keyframes admin-results { from { opacity: .64; } }
+@keyframes admin-row-mark { from { background-color: #d9c36f3d; } }
+
+.workspace .rail nav .destination[aria-current="page"] {
+  position: relative;
+  box-shadow: inset 0 1px 0 #ffffff14;
+}
+.workspace .rail nav .destination[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  inset: 6px auto 6px 0;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--gold);
+}
+
+.workspace .adminBookingSummary {
+  position: sticky;
+  top: 8px;
+  z-index: 2;
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid #d6bd6a75;
+  border-radius: 10px;
+  background: #17372b;
+  color: #c7ded1;
+}
+.workspace .adminBookingSummary > div { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.workspace .adminBookingSummary strong { color: #f9e3a4; }
+.workspace [data-slot-facility="turf"] button:enabled { border-inline-start: 3px solid #77bd8b; }
+.workspace .adminPoolMeter { display: block; overflow: hidden; height: 4px; border-radius: 6px; background: #567d73; margin-top: 7px; }
+.workspace .adminPoolMeter span { background: #9be5ee; display: block; height: 100%; transform-origin: left center; }
+.workspace .adminPermissionGroup { border: 1px solid var(--admin-edge); border-radius: 12px; background: #122d23; }
+.workspace .adminPermissionGroup summary { min-height: 44px; padding: 11px 14px; cursor: pointer; }
+.workspace .adminPermissionFields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); gap: 6px 14px; padding: 3px 14px 13px; }
+.workspace .adminPermissionFields .check { min-height: 36px; }
+.workspace .adminIntegrationChannel[data-enabled="true"] { border-color: #84cf9f7a; box-shadow: inset 3px 0 #78c897; }
+.workspace .adminIntegrationChannel:focus-within { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+.workspace .cmsCompareOverlay { position: absolute; inset: 0; pointer-events: none; }
+.workspace .cmsCompareLine { position: absolute; inset-block: 0; width: 2px; background: #f5c724; pointer-events: none; }
+.workspace .cmsCompareControls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; border-top: 0; border-bottom: 1px solid #ffffff20; }
+.workspace .cmsCompareRange { display: flex; align-items: center; gap: 8px; flex: 1 1 170px; }
+.workspace .cmsCompareRange input { flex: 1; min-width: 0; width: 100%; padding: 0; accent-color: var(--gold); }
+.workspace .cmsCompareRange span { flex: none; }
+@media (max-width: 1199px) {
+  .workspace .cmsMobileTabs { position: sticky; top: 6px; z-index: 3; background: #15362b; }
+}
+@media (max-width: 600px) {
+  .workspace .cmsPreviewViewport { max-height: min(660px, 64dvh); }
+  .workspace .cmsWorkspace[data-preview-section="availability"] .cmsPreviewViewport { height: clamp(180px, 55vw, 250px); }
+  .workspace .adminBookingSummary { top: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .workspace .rail nav .destination[aria-current="page"]::before { transform-origin: center; animation: admin-nav-mark 180ms var(--admin-ease); }
+  .workspace .adminPoolMeter span { transition: scale 220ms var(--admin-ease); }
+  .workspace .adminPermissionGroup[open] .adminPermissionFields { animation: admin-scroll-enter 170ms var(--admin-ease); }
+  .workspace .adminIntegrationChannel { transition: border-color 160ms ease, background-color 160ms ease; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace dialog.mobileMenu[open] { animation: none; }
+}
+@keyframes admin-nav-mark { from { transform: scaleY(.15); opacity: .5; } }
+
+.workspace .adminEnquiryStages {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100px, 100%), 1fr));
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.workspace .adminEnquiryStages button { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding-inline: 8px; }
+.workspace .adminAudienceCount { border-inline-start: 3px solid #91d6ac; padding-inline-start: 10px; }
+@media (prefers-reduced-motion: no-preference) {
+  .workspace .adminAudienceCount { animation: admin-results 180ms ease-out; }
+}
+
+.workspace .adminBanquetEnquiry[data-updated="true"] { border-color: #86cc9c; }
+.workspace .adminDeskCapacity { position: relative; height: 12px; background: #294b3f; border-radius: 3px; overflow: hidden; }
+.workspace .adminDeskCapacity span { display: block; height: 100%; background: #b8d6a1; transform-origin: left center; }
+.workspace .adminDeskCapacity::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 2px), #0b1b14 calc(10% - 2px) 10%); }
+@media (prefers-reduced-motion: no-preference) {
+  .workspace .adminBanquetEnquiry[data-updated="true"] { animation: admin-row-mark 500ms ease-out; }
+  .workspace .adminDeskCapacity span { transition: scale 200ms var(--admin-ease); }
 }

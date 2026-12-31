@@ -281,6 +281,10 @@ export default function UnifiedDeskPanel({ staffName = "Front Desk",initial="wal
     () => slots.filter((s) => !selectedResourceId || s.resource_id === selectedResourceId),
     [slots, selectedResourceId]
   );
+  const chosenSlots = visibleSlots.filter(slot => selectedSlotIds.includes(slot.id));
+  const slotSubtotal = chosenSlots.reduce((total, slot) =>
+    total + slot.unit_price * (slot.mode === "CAPACITY" ? guestCount : 1), 0);
+  const facilityName = SERVICES.find(service => service.slug === serviceSlug)?.label || serviceSlug;
 
   const pendingManualSyncCount = useMemo(
     () => syncLogs.filter((l) => l.sync_status === "MANUAL_PENDING").length,
@@ -295,7 +299,7 @@ export default function UnifiedDeskPanel({ staffName = "Front Desk",initial="wal
 
   const handleConfirmWalkIn = async (e: React.FormEvent) => {
     e.preventDefault();
-    const chosen = visibleSlots.filter((s) => selectedSlotIds.includes(s.id));
+    const chosen = chosenSlots;
     if (chosen.length === 0) {
       showToast("Pick at least one available slot.", "error");
       return;
@@ -690,7 +694,7 @@ export default function UnifiedDeskPanel({ staffName = "Front Desk",initial="wal
               </span>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5" data-slot-facility={serviceSlug}>
               {visibleSlots.map((slot) => {
                 const isAvail = slot.status === "AVAILABLE" && slot.remaining_capacity > 0;
                 const isSelected = selectedSlotIds.includes(slot.id);
@@ -699,6 +703,7 @@ export default function UnifiedDeskPanel({ staffName = "Front Desk",initial="wal
                   <button
                     key={slot.id}
                     type="button"
+                    aria-pressed={isSelected}
                     disabled={!isAvail}
                     onClick={() => toggleSlotPick(slot.id)}
                     className={`rounded-2xl border p-3 text-left text-xs transition ${
@@ -717,6 +722,11 @@ export default function UnifiedDeskPanel({ staffName = "Front Desk",initial="wal
                           }${slot.is_peak ? " (Peak)" : ""}`
                         : `${slot.status}${srcBadge ? ` · ${srcBadge}` : ""}`}
                     </div>
+                    {serviceSlug === "pool" && slot.capacity > 0 && (
+                      <span className="adminPoolMeter" aria-hidden="true">
+                        <span style={{ scale: `${Math.min(1, Math.max(0, slot.remaining_capacity / slot.capacity))} 1` }} />
+                      </span>
+                    )}
                   </button>
                 );
               })}
@@ -727,6 +737,13 @@ export default function UnifiedDeskPanel({ staffName = "Front Desk",initial="wal
             onSubmit={handleConfirmWalkIn}
             className="lg:col-span-5 rounded-3xl border border-[#F5C724]/30 bg-[#081116]/85 p-5 space-y-4 text-xs"
           >
+            {chosenSlots.length > 0 && (
+              <section className="adminBookingSummary" aria-label="Booking selection">
+                <div><strong>{facilityName}</strong><span>{selectedDate} · {chosenSlots.length} {chosenSlots.length === 1 ? "slot" : "slots"}</span></div>
+                <span>{chosenSlots.slice(0, 2).map(slot => slot.time_label).join(", ")}{chosenSlots.length > 2 ? ` +${chosenSlots.length - 2} more` : ""}</span>
+                <div><span>Slot subtotal</span><strong>{new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(slotSubtotal)}</strong></div>
+              </section>
+            )}
             <div className="flex gap-2 rounded-full border border-white/15 bg-[#0f1e26] p-1">
               <button
                 type="button"
@@ -979,15 +996,14 @@ export default function UnifiedDeskPanel({ staffName = "Front Desk",initial="wal
         <div className="rounded-3xl border border-white/15 bg-[#081116]/85 p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h3 className="text-sm font-bold text-[#F5C724]">
-                Maintenance &amp; Admin Slot Blocks (BLOCKED_ADMIN)
+              <h3 data-admin-reveal className="text-sm font-bold text-[#F5C724]">
+                Block a slot
               </h3>
-              <p className="text-xs text-[#B5C7BF]">
-                Blocking a slot locks booking_slots immediately and pushes a block update to PlaySpots.
-              </p>
+              <p className="text-xs text-[#B5C7BF]">{facilityName} · {selectedDate}</p>
             </div>
             <input
               value={blockReason}
+              aria-label="Reason for blocking"
               onChange={(e) => setBlockReason(e.target.value)}
               placeholder="Block reason (e.g. Turf Repair)"
               className="rounded-xl border border-white/15 bg-[#0f1e26] px-3 py-2 text-xs text-white min-w-[220px]"

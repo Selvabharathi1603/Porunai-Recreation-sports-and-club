@@ -102,6 +102,8 @@ export default function BanquetCmsStudio() {
 
   const [halls, setHalls] = useState<BanquetHallResource[]>([]);
   const [enquiries, setEnquiries] = useState<BanquetEnquiryRow[]>([]);
+  const [updatingEnquiry, setUpdatingEnquiry] = useState<number>();
+  const [updatedEnquiry, setUpdatedEnquiry] = useState<number>();
   const [bookings, setBookings] = useState<BanquetBookingRow[]>([]);
 
   const [newHallName, setNewHallName] = useState("");
@@ -579,13 +581,13 @@ export default function BanquetCmsStudio() {
 
           {module === "enquiries" ? (
             <div className="rounded-3xl border border-white/12 bg-[#122B21]/85 p-6 space-y-4">
-              <h3 className="text-lg font-bold">Banquet Enquiries</h3>
+              <h3 data-admin-reveal className="text-lg font-bold">Banquet Enquiries</h3>
               {enquiries.length === 0 ? (
                 <p className="text-xs text-white/70">No banquet enquiries recorded yet.</p>
               ) : (
                 <div className="space-y-2.5">
                   {enquiries.map((eq) => (
-                    <div key={eq.id} className="rounded-2xl border border-white/12 bg-[#0B1B14] p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+                    <div key={eq.id} data-updated={updatedEnquiry === eq.id} className="adminBanquetEnquiry rounded-2xl border border-white/12 bg-[#0B1B14] p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
                       <div>
                         <p className="font-bold text-white">{eq.customer_name || "Guest"} · {eq.customer_phone}</p>
                         <p className="text-white/70 mt-0.5">
@@ -593,14 +595,27 @@ export default function BanquetCmsStudio() {
                         </p>
                       </div>
                       <select
+                        aria-label={`Stage for ${eq.customer_name || "guest"}`}
+                        disabled={Boolean(updatingEnquiry)}
                         value={eq.status}
                         onChange={async (e) => {
-                          await staffFetch(`${API_BASE}/api/admin/banquet/enquiries/${eq.id}`, {
-                            method: "PATCH",
-                            headers: { "Content-Type": "application/json" },
-                            body: JSON.stringify({ status: e.target.value }),
-                          });
-                          await loadAll();
+                          const status = e.target.value;
+                          setUpdatingEnquiry(eq.id);
+                          setUpdatedEnquiry(undefined);
+                          try {
+                            const response = await staffFetch(`${API_BASE}/api/admin/banquet/enquiries/${eq.id}`, {
+                              method: "PATCH",
+                              headers: { "Content-Type": "application/json" },
+                              body: JSON.stringify({ status }),
+                            });
+                            if (!response.ok) throw new Error("Enquiry update failed.");
+                            setEnquiries(current => current.map(row => row.id === eq.id ? { ...row, status } : row));
+                            setUpdatedEnquiry(eq.id);
+                          } catch {
+                            showToast("Could not update the enquiry stage.", "error");
+                          } finally {
+                            setUpdatingEnquiry(undefined);
+                          }
                         }}
                         className="rounded-xl border border-[#F5C724]/50 bg-[#122B21] px-3 py-1.5 text-xs font-bold text-[#F5C724]"
                       >
@@ -608,6 +623,7 @@ export default function BanquetCmsStudio() {
                           <option key={s} value={s}>{s}</option>
                         ))}
                       </select>
+                      {updatingEnquiry === eq.id && <small role="status">Saving stage…</small>}
                     </div>
                   ))}
                 </div>

@@ -1,14 +1,15 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ArrowLeft, Focus, ExternalLink, KeyRound, X } from "lucide-react";
+import { ArrowLeft, Focus, ExternalLink, KeyRound, Menu, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { StaffUser } from "./AdminTypes";
-import { allowed, selected, Go } from "./registry";
+import { allowed, selected, groups, Go, isFacilityPage } from "./registry";
 import { request, Row } from "./Kit";
 import { Dashboard, Desk, Agenda } from "./Desk";
 import { Studio, ListPanel } from "./Panels";
 import AdminSidebar from "./AdminSidebar";
+import FacilityDirectory from "./FacilityDirectory";
 import UnifiedDeskPanel from "./UnifiedDeskPanel";
 import TurfManagementStudio, {
   TurfAdminSection,
@@ -28,6 +29,7 @@ import TvDisplayAdminPanel from "../cms/TvDisplayAdminPanel";
 import FacilityLaunchPanel from "../cms/FacilityLaunchPanel";
 import BookNowAdminStudio from "../bookings/BookNowAdminStudio";
 import "./workspace.css";
+import "./adminEdition.css";
 
 const legacy = [
   "desk",
@@ -111,7 +113,7 @@ export default function AdminCommandStudio() {
       }
     }, { threshold: 0.08 });
     const register = () => {
-      root.querySelectorAll(".cmsEditorPane > div > div, .workspace main .panel").forEach(el => {
+      root.querySelectorAll("main .panel > h2, main [data-admin-reveal], .cmsEditorPane h2").forEach(el => {
         if (!seen.has(el)) { seen.add(el); observer.observe(el); }
       });
     };
@@ -288,6 +290,7 @@ export default function AdminCommandStudio() {
   const old = (k: string) => legacy.includes(k) || k.startsWith("turf");
   function panel(k: string) {
     if (k === "overview") return <Dashboard go={go} has={has} />;
+    if (k === "facilities") return <FacilityDirectory go={go} has={has} />;
     if (["bookings", "finance", "reports"].includes(k))
       return (
         <Desk
@@ -329,7 +332,7 @@ export default function AdminCommandStudio() {
     if (k === "pool-cms") return <PoolCmsStudio />;
     if (k === "cowork") return <CoworkingCmsStudio />;
     if (k === "banquet") return <BanquetCmsStudio />;
-    if (k === "cafe") return <CafeCmsStudio />;
+    if (k === "cafe") return <CafeCmsStudio initialTab={filters.view === "menu" ? "menu_book" : "hero"} />;
     if (k === "events-cms") return <EventStudio />;
     if (k === "about-cms") return <AboutCmsStudio />;
     if (k === "customer-connect") return <CustomerConnect />;
@@ -391,24 +394,32 @@ export default function AdminCommandStudio() {
         {sidebar}
       </dialog>
       <main>
-        <header className="line">
-          <div className="tools">
+        <header className="line adminMasthead">
+          <div className="adminPageIdentity">
+            <div className="adminLocation">
             <button
               className="mobile"
               onClick={() => menu.current?.showModal()}
+              aria-label="Open navigation menu"
             >
-              Menu
+              <Menu size={18} aria-hidden="true" />
             </button>
-            {current.id !== "overview" && (
+            {isFacilityPage(current) && has("facilities") ? (
+              <button className="backFacilities" type="button" onClick={() => go("facilities")} title="Back to Facilities" aria-label="Back to Facilities">
+                <ArrowLeft size={16} aria-hidden="true" /> Back to Facilities
+              </button>
+            ) : current.id !== "overview" && (
               <button
                 type="button"
                 onClick={goBack}
                 title="Go back to previous section"
                 aria-label="Go back to previous section"
               >
-                <ArrowLeft size={14} /> Back
+                <ArrowLeft size={16} aria-hidden="true" />
               </button>
             )}
+            <span>{groups[current.group]}</span>
+            </div>
             <h1 key={current.id}>{current.title}</h1>
           </div>
           <div className="tools">
@@ -468,7 +479,12 @@ export default function AdminCommandStudio() {
             </button>
           </div>
         )}
-        {tabs.length > 0 && (
+        {key === "turf-cms" && has("turf") && (
+          <div className="tools tabs">
+            <button onClick={() => go("turf")}>Turf management</button>
+          </div>
+        )}
+        {tabs.length > 0 && !key.startsWith("turf") && (
           <div className="tools tabs">
             {items
               .filter(
@@ -486,6 +502,11 @@ export default function AdminCommandStudio() {
                   {t.title}
                 </button>
               ))}
+          </div>
+        )}
+        {key.startsWith("turf") && key !== "turf-cms" && has("turf-cms") && (
+          <div className="tools tabs">
+            <button onClick={() => go("turf-cms")}>Edit Turf page</button>
           </div>
         )}
         <AnimatePresence mode="sync">

@@ -51,6 +51,7 @@ export function useData<T>(path: string, body?: unknown) {
   const [counter, bump] = useState(0);
   const [state, set] = useState<{
     data?: T;
+    previousData?: T;
     error?: string;
     key?: string;
     time?: string;
@@ -66,7 +67,7 @@ export function useData<T>(path: string, body?: unknown) {
         request(path, json ? JSON.parse(json) : undefined, undefined, c.signal)
           .then((data) => {
             if (!c.signal.aborted)
-              set({ key, data, time: new Date().toLocaleTimeString("en-IN") });
+              set((previous) => ({ key, data, previousData: previous.data, time: new Date().toLocaleTimeString("en-IN") }));
           })
           .catch((e) => {
             if (!c.signal.aborted) set({ key, error: e.message });
@@ -90,16 +91,18 @@ export function useData<T>(path: string, body?: unknown) {
       <button onClick={reload}>{state.error ? "Retry" : "Refresh"}</button>
     </div>
   );
-  return { data, bar, reload };
+  return { data, bar, reload, lastData: state.data, previousData: state.previousData, error: state.key === key ? state.error : undefined };
 }
 export function Sheet({
   title,
   close,
   children,
+  busy = false,
 }: {
   title: string;
   close: () => void;
   children: ReactNode;
+  busy?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -108,10 +111,13 @@ export function Sheet({
     return () => d.close();
   }, []);
   return (
-    <dialog className="sheet" aria-label={title} ref={ref} onCancel={close}>
+    <dialog className="sheet" aria-label={title} ref={ref} onCancel={(event) => {
+      if (busy) event.preventDefault();
+      else close();
+    }}>
       <div className="line">
         <h2>{title}</h2>
-        <button onClick={close}>Close</button>
+        <button onClick={close} disabled={busy}>Close</button>
       </div>
       {children}
     </dialog>
@@ -121,10 +127,12 @@ export function Records({
   rows,
   cols,
   select,
+  highlightId,
 }: {
   rows: Row[];
   cols: Record<string, string>;
   select?: (r: Row) => void;
+  highlightId?: string;
 }) {
   if (!rows.length) return <p className="empty">No matching records.</p>;
   return (
@@ -139,7 +147,7 @@ export function Records({
         </thead>
         <tbody>
           {rows.map((r, i) => (
-            <tr key={r.id || r.ref || i}>
+            <tr key={r.id || r.ref || i} data-highlighted={Boolean(highlightId && r.id === highlightId) || undefined}>
               {Object.entries(cols).map(([k, label], j) => (
                 <td key={k} data-label={label}>
                   {!j && select ? (

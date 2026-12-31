@@ -162,7 +162,9 @@ export function ListPanel({filters,
 }) {
   const [q, search] = useState(""),
     [offset, move] = useState(0),
-    [row, edit] = useState<Row>();
+    [row, edit] = useState<Row>(),
+    [updatedId, setUpdatedId] = useState<string>(),
+    [stage, setStage] = useState("All");
   const [path, key, cols] = lists[id];
   const { data, bar, reload } = useData<Record<string, Row[]>>(
     path,
@@ -173,7 +175,9 @@ export function ListPanel({filters,
       ? data[key]
       : [data[key]]
     : [];
+  const shown = id === "enquiries" && stage !== "All" ? rows.filter(item => item.status === stage) : rows;
   const done = () => {
+    if (id === "enquiries") setUpdatedId(row?.id);
     edit(undefined);
     reload();
   };
@@ -212,13 +216,23 @@ export function ListPanel({filters,
       )}
       {data && (
         <section className="panel">
+          {id === "enquiries" && (
+            <div className="adminEnquiryStages" role="group" aria-label="Enquiry stage">
+              {["All", "New", "Contacted", "Pending", "Closed"].map(name => (
+                <button key={name} type="button" aria-pressed={name === stage} onClick={() => setStage(name)}>
+                  <span>{name}</span><strong>{name === "All" ? rows.length : rows.filter(item => item.status === name).length}</strong>
+                </button>
+              ))}
+            </div>
+          )}
           <Records
-            rows={rows.map((r) => ({
+            rows={shown.map((r) => ({
               ...r,
               when: stamp(r.created_at || r.latest || new Date().toISOString()),
               enabled: r.is_active ? "Yes" : "No",
             }))}
             cols={cols}
+            highlightId={id === "activity" ? rows[0]?.id : updatedId}
             select={
               ["activity", "archive", "pool-customers"].includes(id)
                 ? undefined
@@ -341,7 +355,10 @@ export function ListPanel({filters,
                     status: "New|Contacted|Pending|Closed",
                     staff_notes: "textarea",
                   }}
-                  onSave={(r) => request("admin/requests/" + row.id, r, "PUT")}
+                  onSave={async (r) => {
+                    await request("admin/requests/" + row.id, r, "PUT");
+                    if (stage !== "All") setStage(r.status);
+                  }}
                   done={done}
                 />
               ) : (
