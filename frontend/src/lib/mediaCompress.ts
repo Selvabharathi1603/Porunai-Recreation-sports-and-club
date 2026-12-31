@@ -77,13 +77,22 @@ export async function compressImageFile(
   }
 }
 
-/**
- * Compresses an uploaded video file using MediaRecorder (VP8/WebM @ ~1.2 Mbps)
- * with graceful fallback to object URL if MediaRecorder is unavailable.
- */
-export async function compressVideoFile(
-  file: File
-): Promise<CompressedMediaResult> {
+async function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ""));
+    reader.onerror = () => reject(new Error("File read failed"));
+    reader.readAsDataURL(blob);
+  });
+}
+
+async function compressVideoBlob(file: File): Promise<{
+  blob: Blob | null;
+  originalBytes: number;
+  compressedBytes: number;
+  savingsPercent: number;
+  mimeType: string;
+}> {
   const originalBytes = file.size;
   const objectUrl = URL.createObjectURL(file);
 
@@ -92,13 +101,13 @@ export async function compressVideoFile(
     typeof MediaRecorder === "undefined" ||
     !HTMLCanvasElement.prototype.captureStream
   ) {
+    URL.revokeObjectURL(objectUrl);
     return {
-      dataUrl: objectUrl,
+      blob: null,
       originalBytes,
       compressedBytes: originalBytes,
       savingsPercent: 0,
       mimeType: file.type || "video/mp4",
-      kind: "video",
     };
   }
 
@@ -113,9 +122,9 @@ export async function compressVideoFile(
       video.onerror = () => reject(new Error("Video load error"));
     });
 
-    const scale = Math.min(1, 1280 / Math.max(video.videoWidth || 1280, video.videoHeight || 720));
-    const width = Math.max(2, Math.round((video.videoWidth || 1280) * scale));
-    const height = Math.max(2, Math.round((video.videoHeight || 720) * scale));
+    const scale = Math.min(1, 960 / Math.max(video.videoWidth || 960, video.videoHeight || 540));
+    const width = Math.max(2, Math.round((video.videoWidth || 960) * scale));
+    const height = Math.max(2, Math.round((video.videoHeight || 540) * scale));
 
     const canvas = document.createElement("canvas");
     canvas.width = width;
@@ -130,7 +139,7 @@ export async function compressVideoFile(
 
     const recorder = new MediaRecorder(stream, {
       mimeType,
-      videoBitsPerSecond: 1_200_000,
+      videoBitsPerSecond: 900_000,
     });
 
     const chunks: BlobPart[] = [];
@@ -160,7 +169,6 @@ export async function compressVideoFile(
     requestAnimationFrame(draw);
 
     const compressedBlob = await done;
-    const compressedUrl = URL.createObjectURL(compressedBlob);
     const compressedBytes = compressedBlob.size;
     const savingsPercent = Math.max(
       0,
@@ -168,23 +176,51 @@ export async function compressVideoFile(
     );
 
     return {
-      dataUrl: compressedUrl,
+      blob: compressedBlob,
       originalBytes,
       compressedBytes,
       savingsPercent,
       mimeType: "video/webm",
-      kind: "video",
     };
   } catch {
     return {
-      dataUrl: objectUrl,
+      blob: null,
       originalBytes,
       compressedBytes: originalBytes,
       savingsPercent: 0,
       mimeType: file.type || "video/mp4",
+    };
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
+/**
+ * Compresses an uploaded video file using MediaRecorder (WebM @ ~900 kbps)
+ * with graceful fallback to object URL if MediaRecorder is unavailable.
+ */
+export async function compressVideoFile(
+  file: File
+): Promise<CompressedMediaResult> {
+  const res = await compressVideoBlob(file);
+  if (res.blob) {
+    return {
+      dataUrl: URL.createObjectURL(res.blob),
+      originalBytes: res.originalBytes,
+      compressedBytes: res.compressedBytes,
+      savingsPercent: res.savingsPercent,
+      mimeType: res.mimeType,
       kind: "video",
     };
   }
+  return {
+    dataUrl: URL.createObjectURL(file),
+    originalBytes: res.originalBytes,
+    compressedBytes: res.originalBytes,
+    savingsPercent: 0,
+    mimeType: res.mimeType,
+    kind: "video",
+  };
 }
 
 export interface PreparedUploadPayload {
@@ -198,7 +234,7 @@ export interface PreparedUploadPayload {
 
 /**
  * Prepares a File for `/api/admin/upload`, automatically compressing images to WebP
- * (max 1600px, quality 0.78) when `compressImages` is enabled.
+ * and transcoding large videos to WebM when supported.
  */
 export async function prepareUploadPayload(
   file: File,
@@ -213,7 +249,13 @@ export async function prepareUploadPayload(
 
   if (isCompressibleImage) {
     try {
-      const res = await compressImageFile(file, maxDim, quality);
+      let res = await compressImageFile(file, maxDim, quality);
+      if (res.compressedBytes > 2_500_000) {
+        res = await compressImageFile(file, Math.min(maxDim, 1200), Math.min(quality, 0.65));
+      }
+      if (res.compressedBytes > 2_500_000) {
+        res = await compressImageFile(file, Math.min(maxDim, 900), Math.min(quality, 0.55));
+      }
       if (res.compressedBytes > 0 && res.compressedBytes < file.size) {
         const baseName = file.name.replace(/\.[^.]+$/, "");
         return {
@@ -230,12 +272,27 @@ export async function prepareUploadPayload(
     }
   }
 
-  const dataBase64 = await new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result || ""));
-    reader.onerror = () => reject(new Error("File read failed"));
-    reader.readAsDataURL(file);
-  });
+  if (file.type.startsWith("video/") && file.size > 1_800_000) {
+    try {
+      const vid = await compressVideoBlob(file);
+      if (vid.blob && vid.compressedBytes > 0 && vid.compressedBytes < file.size) {
+        const dataBase64 = await blobToDataUrl(vid.blob);
+        const baseName = file.name.replace(/\.[^.]+$/, "");
+        return {
+          filename: `${baseName || "video"}.webm`,
+          dataBase64,
+          originalBytes: vid.originalBytes,
+          compressedBytes: vid.compressedBytes,
+          savingsPercent: vid.savingsPercent,
+          compressed: true,
+        };
+      }
+    } catch {
+      // Fallback cleanly to original video bytes
+    }
+  }
+
+  const dataBase64 = await blobToDataUrl(file);
 
   return {
     filename: file.name,

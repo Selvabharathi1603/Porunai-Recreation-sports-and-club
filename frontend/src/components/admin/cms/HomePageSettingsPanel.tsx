@@ -128,7 +128,7 @@ function MediaUploadField({
         }
       } else {
         onUploaded(data.url);
-        showToast(`${label} uploaded`, "success");
+        showToast(prepared.compressed && prepared.savingsPercent > 0 ? `${label} uploaded (compressed ${prepared.savingsPercent}%)` : `${label} uploaded`, "success");
       }
     } catch {
       onError("Upload failed. Check backend connection.");
@@ -179,6 +179,18 @@ function MediaUploadField({
             {value || "No file uploaded"}
           </span>
         )}
+        {value ? (
+          <button
+            type="button"
+            onClick={() => onUploaded("")}
+            aria-label={`Remove ${label}`}
+            title={`Remove ${label}`}
+            className="inline-flex items-center gap-1 rounded-lg border border-red-400/35 bg-red-500/15 hover:bg-red-500/25 px-2.5 py-1.5 text-[11px] font-semibold text-red-200 cursor-pointer shrink-0"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+            <span>Delete</span>
+          </button>
+        ) : null}
       </div>
 
     </div>
