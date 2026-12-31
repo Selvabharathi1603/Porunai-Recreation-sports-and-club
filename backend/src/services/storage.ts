@@ -7,7 +7,7 @@ import { query } from "../db";
 const MEDIA_EXT_REGEX = /\.(png|jpe?g|webp|avif|svg|mp4|webm|glb)$/i;
 const VIDEO_EXT_REGEX = /\.(mp4|webm)$/i;
 const MODEL_EXT_REGEX = /\.glb$/i;
-const MAX_UPLOAD_BYTES = 45 * 1024 * 1024;
+const MAX_UPLOAD_BYTES = 200 * 1024 * 1024;
 
 const MIME_BY_EXT: Record<string, string> = {
   ".png": "image/png",
@@ -69,7 +69,7 @@ async function ensurePublicBucket(url: string, serviceKey: string, bucket: strin
   const res = await fetch(`${url}/storage/v1/bucket`, {
     method: "POST",
     headers: supabaseHeaders(serviceKey, { "Content-Type": "application/json" }),
-    body: JSON.stringify({ id: bucket, name: bucket, public: true }),
+    body: JSON.stringify({ id: bucket, name: bucket, public: true, file_size_limit: MAX_UPLOAD_BYTES }),
   });
   if (!res.ok && res.status !== 409) {
     const body = await res.text().catch(() => "");
@@ -163,6 +163,97 @@ export function validateAndPrepareMediaBuffer(
  * Uploads a media buffer to Supabase Storage (when configured) or local persistent uploads directory.
  * Supports optional stable prefix/objectPath and SHA-256 deduplication in media_assets.
  */
+export async function createSignedUploadUrl(
+  originalFilename: string,
+  options?: { prefix?: string }
+): Promise<{ signedUrl: string; publicUrl: string; filename: string; contentType: string } | null> {
+  if (!isSupabaseStorageConfigured()) return null;
+  const cleanName = path.basename(originalFilename || "").replace(/[^a-zA-Z0-9._-]/g, "-");
+  if (!MEDIA_EXT_REGEX.test(cleanName)) {
+    throw new MediaValidationError(
+      "Unsupported file type. Allowed: png, jpg, webp, avif, svg, mp4, webm, glb."
+    );
+  }
+  const ext = path.extname(cleanName).toLowerCase();
+  const baseName = path.basename(cleanName, ext).slice(0, 48).toLowerCase() || "media";
+  const hash = crypto.randomBytes(4).toString("hex");
+  const fileNameOnly = `${baseName}-${hash}${ext}`;
+  const cleanPrefix = (options?.prefix || "")
+    .replace(/^\/+|\/+$/g, "")
+    .replace(/[^a-zA-Z0-9/_-]/g, "");
+  const relativeKey = cleanPrefix ? `${cleanPrefix}/${fileNameOnly}` : fileNameOnly;
+  const contentType = MIME_BY_EXT[ext] || "application/octet-stream";
+
+  const { url, serviceKey, bucket } = getSupabaseConfig();
+  const encodedPath = relativeKey.split("/").map(encodeURIComponent).join("/");
+  const signEndpoint = `${url}/storage/v1/object/upload/sign/${bucket}/${encodedPath}`;
+
+  let res = await fetch(signEndpoint, {
+    method: "POST",
+    headers: supabaseHeaders(serviceKey, { "Content-Type": "application/json" }),
+    body: JSON.stringify({}),
+  });
+  if (res.status === 404 || res.status === 400) {
+    const errText = await res.text().catch(() => "");
+    if (errText.toLowerCase().includes("bucket") && errText.toLowerCase().includes("not found")) {
+      await ensurePublicBucket(url, serviceKey, bucket);
+      res = await fetch(signEndpoint, {
+        method: "POST",
+        headers: supabaseHeaders(serviceKey, { "Content-Type": "application/json" }),
+        body: JSON.stringify({}),
+      });
+    } else {
+      throw new Error(`Supabase sign failed: ${res.status} ${errText}`);
+    }
+  }
+  if (!res.ok) {
+    const errText = await res.text().catch(() => "");
+    throw new Error(`Supabase sign failed: ${res.status} ${errText}`);
+  }
+  const json = (await res.json()) as { url?: string };
+  if (!json.url) throw new Error("Supabase did not return a signed upload URL.");
+  const signedUrl = json.url.startsWith("http")
+    ? json.url
+    : `${url}/storage/v1${json.url.startsWith("/") ? "" : "/"}${json.url}`;
+  return {
+    signedUrl,
+    publicUrl: `${getPublicBaseUrl()}/${encodedPath}`,
+    filename: fileNameOnly,
+    contentType,
+  };
+}
+
+export async function recordUploadedAsset(
+  publicUrl: string,
+  filename: string,
+  byteSize = 0,
+  options?: { sectionTag?: string; altText?: string }
+) {
+  const ext = path.extname(filename).toLowerCase();
+  const contentType = MIME_BY_EXT[ext] || "application/octet-stream";
+  try {
+    await query(
+      `INSERT INTO media_assets (url, filename, section_tag, alt_text, is_protected, mime_type, byte_size, updated_at)
+       VALUES ($1, $2, $3, $4, FALSE, $5, $6, NOW())
+       ON CONFLICT (url) DO UPDATE
+       SET filename = EXCLUDED.filename,
+           section_tag = EXCLUDED.section_tag,
+           alt_text = COALESCE(NULLIF(EXCLUDED.alt_text, ''), media_assets.alt_text),
+           mime_type = EXCLUDED.mime_type,
+           byte_size = EXCLUDED.byte_size,
+           updated_at = NOW()`,
+      [publicUrl, filename, options?.sectionTag || "general", options?.altText || "", contentType, byteSize]
+    );
+  } catch {
+    await query(
+      `INSERT INTO media_assets (url, filename, section_tag, alt_text, is_protected)
+       VALUES ($1, $2, $3, $4, FALSE)
+       ON CONFLICT (url) DO NOTHING`,
+      [publicUrl, filename, options?.sectionTag || "general", options?.altText || ""]
+    );
+  }
+}
+
 export async function uploadMediaFile(
   originalFilename: string,
   buffer: Buffer,

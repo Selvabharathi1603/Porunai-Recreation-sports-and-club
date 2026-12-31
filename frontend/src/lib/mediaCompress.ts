@@ -284,26 +284,6 @@ export async function prepareUploadPayload(
     }
   }
 
-  if (file.type.startsWith("video/") && file.size > 2_800_000) {
-    try {
-      const vid = await compressVideoBlob(file);
-      if (vid.blob && vid.compressedBytes > 0 && vid.compressedBytes < file.size) {
-        const dataBase64 = await blobToDataUrl(vid.blob);
-        const baseName = file.name.replace(/\.[^.]+$/, "");
-        return {
-          filename: `${baseName || "video"}.webm`,
-          dataBase64,
-          originalBytes: vid.originalBytes,
-          compressedBytes: vid.compressedBytes,
-          savingsPercent: vid.savingsPercent,
-          compressed: true,
-        };
-      }
-    } catch {
-      // Fallback cleanly to original video bytes
-    }
-  }
-
   const dataBase64 = await blobToDataUrl(file);
 
   return {

@@ -100,9 +100,50 @@ function MediaUploadField({
     setUploading(true);
     onUploadingChange?.(true);
     try {
+      // For videos or large files, try direct signed-URL upload to storage first (bypasses Vercel 4.5MB limit & keeps 100% quality)
+      if (accept !== "image/*" || file.size > 3_000_000) {
+        const signRes = await staffFetch(`${API_BASE}/api/admin/upload-sign`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ filename: file.name }),
+        });
+        if (signRes.ok) {
+          const signData = (await signRes.json().catch(() => ({}))) as {
+            direct?: boolean;
+            signedUrl?: string;
+            publicUrl?: string;
+            filename?: string;
+            contentType?: string;
+          };
+          if (signData.direct && signData.signedUrl && signData.publicUrl) {
+            const putRes = await fetch(signData.signedUrl, {
+              method: "PUT",
+              headers: { "Content-Type": signData.contentType || file.type || "application/octet-stream" },
+              body: file,
+            });
+            if (!putRes.ok) {
+              onError(`Direct storage upload failed (${putRes.status}).`);
+              return;
+            }
+            await staffFetch(`${API_BASE}/api/admin/upload-complete`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                publicUrl: signData.publicUrl,
+                filename: signData.filename || file.name,
+                byteSize: file.size,
+              }),
+            }).catch(() => {});
+            onUploaded(signData.publicUrl);
+            showToast(`${label} uploaded`, "success");
+            return;
+          }
+        }
+      }
+
       const prepared = await prepareUploadPayload(file, accept === "image/*");
       if (prepared.dataBase64.length > 4_200_000) {
-        onError("File is too large for upload (max ~3 MB on Vercel). Use a smaller file or paste a URL.");
+        onError("File is over 3 MB and direct storage (SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY) is not configured on Vercel.");
         return;
       }
       const res = await staffFetch(`${API_BASE}/api/admin/upload`, {
@@ -122,7 +163,7 @@ function MediaUploadField({
       }
       if (!res.ok || !data.url) {
         if (res.status === 413) {
-          onError("File is too large for upload (413). Max ~3 MB on Vercel; use a smaller file or paste a URL.");
+          onError("File is too large for serverless upload (413). Configure SUPABASE_URL & SUPABASE_SERVICE_ROLE_KEY in Vercel for large videos.");
         } else {
           onError(data.error || `Upload failed (${res.status}).`);
         }

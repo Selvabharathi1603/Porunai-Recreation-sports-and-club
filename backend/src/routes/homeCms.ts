@@ -1,9 +1,52 @@
 import crypto from "node:crypto";
 import { Router } from "express";
 import { query } from "../db";
-import { MediaValidationError, uploadMediaFile } from "../services/storage";
+import { createSignedUploadUrl, MediaValidationError, recordUploadedAsset, uploadMediaFile } from "../services/storage";
 
 export const homeCmsRouter = Router();
+
+homeCmsRouter.post("/admin/upload-sign", async (req, res) => {
+  try {
+    const { filename, prefix } = req.body ?? {};
+    if (!filename || typeof filename !== "string") {
+      res.status(400).json({ error: "filename is required." });
+      return;
+    }
+    const signed = await createSignedUploadUrl(filename, {
+      prefix: typeof prefix === "string" ? prefix : undefined,
+    });
+    if (!signed) {
+      res.json({ direct: false });
+      return;
+    }
+    res.json({ direct: true, ...signed });
+  } catch (err) {
+    if (err instanceof MediaValidationError) {
+      res.status(err.status).json({ error: err.message });
+      return;
+    }
+    console.error("POST /api/admin/upload-sign failed:", err);
+    res.status(500).json({ error: "Failed to create upload URL." });
+  }
+});
+
+homeCmsRouter.post("/admin/upload-complete", async (req, res) => {
+  try {
+    const { publicUrl, filename, byteSize, sectionTag, altText } = req.body ?? {};
+    if (!publicUrl || !filename) {
+      res.status(400).json({ error: "publicUrl and filename are required." });
+      return;
+    }
+    await recordUploadedAsset(String(publicUrl), String(filename), Number(byteSize) || 0, {
+      sectionTag: typeof sectionTag === "string" ? sectionTag : undefined,
+      altText: typeof altText === "string" ? altText : undefined,
+    });
+    res.json({ ok: true });
+  } catch (err) {
+    console.error("POST /api/admin/upload-complete failed:", err);
+    res.status(500).json({ error: "Failed to record uploaded asset." });
+  }
+});
 
 // Admin: Direct file upload (videos & images) to Supabase Storage (or local fallback)
 homeCmsRouter.post("/admin/upload", async (req, res) => {

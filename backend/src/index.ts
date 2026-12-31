@@ -82,7 +82,7 @@ const parseJson = (limit: string) => express.json({
   },
 });
 const normalJson = parseJson("2mb");
-const uploadJson = parseJson("80mb");
+const uploadJson = parseJson("280mb");
 app.use((req, res, next) => {
   const upload = /^\/api\/admin\/(?:[^/]+\/)*upload\/?$/i.test(req.path);
   return (upload ? uploadJson : normalJson)(req, res, next);

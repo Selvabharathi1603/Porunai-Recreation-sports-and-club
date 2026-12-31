@@ -41,6 +41,8 @@ function scope(path: string, write: boolean, adminCancel: boolean) {
       subscribers: "cms",
       about: "cms",
       upload: "cms",
+      "upload-sign": "cms",
+      "upload-complete": "cms",
       integrations: "integrations",
       "activity-logs": "activity",
       bookings: "bookings",
