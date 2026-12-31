@@ -101,6 +101,10 @@ function MediaUploadField({
     onUploadingChange?.(true);
     try {
       const prepared = await prepareUploadPayload(file, accept === "image/*");
+      if (prepared.dataBase64.length > 4_200_000) {
+        onError("File is too large for upload (max ~3 MB on Vercel). Use a smaller file or paste a URL.");
+        return;
+      }
       const res = await staffFetch(`${API_BASE}/api/admin/upload`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -109,9 +113,19 @@ function MediaUploadField({
           dataBase64: prepared.dataBase64,
         }),
       });
-      const data = await res.json();
+      const rawText = await res.text().catch(() => "");
+      let data: { url?: string; error?: string } = {};
+      try {
+        data = rawText ? (JSON.parse(rawText) as { url?: string; error?: string }) : {};
+      } catch {
+        data = {};
+      }
       if (!res.ok || !data.url) {
-        onError(data.error || "Upload failed.");
+        if (res.status === 413) {
+          onError("File is too large for upload (413). Max ~3 MB on Vercel; use a smaller file or paste a URL.");
+        } else {
+          onError(data.error || `Upload failed (${res.status}).`);
+        }
       } else {
         onUploaded(data.url);
         showToast(`${label} uploaded`, "success");
