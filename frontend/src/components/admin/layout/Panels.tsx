@@ -4,20 +4,14 @@ import { Destination, Go } from "./registry";
 export function Studio({
   items,
   go,
-  settings,
 }: {
   items: Destination[];
   go: Go;
-  settings: boolean;
 }) {
-  const { data, bar, reload } = useData<{
-    items?: Row[];
+  const { data, bar } = useData<{
     pages: Row[];
-    version: string;
   }>("admin/site");
-  const [q, search] = useState(""),
-    [err, fail] = useState(""),
-    [busy, set] = useState(false);
+  const [q, search] = useState("");
   const pages = items
     .filter(
       (m) =>
@@ -28,76 +22,28 @@ export function Studio({
   return (
     <div className="stack">
       {bar}
-      {settings ? (
-        <section className="panel">
-          <h2>Homepage service cards</h2>
-          <p>
-            Visibility changes immediately. Bookings, public URLs and opening
-            hours stay unchanged.
-          </p>
-          {err && <p role="alert">{err}</p>}
-          {data?.items?.map((r) => (
-            <div key={r.id} className="line arrival">
-              <b>{r.title}</b>
-              <button
-                disabled={busy}
-                onClick={async () => {
-                  if (
-                    !confirm("Change homepage visibility for " + r.title + "?")
-                  )
-                    return;
-                  set(true);
-                  fail("");
-                  try {
-                    await request(
-                      "admin/facilities/" +
-                        encodeURIComponent(r.id) +
-                        "/visibility",
-                      {
-                        version: data.version,
-                        isVisible: String(r.isVisible) === "false",
-                      },
-                      "PUT",
-                    );
-                    reload();
-                  } catch (e) {
-                    fail((e as Error).message);
-                  } finally {
-                    set(false);
-                  }
-                }}
-              >
-                {String(r.isVisible) === "false"
-                  ? "Hidden · Show"
-                  : "Visible · Hide"}
-              </button>
-            </div>
-          ))}
-        </section>
-      ) : (
-        <>
-          <input
-            type="search"
-            placeholder="Find a page"
-            aria-label="Find a page"
-            value={q}
-            onChange={(e) => search(e.target.value)}
-          />
-          <div className="tiles">
-            {pages.map((m) => {
-              const key = m.url.slice(1).replace("-", "_") || "global",
-                saved = data?.pages.find((p) => p.page_key === key),
-                draft = data?.pages.find((p) => p.page_key === key + "_draft");
-              return (
-                <section className="panel" key={m.id}>
-                  <h2>{m.title}</h2>
-                  <p>
-                    {draft
-                      ? "Draft saved " + stamp(draft.updated)
-                      : saved
-                        ? "Last saved " + stamp(saved.updated)
-                        : "Managed in editor"}
-                  </p>
+      <input
+        type="search"
+        placeholder="Find a page"
+        aria-label="Find a page"
+        value={q}
+        onChange={(e) => search(e.target.value)}
+      />
+      <div className="tiles">
+        {pages.map((m) => {
+          const key = m.url.slice(1).replace("-", "_") || "global",
+            saved = data?.pages.find((p) => p.page_key === key),
+            draft = data?.pages.find((p) => p.page_key === key + "_draft");
+          return (
+            <section className="panel" key={m.id}>
+              <h2>{m.title}</h2>
+              <p>
+                {draft
+                  ? "Draft saved " + stamp(draft.updated)
+                  : saved
+                    ? "Last saved " + stamp(saved.updated)
+                    : "Managed in editor"}
+              </p>
                   <div className="tools">
                     <button className="primary" onClick={() => go(m.id)}>
                       Edit page
@@ -111,8 +57,6 @@ export function Studio({
             })}
           </div>
           {!pages.length && <p>No matching pages.</p>}
-        </>
-      )}
     </div>
   );
 }

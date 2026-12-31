@@ -21,7 +21,6 @@ import {
   ShieldCheck,
   Plug,
   History,
-  Settings,
   LogOut,
   BookOpen,
   ChevronDown,
@@ -50,7 +49,6 @@ const icons: Record<string, LucideIcon> = {
   staff: ShieldCheck,
   integrations: Plug,
   activity: History,
-  settings: Settings,
 };
 import { useState } from "react";
 import { groups, Destination, Go } from "./registry";

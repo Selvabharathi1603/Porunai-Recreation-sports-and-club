@@ -300,8 +300,7 @@ export default function AdminCommandStudio() {
         />
       );
     if (k === "calendar") return <Agenda go={go} f={filters} change={change} />;
-    if (k === "cms" || k === "settings")
-      return <Studio items={items} go={go} settings={k === "settings"} />;
+    if (k === "cms") return <Studio items={items} go={go} />;
     if (k === "staff") return <StaffRbacPanel />;
     if (k === "integrations") return <IntegrationsMembersPanel />;
     if (["desk", "gate", "blocks"].includes(k))

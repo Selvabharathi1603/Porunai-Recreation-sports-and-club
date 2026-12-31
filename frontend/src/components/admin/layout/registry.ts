@@ -100,7 +100,6 @@ export const modules = [
     "whatsapp playspots",
   ),
   item("activity", "Activity History", 4, "activity", "", "audit"),
-  item("settings", "Website Visibility", 4, "cms", "/", "service visibility"),
 ];
 export type Destination = (typeof modules)[number];
 const legacy: Record<string, string> = {
